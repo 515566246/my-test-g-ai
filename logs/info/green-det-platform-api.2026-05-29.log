@@ -1,0 +1,296 @@
+[] 2026-05-29 15:28:37.201 default [main] INFO  c.a.n.c.env.SearchableProperties - properties search order:PROPERTIES->JVM->ENV->DEFAULT_SETTING
+[] 2026-05-29 15:28:37.347 default [background-preinit] INFO  o.h.validator.internal.util.Version - HV000001: Hibernate Validator 6.2.5.Final
+[] 2026-05-29 15:28:38.222 default [main] INFO  c.a.n.p.a.s.c.ClientAuthPluginManager - [ClientAuthPluginManager] Load ClientAuthService com.alibaba.nacos.client.auth.impl.NacosClientAuthServiceImpl success.
+[] 2026-05-29 15:28:38.222 default [main] INFO  c.a.n.p.a.s.c.ClientAuthPluginManager - [ClientAuthPluginManager] Load ClientAuthService com.alibaba.nacos.client.auth.ram.RamClientAuthServiceImpl success.
+[] 2026-05-29 15:28:41.047 default [main] INFO  o.s.c.b.c.PropertySourceBootstrapConfiguration - Located property source: [BootstrapPropertySource {name='bootstrapProperties-green-det-platform-api-test.yaml,DEFAULT_GROUP'}, BootstrapPropertySource {name='bootstrapProperties-green-det-platform-api.yaml,DEFAULT_GROUP'}, BootstrapPropertySource {name='bootstrapProperties-green-det-platform-api,DEFAULT_GROUP'}]
+[] 2026-05-29 15:28:41.086 default [main] INFO  com.green.cloud.det.Application - The following 1 profile is active: "test"
+[] 2026-05-29 15:28:43.912 default [main] INFO  o.s.d.r.c.RepositoryConfigurationDelegate - Multiple Spring Data modules found, entering strict repository configuration mode
+[] 2026-05-29 15:28:43.917 default [main] INFO  o.s.d.r.c.RepositoryConfigurationDelegate - Bootstrapping Spring Data Redis repositories in DEFAULT mode.
+[] 2026-05-29 15:28:44.026 default [main] INFO  o.s.d.r.c.RepositoryConfigurationDelegate - Finished Spring Data repository scanning in 83 ms. Found 0 Redis repository interfaces.
+[] 2026-05-29 15:28:44.554 default [main] INFO  o.s.i.c.DefaultConfiguringBeanFactoryPostProcessor - No bean named 'errorChannel' has been explicitly defined. Therefore, a default PublishSubscribeChannel will be created.
+[] 2026-05-29 15:28:44.582 default [main] INFO  o.s.i.c.DefaultConfiguringBeanFactoryPostProcessor - No bean named 'integrationHeaderChannelRegistry' has been explicitly defined. Therefore, a default DefaultHeaderChannelRegistry will be created.
+[] 2026-05-29 15:28:44.874 default [main] INFO  o.s.cloud.context.scope.GenericScope - BeanFactory id=173ff1a9-f229-3096-be9c-01bd9996ced3
+[] 2026-05-29 15:28:46.404 default [main] INFO  o.s.c.s.PostProcessorRegistrationDelegate$BeanPostProcessorChecker - Bean 'org.springframework.cloud.commons.config.CommonsConfigAutoConfiguration' of type [org.springframework.cloud.commons.config.CommonsConfigAutoConfiguration] is not eligible for getting processed by all BeanPostProcessors (for example: not eligible for auto-proxying)
+[] 2026-05-29 15:28:46.406 default [main] INFO  o.s.c.s.PostProcessorRegistrationDelegate$BeanPostProcessorChecker - Bean 'org.springframework.cloud.client.loadbalancer.LoadBalancerDefaultMappingsProviderAutoConfiguration' of type [org.springframework.cloud.client.loadbalancer.LoadBalancerDefaultMappingsProviderAutoConfiguration] is not eligible for getting processed by all BeanPostProcessors (for example: not eligible for auto-proxying)
+[] 2026-05-29 15:28:46.409 default [main] INFO  o.s.c.s.PostProcessorRegistrationDelegate$BeanPostProcessorChecker - Bean 'loadBalancerClientsDefaultsMappingsProvider' of type [org.springframework.cloud.client.loadbalancer.LoadBalancerDefaultMappingsProviderAutoConfiguration$$Lambda$836/0x00000007c0c2aea8] is not eligible for getting processed by all BeanPostProcessors (for example: not eligible for auto-proxying)
+[] 2026-05-29 15:28:46.412 default [main] INFO  o.s.c.s.PostProcessorRegistrationDelegate$BeanPostProcessorChecker - Bean 'defaultsBindHandlerAdvisor' of type [org.springframework.cloud.commons.config.DefaultsBindHandlerAdvisor] is not eligible for getting processed by all BeanPostProcessors (for example: not eligible for auto-proxying)
+[] 2026-05-29 15:28:46.458 default [main] INFO  o.s.c.s.PostProcessorRegistrationDelegate$BeanPostProcessorChecker - Bean 'com.green.cloud.framework.web.core.swagger.config.SwaggerAutoConfiguration' of type [com.green.cloud.framework.web.core.swagger.config.SwaggerAutoConfiguration] is not eligible for getting processed by all BeanPostProcessors (for example: not eligible for auto-proxying)
+[] 2026-05-29 15:28:47.230 default [main] INFO  o.s.b.w.e.tomcat.TomcatWebServer - Tomcat initialized with port(s): 10099 (http)
+[] 2026-05-29 15:28:47.252 default [main] INFO  o.a.coyote.http11.Http11NioProtocol - Initializing ProtocolHandler ["http-nio-10099"]
+[] 2026-05-29 15:28:47.255 default [main] INFO  o.a.catalina.core.StandardService - Starting service [Tomcat]
+[] 2026-05-29 15:28:47.255 default [main] INFO  o.a.catalina.core.StandardEngine - Starting Servlet engine: [Apache Tomcat/9.0.78]
+[] 2026-05-29 15:28:47.619 default [main] INFO  o.a.c.c.C.[Tomcat].[localhost].[/] - Initializing Spring embedded WebApplicationContext
+[] 2026-05-29 15:28:47.619 default [main] INFO  o.s.b.w.s.c.ServletWebServerApplicationContext - Root WebApplicationContext: initialization completed in 6507 ms
+[] 2026-05-29 15:28:48.051 default [main] INFO  o.s.c.o.FeignClientFactoryBean - For 'green-admin-api' URL not provided. Will try picking an instance via load-balancing.
+[] 2026-05-29 15:28:49.242 default [main] INFO  c.alibaba.druid.pool.DruidDataSource - {dataSource-1,master} inited
+[] 2026-05-29 15:28:49.243 default [main] INFO  c.b.d.d.DynamicRoutingDataSource - dynamic-datasource - add a datasource named [master] success
+[] 2026-05-29 15:28:49.244 default [main] INFO  c.b.d.d.DynamicRoutingDataSource - dynamic-datasource initial loaded [1] datasource,primary datasource named [master]
+[] 2026-05-29 15:28:49.442 default [main] INFO  o.s.c.o.FeignClientFactoryBean - For 'green-admin-api' URL not provided. Will try picking an instance via load-balancing.
+[] 2026-05-29 15:28:52.780 default [main] INFO  c.g.c.d.i.utils.RustfsUtil - RustfsUtil initialized, server: https://rustfs.wh-ge.com, bucket: yunnan
+[] 2026-05-29 15:28:52.783 default [main] INFO  c.g.c.d.i.s.DetProcessFileDailyScanSchedule - HuaDianFileDailyScanSchedule 定时任务已初始化，执行时间：每天 01:00:00
+[] 2026-05-29 15:28:52.797 default [main] INFO  c.g.c.d.i.s.PendingTaskDispatchSchedule - PendingTaskDispatchSchedule 定时任务已初始化，执行时间：每5分钟执行一次
+[] 2026-05-29 15:28:52.798 default [main] INFO  c.g.c.d.i.s.PendingTaskDispatchSchedule - 支持的类型: 道路(RAD)、升压站(SUBSTATION)、吊装平台(HOIST_PLATFORM)、风机基础(TURBINE_FOUNDATION)
+[] 2026-05-29 15:28:52.798 default [main] INFO  c.g.c.d.i.s.PendingTaskDispatchSchedule - 三方接口基础地址: http://124.193.179.242:8000
+[] 2026-05-29 15:28:52.803 default [main] INFO  c.g.c.d.i.s.h.HoistPlatformDailyProgressScanSchedule - HoistPlatformDailyProgressScanSchedule 吊装平台定时任务已初始化，执行时间：每天 02:30:00
+[] 2026-05-29 15:28:52.805 default [main] INFO  c.g.c.d.i.s.r.RoadDailyProgressScanSchedule - DailyRoadProgressScanSchedule 定时任务已初始化，执行时间：每天 02:00:00
+[] 2026-05-29 15:28:52.812 default [main] INFO  c.g.c.d.i.s.s.SubstationDailyProgressScanSchedule - SubstationDailyProgressScanSchedule 升压站定时任务已初始化，执行时间：每天 02:00:00
+[] 2026-05-29 15:28:52.820 default [main] INFO  c.g.c.d.i.s.w.WindTurbineDailyProgressScanSchedule - WindTurbineDailyProgressScanSchedule 风机基础定时任务已初始化，执行时间：每天 03:00:00
+[] 2026-05-29 15:28:54.110 default [main] INFO  org.redisson.Version - Redisson 3.18.0
+[] 2026-05-29 15:28:54.778 default [redisson-netty-2-5] INFO  o.r.c.p.MasterPubSubConnectionPool - 1 connections initialized for 47.94.242.53/47.94.242.53:6379
+[] 2026-05-29 15:28:55.139 default [redisson-netty-2-19] INFO  o.r.c.pool.MasterConnectionPool - 24 connections initialized for 47.94.242.53/47.94.242.53:6379
+[] 2026-05-29 15:28:56.343 default [main] INFO  o.s.b.a.e.web.EndpointLinksResolver - Exposing 1 endpoint(s) beneath base path '/actuator'
+[] 2026-05-29 15:28:57.475 default [main] INFO  o.s.c.o.FeignClientFactoryBean - For 'green-admin-api' URL not provided. Will try picking an instance via load-balancing.
+[] 2026-05-29 15:28:58.066 default [main] INFO  o.s.s.web.DefaultSecurityFilterChain - Will secure any request with [org.springframework.security.web.session.DisableEncodeUrlFilter@28aee12e, org.springframework.security.web.context.request.async.WebAsyncManagerIntegrationFilter@5d368436, org.springframework.security.web.context.SecurityContextPersistenceFilter@2306d66c, org.springframework.security.web.header.HeaderWriterFilter@5c58cf11, org.springframework.web.filter.CorsFilter@15273ae8, org.springframework.security.web.authentication.logout.LogoutFilter@3e828eb6, com.green.cloud.framework.security.core.filter.TokenAuthenticationFilter@562fa8f2, org.springframework.security.web.savedrequest.RequestCacheAwareFilter@695ea38f, org.springframework.security.web.servletapi.SecurityContextHolderAwareRequestFilter@353b89f0, org.springframework.security.web.authentication.AnonymousAuthenticationFilter@5964c44e, org.springframework.security.web.session.SessionManagementFilter@10260c4d, org.springframework.security.web.access.ExceptionTranslationFilter@44707383, org.springframework.security.web.access.intercept.FilterSecurityInterceptor@5d050d00]
+[] 2026-05-29 15:28:58.080 default [main] INFO  c.g.c.f.w.c.j.c.JacksonAutoConfiguration - [init][初始化 JsonUtils 成功]
+[] 2026-05-29 15:28:59.541 default [main] INFO  o.s.i.endpoint.EventDrivenConsumer - Adding {logging-channel-adapter:_org.springframework.integration.errorLogger} as a subscriber to the 'errorChannel' channel
+[] 2026-05-29 15:28:59.542 default [main] INFO  o.s.i.c.PublishSubscribeChannel - Channel 'green-det-platform-api-1.errorChannel' has 1 subscriber(s).
+[] 2026-05-29 15:28:59.542 default [main] INFO  o.s.i.endpoint.EventDrivenConsumer - started bean '_org.springframework.integration.errorLogger'
+[] 2026-05-29 15:28:59.543 default [main] INFO  o.a.coyote.http11.Http11NioProtocol - Starting ProtocolHandler ["http-nio-10099"]
+[] 2026-05-29 15:28:59.653 default [main] INFO  o.s.b.w.e.tomcat.TomcatWebServer - Tomcat started on port(s): 10099 (http) with context path ''
+[] 2026-05-29 15:28:59.699 default [main] INFO  c.a.n.p.a.s.c.ClientAuthPluginManager - [ClientAuthPluginManager] Load ClientAuthService com.alibaba.nacos.client.auth.impl.NacosClientAuthServiceImpl success.
+[] 2026-05-29 15:28:59.699 default [main] INFO  c.a.n.p.a.s.c.ClientAuthPluginManager - [ClientAuthPluginManager] Load ClientAuthService com.alibaba.nacos.client.auth.ram.RamClientAuthServiceImpl success.
+[] 2026-05-29 15:28:59.938 default [main] INFO  c.a.c.n.r.NacosServiceRegistry - nacos registry, DEFAULT_GROUP green-det-platform-api 172.19.16.1:10099 register finished
+[] 2026-05-29 15:29:01.969 default [main] INFO  com.green.cloud.det.Application - Started Application in 26.236 seconds (JVM running for 31.467)
+[] 2026-05-29 15:29:02.019 default [main] INFO  c.a.c.n.r.NacosContextRefresher - [Nacos Config] Listening config: dataId=green-det-platform-api-test.yaml, group=DEFAULT_GROUP
+[] 2026-05-29 15:29:02.020 default [main] INFO  c.a.c.n.r.NacosContextRefresher - [Nacos Config] Listening config: dataId=green-det-platform-api, group=DEFAULT_GROUP
+[] 2026-05-29 15:29:02.021 default [main] INFO  c.a.c.n.r.NacosContextRefresher - [Nacos Config] Listening config: dataId=green-det-platform-api.yaml, group=DEFAULT_GROUP
+[] 2026-05-29 15:29:05.017 default [http-nio-10099-exec-1] INFO  o.a.c.c.C.[Tomcat].[localhost].[/] - Initializing Spring DispatcherServlet 'dispatcherServlet'
+[] 2026-05-29 15:29:05.017 default [http-nio-10099-exec-1] INFO  o.s.web.servlet.DispatcherServlet - Initializing Servlet 'dispatcherServlet'
+[] 2026-05-29 15:29:05.022 default [http-nio-10099-exec-1] INFO  o.s.web.servlet.DispatcherServlet - Completed initialization in 5 ms
+[] 2026-05-29 15:30:02.719 default [scheduling-1] INFO  c.g.c.d.i.s.PendingTaskDispatchSchedule - [2026-05-29T15:30:02.719853] 开始执行统一待处理任务分发定时任务
+[] 2026-05-29 15:32:47.012 default [http-nio-10099-exec-10] INFO  o.s.d.r.c.RepositoryConfigurationDelegate - Bootstrapping Spring Data Redis repositories in DEFAULT mode.
+[] 2026-05-29 15:32:47.019 default [http-nio-10099-exec-10] INFO  o.s.d.r.c.RepositoryConfigurationDelegate - Finished Spring Data repository scanning in 5 ms. Found 0 Redis repository interfaces.
+[] 2026-05-29 15:32:47.325 default [http-nio-10099-exec-10] INFO  c.g.c.d.i.s.DetProcessFileDailyScanSchedule - HuaDianFileDailyScanSchedule 定时任务已初始化，执行时间：每天 01:00:00
+[] 2026-05-29 15:32:47.338 default [http-nio-10099-exec-10] INFO  c.g.c.d.i.s.h.HoistPlatformDailyProgressScanSchedule - HoistPlatformDailyProgressScanSchedule 吊装平台定时任务已初始化，执行时间：每天 02:30:00
+[] 2026-05-29 15:32:47.348 default [http-nio-10099-exec-10] INFO  c.g.c.d.i.s.r.RoadDailyProgressScanSchedule - DailyRoadProgressScanSchedule 定时任务已初始化，执行时间：每天 02:00:00
+[] 2026-05-29 15:32:47.359 default [http-nio-10099-exec-10] INFO  c.g.c.d.i.s.s.SubstationDailyProgressScanSchedule - SubstationDailyProgressScanSchedule 升压站定时任务已初始化，执行时间：每天 02:00:00
+[] 2026-05-29 15:32:47.372 default [http-nio-10099-exec-10] INFO  c.g.c.d.i.s.w.WindTurbineDailyProgressScanSchedule - WindTurbineDailyProgressScanSchedule 风机基础定时任务已初始化，执行时间：每天 03:00:00
+[] 2026-05-29 15:35:00.017 default [scheduling-1] INFO  c.g.c.d.i.s.PendingTaskDispatchSchedule - [2026-05-29T15:35:00.017499] 开始执行统一待处理任务分发定时任务
+[] 2026-05-29 15:37:45.480 default [http-nio-10099-exec-5] INFO  o.s.d.r.c.RepositoryConfigurationDelegate - Bootstrapping Spring Data Redis repositories in DEFAULT mode.
+[] 2026-05-29 15:37:45.486 default [http-nio-10099-exec-5] INFO  o.s.d.r.c.RepositoryConfigurationDelegate - Finished Spring Data repository scanning in 4 ms. Found 0 Redis repository interfaces.
+[] 2026-05-29 15:40:00.014 default [scheduling-1] INFO  c.g.c.d.i.s.PendingTaskDispatchSchedule - [2026-05-29T15:40:00.014550800] 开始执行统一待处理任务分发定时任务
+[] 2026-05-29 15:45:00.017 default [scheduling-1] INFO  c.g.c.d.i.s.PendingTaskDispatchSchedule - [2026-05-29T15:45:00.017371200] 开始执行统一待处理任务分发定时任务
+[] 2026-05-29 15:50:00.007 default [scheduling-1] INFO  c.g.c.d.i.s.PendingTaskDispatchSchedule - [2026-05-29T15:50:00.007620500] 开始执行统一待处理任务分发定时任务
+[] 2026-05-29 15:55:00.009 default [scheduling-1] INFO  c.g.c.d.i.s.PendingTaskDispatchSchedule - [2026-05-29T15:55:00.009714500] 开始执行统一待处理任务分发定时任务
+[] 2026-05-29 16:00:00.006 default [scheduling-1] INFO  c.g.c.d.i.s.PendingTaskDispatchSchedule - [2026-05-29T16:00:00.006060400] 开始执行统一待处理任务分发定时任务
+[] 2026-05-29 16:05:00.018 default [scheduling-1] INFO  c.g.c.d.i.s.PendingTaskDispatchSchedule - [2026-05-29T16:05:00.018525800] 开始执行统一待处理任务分发定时任务
+[] 2026-05-29 16:10:00.016 default [scheduling-1] INFO  c.g.c.d.i.s.PendingTaskDispatchSchedule - [2026-05-29T16:10:00.016167400] 开始执行统一待处理任务分发定时任务
+[] 2026-05-29 16:15:00.013 default [scheduling-1] INFO  c.g.c.d.i.s.PendingTaskDispatchSchedule - [2026-05-29T16:15:00.013131700] 开始执行统一待处理任务分发定时任务
+[] 2026-05-29 16:19:13.516 default [SpringApplicationShutdownHook] INFO  o.s.i.endpoint.EventDrivenConsumer - Removing {logging-channel-adapter:_org.springframework.integration.errorLogger} as a subscriber to the 'errorChannel' channel
+[] 2026-05-29 16:19:13.516 default [SpringApplicationShutdownHook] INFO  o.s.i.c.PublishSubscribeChannel - Channel 'green-det-platform-api-1.errorChannel' has 0 subscriber(s).
+[] 2026-05-29 16:19:13.518 default [SpringApplicationShutdownHook] INFO  o.s.i.endpoint.EventDrivenConsumer - stopped bean '_org.springframework.integration.errorLogger'
+[] 2026-05-29 16:19:13.534 default [SpringApplicationShutdownHook] INFO  c.a.c.n.r.NacosServiceRegistry - De-registering from Nacos Server now...
+[] 2026-05-29 18:27:37.535 default [main] INFO  c.a.n.c.env.SearchableProperties - properties search order:PROPERTIES->JVM->ENV->DEFAULT_SETTING
+[] 2026-05-29 18:27:37.648 default [background-preinit] INFO  o.h.validator.internal.util.Version - HV000001: Hibernate Validator 6.2.5.Final
+[] 2026-05-29 18:27:38.421 default [main] INFO  c.a.n.p.a.s.c.ClientAuthPluginManager - [ClientAuthPluginManager] Load ClientAuthService com.alibaba.nacos.client.auth.impl.NacosClientAuthServiceImpl success.
+[] 2026-05-29 18:27:38.421 default [main] INFO  c.a.n.p.a.s.c.ClientAuthPluginManager - [ClientAuthPluginManager] Load ClientAuthService com.alibaba.nacos.client.auth.ram.RamClientAuthServiceImpl success.
+[] 2026-05-29 18:27:40.920 default [main] INFO  o.s.c.b.c.PropertySourceBootstrapConfiguration - Located property source: [BootstrapPropertySource {name='bootstrapProperties-green-det-platform-api-test.yaml,DEFAULT_GROUP'}, BootstrapPropertySource {name='bootstrapProperties-green-det-platform-api.yaml,DEFAULT_GROUP'}, BootstrapPropertySource {name='bootstrapProperties-green-det-platform-api,DEFAULT_GROUP'}]
+[] 2026-05-29 18:27:40.971 default [main] INFO  com.green.cloud.det.Application - The following 1 profile is active: "test"
+[] 2026-05-29 18:27:43.825 default [main] INFO  o.s.d.r.c.RepositoryConfigurationDelegate - Multiple Spring Data modules found, entering strict repository configuration mode
+[] 2026-05-29 18:27:43.836 default [main] INFO  o.s.d.r.c.RepositoryConfigurationDelegate - Bootstrapping Spring Data Redis repositories in DEFAULT mode.
+[] 2026-05-29 18:27:43.943 default [main] INFO  o.s.d.r.c.RepositoryConfigurationDelegate - Finished Spring Data repository scanning in 79 ms. Found 0 Redis repository interfaces.
+[] 2026-05-29 18:27:44.471 default [main] INFO  o.s.i.c.DefaultConfiguringBeanFactoryPostProcessor - No bean named 'errorChannel' has been explicitly defined. Therefore, a default PublishSubscribeChannel will be created.
+[] 2026-05-29 18:27:44.499 default [main] INFO  o.s.i.c.DefaultConfiguringBeanFactoryPostProcessor - No bean named 'integrationHeaderChannelRegistry' has been explicitly defined. Therefore, a default DefaultHeaderChannelRegistry will be created.
+[] 2026-05-29 18:27:44.805 default [main] INFO  o.s.cloud.context.scope.GenericScope - BeanFactory id=173ff1a9-f229-3096-be9c-01bd9996ced3
+[] 2026-05-29 18:27:46.033 default [main] INFO  o.s.c.s.PostProcessorRegistrationDelegate$BeanPostProcessorChecker - Bean 'org.springframework.cloud.commons.config.CommonsConfigAutoConfiguration' of type [org.springframework.cloud.commons.config.CommonsConfigAutoConfiguration] is not eligible for getting processed by all BeanPostProcessors (for example: not eligible for auto-proxying)
+[] 2026-05-29 18:27:46.037 default [main] INFO  o.s.c.s.PostProcessorRegistrationDelegate$BeanPostProcessorChecker - Bean 'org.springframework.cloud.client.loadbalancer.LoadBalancerDefaultMappingsProviderAutoConfiguration' of type [org.springframework.cloud.client.loadbalancer.LoadBalancerDefaultMappingsProviderAutoConfiguration] is not eligible for getting processed by all BeanPostProcessors (for example: not eligible for auto-proxying)
+[] 2026-05-29 18:27:46.040 default [main] INFO  o.s.c.s.PostProcessorRegistrationDelegate$BeanPostProcessorChecker - Bean 'loadBalancerClientsDefaultsMappingsProvider' of type [org.springframework.cloud.client.loadbalancer.LoadBalancerDefaultMappingsProviderAutoConfiguration$$Lambda$831/0x00000007c0c1cdd8] is not eligible for getting processed by all BeanPostProcessors (for example: not eligible for auto-proxying)
+[] 2026-05-29 18:27:46.045 default [main] INFO  o.s.c.s.PostProcessorRegistrationDelegate$BeanPostProcessorChecker - Bean 'defaultsBindHandlerAdvisor' of type [org.springframework.cloud.commons.config.DefaultsBindHandlerAdvisor] is not eligible for getting processed by all BeanPostProcessors (for example: not eligible for auto-proxying)
+[] 2026-05-29 18:27:46.109 default [main] INFO  o.s.c.s.PostProcessorRegistrationDelegate$BeanPostProcessorChecker - Bean 'com.green.cloud.framework.web.core.swagger.config.SwaggerAutoConfiguration' of type [com.green.cloud.framework.web.core.swagger.config.SwaggerAutoConfiguration] is not eligible for getting processed by all BeanPostProcessors (for example: not eligible for auto-proxying)
+[] 2026-05-29 18:27:46.906 default [main] INFO  o.s.b.w.e.tomcat.TomcatWebServer - Tomcat initialized with port(s): 10099 (http)
+[] 2026-05-29 18:27:46.929 default [main] INFO  o.a.coyote.http11.Http11NioProtocol - Initializing ProtocolHandler ["http-nio-10099"]
+[] 2026-05-29 18:27:46.933 default [main] INFO  o.a.catalina.core.StandardService - Starting service [Tomcat]
+[] 2026-05-29 18:27:46.933 default [main] INFO  o.a.catalina.core.StandardEngine - Starting Servlet engine: [Apache Tomcat/9.0.78]
+[] 2026-05-29 18:27:47.332 default [main] INFO  o.a.c.c.C.[Tomcat].[localhost].[/] - Initializing Spring embedded WebApplicationContext
+[] 2026-05-29 18:27:47.332 default [main] INFO  o.s.b.w.s.c.ServletWebServerApplicationContext - Root WebApplicationContext: initialization completed in 6336 ms
+[] 2026-05-29 18:27:47.787 default [main] INFO  o.s.c.o.FeignClientFactoryBean - For 'green-admin-api' URL not provided. Will try picking an instance via load-balancing.
+[] 2026-05-29 18:27:49.026 default [main] INFO  c.alibaba.druid.pool.DruidDataSource - {dataSource-1,master} inited
+[] 2026-05-29 18:27:49.028 default [main] INFO  c.b.d.d.DynamicRoutingDataSource - dynamic-datasource - add a datasource named [master] success
+[] 2026-05-29 18:27:49.030 default [main] INFO  c.b.d.d.DynamicRoutingDataSource - dynamic-datasource initial loaded [1] datasource,primary datasource named [master]
+[] 2026-05-29 18:27:49.266 default [main] INFO  o.s.c.o.FeignClientFactoryBean - For 'green-admin-api' URL not provided. Will try picking an instance via load-balancing.
+[] 2026-05-29 18:27:53.613 default [main] INFO  c.g.c.d.i.utils.RustfsUtil - RustfsUtil initialized, server: https://rustfs.wh-ge.com, bucket: yunnan
+[] 2026-05-29 18:27:53.619 default [main] INFO  c.g.c.d.i.s.DetProcessFileDailyScanSchedule - HuaDianFileDailyScanSchedule 定时任务已初始化，执行时间：每天 01:00:00
+[] 2026-05-29 18:27:53.641 default [main] INFO  c.g.c.d.i.s.PendingTaskDispatchSchedule - PendingTaskDispatchSchedule 定时任务已初始化，执行时间：每5分钟执行一次
+[] 2026-05-29 18:27:53.643 default [main] INFO  c.g.c.d.i.s.PendingTaskDispatchSchedule - 支持的类型: 道路(RAD)、升压站(SUBSTATION)、吊装平台(HOIST_PLATFORM)、风机基础(TURBINE_FOUNDATION)
+[] 2026-05-29 18:27:53.644 default [main] INFO  c.g.c.d.i.s.PendingTaskDispatchSchedule - 三方接口基础地址: http://124.193.179.242:8000
+[] 2026-05-29 18:27:53.650 default [main] INFO  c.g.c.d.i.s.h.HoistPlatformDailyProgressScanSchedule - HoistPlatformDailyProgressScanSchedule 吊装平台定时任务已初始化，执行时间：每天 02:30:00
+[] 2026-05-29 18:27:53.653 default [main] INFO  c.g.c.d.i.s.r.RoadDailyProgressScanSchedule - DailyRoadProgressScanSchedule 定时任务已初始化，执行时间：每天 02:00:00
+[] 2026-05-29 18:27:53.663 default [main] INFO  c.g.c.d.i.s.s.SubstationDailyProgressScanSchedule - SubstationDailyProgressScanSchedule 升压站定时任务已初始化，执行时间：每天 02:00:00
+[] 2026-05-29 18:27:53.677 default [main] INFO  c.g.c.d.i.s.w.WindTurbineDailyProgressScanSchedule - WindTurbineDailyProgressScanSchedule 风机基础定时任务已初始化，执行时间：每天 03:00:00
+[] 2026-05-29 18:27:55.258 default [main] INFO  org.redisson.Version - Redisson 3.18.0
+[] 2026-05-29 18:27:55.877 default [redisson-netty-2-5] INFO  o.r.c.p.MasterPubSubConnectionPool - 1 connections initialized for 47.94.242.53/47.94.242.53:6379
+[] 2026-05-29 18:27:56.267 default [redisson-netty-2-19] INFO  o.r.c.pool.MasterConnectionPool - 24 connections initialized for 47.94.242.53/47.94.242.53:6379
+[] 2026-05-29 18:27:57.279 default [main] INFO  o.s.b.a.e.web.EndpointLinksResolver - Exposing 1 endpoint(s) beneath base path '/actuator'
+[] 2026-05-29 18:27:58.125 default [main] INFO  o.s.c.o.FeignClientFactoryBean - For 'green-admin-api' URL not provided. Will try picking an instance via load-balancing.
+[] 2026-05-29 18:27:58.559 default [main] INFO  o.s.s.web.DefaultSecurityFilterChain - Will secure any request with [org.springframework.security.web.session.DisableEncodeUrlFilter@6a2b1cdc, org.springframework.security.web.context.request.async.WebAsyncManagerIntegrationFilter@4d29421c, org.springframework.security.web.context.SecurityContextPersistenceFilter@16c2eaa3, org.springframework.security.web.header.HeaderWriterFilter@549f11e0, org.springframework.web.filter.CorsFilter@36a2fd51, org.springframework.security.web.authentication.logout.LogoutFilter@2a534291, com.green.cloud.framework.security.core.filter.TokenAuthenticationFilter@d9ef223, org.springframework.security.web.savedrequest.RequestCacheAwareFilter@22540c21, org.springframework.security.web.servletapi.SecurityContextHolderAwareRequestFilter@2105a3b5, org.springframework.security.web.authentication.AnonymousAuthenticationFilter@5fe09f92, org.springframework.security.web.session.SessionManagementFilter@252d6ea6, org.springframework.security.web.access.ExceptionTranslationFilter@637a665a, org.springframework.security.web.access.intercept.FilterSecurityInterceptor@34d27ee3]
+[] 2026-05-29 18:27:58.570 default [main] INFO  c.g.c.f.w.c.j.c.JacksonAutoConfiguration - [init][初始化 JsonUtils 成功]
+[] 2026-05-29 18:27:59.744 default [main] INFO  o.s.i.endpoint.EventDrivenConsumer - Adding {logging-channel-adapter:_org.springframework.integration.errorLogger} as a subscriber to the 'errorChannel' channel
+[] 2026-05-29 18:27:59.744 default [main] INFO  o.s.i.c.PublishSubscribeChannel - Channel 'green-det-platform-api-1.errorChannel' has 1 subscriber(s).
+[] 2026-05-29 18:27:59.744 default [main] INFO  o.s.i.endpoint.EventDrivenConsumer - started bean '_org.springframework.integration.errorLogger'
+[] 2026-05-29 18:27:59.745 default [main] INFO  o.a.coyote.http11.Http11NioProtocol - Starting ProtocolHandler ["http-nio-10099"]
+[] 2026-05-29 18:27:59.835 default [main] INFO  o.s.b.w.e.tomcat.TomcatWebServer - Tomcat started on port(s): 10099 (http) with context path ''
+[] 2026-05-29 18:27:59.878 default [main] INFO  c.a.n.p.a.s.c.ClientAuthPluginManager - [ClientAuthPluginManager] Load ClientAuthService com.alibaba.nacos.client.auth.impl.NacosClientAuthServiceImpl success.
+[] 2026-05-29 18:27:59.878 default [main] INFO  c.a.n.p.a.s.c.ClientAuthPluginManager - [ClientAuthPluginManager] Load ClientAuthService com.alibaba.nacos.client.auth.ram.RamClientAuthServiceImpl success.
+[] 2026-05-29 18:28:00.122 default [main] INFO  c.a.c.n.r.NacosServiceRegistry - nacos registry, DEFAULT_GROUP green-det-platform-api 172.19.16.1:10099 register finished
+[] 2026-05-29 18:28:01.421 default [main] INFO  com.green.cloud.det.Application - Started Application in 25.03 seconds (JVM running for 29.023)
+[] 2026-05-29 18:28:01.456 default [main] INFO  c.a.c.n.r.NacosContextRefresher - [Nacos Config] Listening config: dataId=green-det-platform-api-test.yaml, group=DEFAULT_GROUP
+[] 2026-05-29 18:28:01.457 default [main] INFO  c.a.c.n.r.NacosContextRefresher - [Nacos Config] Listening config: dataId=green-det-platform-api, group=DEFAULT_GROUP
+[] 2026-05-29 18:28:01.459 default [main] INFO  c.a.c.n.r.NacosContextRefresher - [Nacos Config] Listening config: dataId=green-det-platform-api.yaml, group=DEFAULT_GROUP
+[] 2026-05-29 18:30:00.016 default [scheduling-1] INFO  c.g.c.d.i.s.PendingTaskDispatchSchedule - [2026-05-29T18:30:00.016435900] 开始执行统一待处理任务分发定时任务
+[] 2026-05-29 18:33:20.720 default [SpringApplicationShutdownHook] INFO  o.s.i.endpoint.EventDrivenConsumer - Removing {logging-channel-adapter:_org.springframework.integration.errorLogger} as a subscriber to the 'errorChannel' channel
+[] 2026-05-29 18:33:20.720 default [SpringApplicationShutdownHook] INFO  o.s.i.c.PublishSubscribeChannel - Channel 'green-det-platform-api-1.errorChannel' has 0 subscriber(s).
+[] 2026-05-29 18:33:20.720 default [SpringApplicationShutdownHook] INFO  o.s.i.endpoint.EventDrivenConsumer - stopped bean '_org.springframework.integration.errorLogger'
+[] 2026-05-29 18:33:20.725 default [SpringApplicationShutdownHook] INFO  c.a.c.n.r.NacosServiceRegistry - De-registering from Nacos Server now...
+[] 2026-05-29 18:33:20.737 default [SpringApplicationShutdownHook] INFO  c.a.c.n.r.NacosServiceRegistry - De-registration finished.
+[] 2026-05-29 18:33:20.784 default [SpringApplicationShutdownHook] INFO  c.b.d.d.DynamicRoutingDataSource - dynamic-datasource start closing ....
+[] 2026-05-29 18:33:20.789 default [SpringApplicationShutdownHook] INFO  c.alibaba.druid.pool.DruidDataSource - {dataSource-1} closing ...
+[] 2026-05-29 18:33:20.798 default [SpringApplicationShutdownHook] INFO  c.alibaba.druid.pool.DruidDataSource - {dataSource-1} closed
+[] 2026-05-29 18:33:20.798 default [SpringApplicationShutdownHook] INFO  c.b.d.d.d.DefaultDataSourceDestroyer - dynamic-datasource close the datasource named [master] success,
+[] 2026-05-29 18:33:20.798 default [SpringApplicationShutdownHook] INFO  c.b.d.d.DynamicRoutingDataSource - dynamic-datasource all closed success,bye
+[] 2026-05-29 18:33:28.237 default [main] INFO  c.a.n.c.env.SearchableProperties - properties search order:PROPERTIES->JVM->ENV->DEFAULT_SETTING
+[] 2026-05-29 18:33:28.343 default [background-preinit] INFO  o.h.validator.internal.util.Version - HV000001: Hibernate Validator 6.2.5.Final
+[] 2026-05-29 18:33:29.114 default [main] INFO  c.a.n.p.a.s.c.ClientAuthPluginManager - [ClientAuthPluginManager] Load ClientAuthService com.alibaba.nacos.client.auth.impl.NacosClientAuthServiceImpl success.
+[] 2026-05-29 18:33:29.114 default [main] INFO  c.a.n.p.a.s.c.ClientAuthPluginManager - [ClientAuthPluginManager] Load ClientAuthService com.alibaba.nacos.client.auth.ram.RamClientAuthServiceImpl success.
+[] 2026-05-29 18:33:31.534 default [main] INFO  o.s.c.b.c.PropertySourceBootstrapConfiguration - Located property source: [BootstrapPropertySource {name='bootstrapProperties-green-det-platform-api-test.yaml,DEFAULT_GROUP'}, BootstrapPropertySource {name='bootstrapProperties-green-det-platform-api.yaml,DEFAULT_GROUP'}, BootstrapPropertySource {name='bootstrapProperties-green-det-platform-api,DEFAULT_GROUP'}]
+[] 2026-05-29 18:33:31.595 default [main] INFO  com.green.cloud.det.Application - The following 1 profile is active: "test"
+[] 2026-05-29 18:33:34.621 default [main] INFO  o.s.d.r.c.RepositoryConfigurationDelegate - Multiple Spring Data modules found, entering strict repository configuration mode
+[] 2026-05-29 18:33:34.626 default [main] INFO  o.s.d.r.c.RepositoryConfigurationDelegate - Bootstrapping Spring Data Redis repositories in DEFAULT mode.
+[] 2026-05-29 18:33:34.752 default [main] INFO  o.s.d.r.c.RepositoryConfigurationDelegate - Finished Spring Data repository scanning in 90 ms. Found 0 Redis repository interfaces.
+[] 2026-05-29 18:33:35.281 default [main] INFO  o.s.i.c.DefaultConfiguringBeanFactoryPostProcessor - No bean named 'errorChannel' has been explicitly defined. Therefore, a default PublishSubscribeChannel will be created.
+[] 2026-05-29 18:33:35.314 default [main] INFO  o.s.i.c.DefaultConfiguringBeanFactoryPostProcessor - No bean named 'integrationHeaderChannelRegistry' has been explicitly defined. Therefore, a default DefaultHeaderChannelRegistry will be created.
+[] 2026-05-29 18:33:35.623 default [main] INFO  o.s.cloud.context.scope.GenericScope - BeanFactory id=173ff1a9-f229-3096-be9c-01bd9996ced3
+[] 2026-05-29 18:33:37.036 default [main] INFO  o.s.c.s.PostProcessorRegistrationDelegate$BeanPostProcessorChecker - Bean 'org.springframework.cloud.commons.config.CommonsConfigAutoConfiguration' of type [org.springframework.cloud.commons.config.CommonsConfigAutoConfiguration] is not eligible for getting processed by all BeanPostProcessors (for example: not eligible for auto-proxying)
+[] 2026-05-29 18:33:37.038 default [main] INFO  o.s.c.s.PostProcessorRegistrationDelegate$BeanPostProcessorChecker - Bean 'org.springframework.cloud.client.loadbalancer.LoadBalancerDefaultMappingsProviderAutoConfiguration' of type [org.springframework.cloud.client.loadbalancer.LoadBalancerDefaultMappingsProviderAutoConfiguration] is not eligible for getting processed by all BeanPostProcessors (for example: not eligible for auto-proxying)
+[] 2026-05-29 18:33:37.040 default [main] INFO  o.s.c.s.PostProcessorRegistrationDelegate$BeanPostProcessorChecker - Bean 'loadBalancerClientsDefaultsMappingsProvider' of type [org.springframework.cloud.client.loadbalancer.LoadBalancerDefaultMappingsProviderAutoConfiguration$$Lambda$830/0x00000007c0c2c2a0] is not eligible for getting processed by all BeanPostProcessors (for example: not eligible for auto-proxying)
+[] 2026-05-29 18:33:37.045 default [main] INFO  o.s.c.s.PostProcessorRegistrationDelegate$BeanPostProcessorChecker - Bean 'defaultsBindHandlerAdvisor' of type [org.springframework.cloud.commons.config.DefaultsBindHandlerAdvisor] is not eligible for getting processed by all BeanPostProcessors (for example: not eligible for auto-proxying)
+[] 2026-05-29 18:33:37.099 default [main] INFO  o.s.c.s.PostProcessorRegistrationDelegate$BeanPostProcessorChecker - Bean 'com.green.cloud.framework.web.core.swagger.config.SwaggerAutoConfiguration' of type [com.green.cloud.framework.web.core.swagger.config.SwaggerAutoConfiguration] is not eligible for getting processed by all BeanPostProcessors (for example: not eligible for auto-proxying)
+[] 2026-05-29 18:33:37.926 default [main] INFO  o.s.b.w.e.tomcat.TomcatWebServer - Tomcat initialized with port(s): 10099 (http)
+[] 2026-05-29 18:33:37.948 default [main] INFO  o.a.coyote.http11.Http11NioProtocol - Initializing ProtocolHandler ["http-nio-10099"]
+[] 2026-05-29 18:33:37.951 default [main] INFO  o.a.catalina.core.StandardService - Starting service [Tomcat]
+[] 2026-05-29 18:33:37.951 default [main] INFO  o.a.catalina.core.StandardEngine - Starting Servlet engine: [Apache Tomcat/9.0.78]
+[] 2026-05-29 18:33:38.317 default [main] INFO  o.a.c.c.C.[Tomcat].[localhost].[/] - Initializing Spring embedded WebApplicationContext
+[] 2026-05-29 18:33:38.317 default [main] INFO  o.s.b.w.s.c.ServletWebServerApplicationContext - Root WebApplicationContext: initialization completed in 6694 ms
+[] 2026-05-29 18:33:38.693 default [main] INFO  o.s.c.o.FeignClientFactoryBean - For 'green-admin-api' URL not provided. Will try picking an instance via load-balancing.
+[] 2026-05-29 18:33:39.997 default [main] INFO  c.alibaba.druid.pool.DruidDataSource - {dataSource-1,master} inited
+[] 2026-05-29 18:33:39.998 default [main] INFO  c.b.d.d.DynamicRoutingDataSource - dynamic-datasource - add a datasource named [master] success
+[] 2026-05-29 18:33:40.000 default [main] INFO  c.b.d.d.DynamicRoutingDataSource - dynamic-datasource initial loaded [1] datasource,primary datasource named [master]
+[] 2026-05-29 18:33:40.225 default [main] INFO  o.s.c.o.FeignClientFactoryBean - For 'green-admin-api' URL not provided. Will try picking an instance via load-balancing.
+[] 2026-05-29 18:33:43.608 default [main] INFO  c.g.c.d.i.utils.RustfsUtil - RustfsUtil initialized, server: https://rustfs.wh-ge.com, bucket: yunnan
+[] 2026-05-29 18:33:43.614 default [main] INFO  c.g.c.d.i.s.DetProcessFileDailyScanSchedule - HuaDianFileDailyScanSchedule 定时任务已初始化，执行时间：每天 01:00:00
+[] 2026-05-29 18:33:43.628 default [main] INFO  c.g.c.d.i.s.PendingTaskDispatchSchedule - PendingTaskDispatchSchedule 定时任务已初始化，执行时间：每5分钟执行一次
+[] 2026-05-29 18:33:43.628 default [main] INFO  c.g.c.d.i.s.PendingTaskDispatchSchedule - 支持的类型: 道路(RAD)、升压站(SUBSTATION)、吊装平台(HOIST_PLATFORM)、风机基础(TURBINE_FOUNDATION)
+[] 2026-05-29 18:33:43.628 default [main] INFO  c.g.c.d.i.s.PendingTaskDispatchSchedule - 三方接口基础地址: http://124.193.179.242:8000
+[] 2026-05-29 18:33:43.634 default [main] INFO  c.g.c.d.i.s.h.HoistPlatformDailyProgressScanSchedule - HoistPlatformDailyProgressScanSchedule 吊装平台定时任务已初始化，执行时间：每天 02:30:00
+[] 2026-05-29 18:33:43.637 default [main] INFO  c.g.c.d.i.s.r.RoadDailyProgressScanSchedule - DailyRoadProgressScanSchedule 定时任务已初始化，执行时间：每天 02:00:00
+[] 2026-05-29 18:33:43.645 default [main] INFO  c.g.c.d.i.s.s.SubstationDailyProgressScanSchedule - SubstationDailyProgressScanSchedule 升压站定时任务已初始化，执行时间：每天 02:00:00
+[] 2026-05-29 18:33:43.656 default [main] INFO  c.g.c.d.i.s.w.WindTurbineDailyProgressScanSchedule - WindTurbineDailyProgressScanSchedule 风机基础定时任务已初始化，执行时间：每天 03:00:00
+[] 2026-05-29 18:33:44.957 default [main] INFO  org.redisson.Version - Redisson 3.18.0
+[] 2026-05-29 18:33:45.504 default [redisson-netty-2-5] INFO  o.r.c.p.MasterPubSubConnectionPool - 1 connections initialized for 47.94.242.53/47.94.242.53:6379
+[] 2026-05-29 18:33:45.835 default [redisson-netty-2-19] INFO  o.r.c.pool.MasterConnectionPool - 24 connections initialized for 47.94.242.53/47.94.242.53:6379
+[] 2026-05-29 18:33:46.651 default [main] INFO  o.s.b.a.e.web.EndpointLinksResolver - Exposing 1 endpoint(s) beneath base path '/actuator'
+[] 2026-05-29 18:33:47.609 default [main] INFO  o.s.c.o.FeignClientFactoryBean - For 'green-admin-api' URL not provided. Will try picking an instance via load-balancing.
+[] 2026-05-29 18:33:48.007 default [main] INFO  o.s.s.web.DefaultSecurityFilterChain - Will secure any request with [org.springframework.security.web.session.DisableEncodeUrlFilter@1090cb79, org.springframework.security.web.context.request.async.WebAsyncManagerIntegrationFilter@27d7e591, org.springframework.security.web.context.SecurityContextPersistenceFilter@21302fe7, org.springframework.security.web.header.HeaderWriterFilter@7f82bfad, org.springframework.web.filter.CorsFilter@372cd8fd, org.springframework.security.web.authentication.logout.LogoutFilter@3a199b9a, com.green.cloud.framework.security.core.filter.TokenAuthenticationFilter@53a52b3f, org.springframework.security.web.savedrequest.RequestCacheAwareFilter@28ca612d, org.springframework.security.web.servletapi.SecurityContextHolderAwareRequestFilter@5f98b31, org.springframework.security.web.authentication.AnonymousAuthenticationFilter@75661b03, org.springframework.security.web.session.SessionManagementFilter@5845624, org.springframework.security.web.access.ExceptionTranslationFilter@3179fa7c, org.springframework.security.web.access.intercept.FilterSecurityInterceptor@1895fcb6]
+[] 2026-05-29 18:33:48.014 default [main] INFO  c.g.c.f.w.c.j.c.JacksonAutoConfiguration - [init][初始化 JsonUtils 成功]
+[] 2026-05-29 18:33:49.650 default [main] INFO  o.s.i.endpoint.EventDrivenConsumer - Adding {logging-channel-adapter:_org.springframework.integration.errorLogger} as a subscriber to the 'errorChannel' channel
+[] 2026-05-29 18:33:49.651 default [main] INFO  o.s.i.c.PublishSubscribeChannel - Channel 'green-det-platform-api-1.errorChannel' has 1 subscriber(s).
+[] 2026-05-29 18:33:49.651 default [main] INFO  o.s.i.endpoint.EventDrivenConsumer - started bean '_org.springframework.integration.errorLogger'
+[] 2026-05-29 18:33:49.651 default [main] INFO  o.a.coyote.http11.Http11NioProtocol - Starting ProtocolHandler ["http-nio-10099"]
+[] 2026-05-29 18:33:49.773 default [main] INFO  o.s.b.w.e.tomcat.TomcatWebServer - Tomcat started on port(s): 10099 (http) with context path ''
+[] 2026-05-29 18:33:49.841 default [main] INFO  c.a.n.p.a.s.c.ClientAuthPluginManager - [ClientAuthPluginManager] Load ClientAuthService com.alibaba.nacos.client.auth.impl.NacosClientAuthServiceImpl success.
+[] 2026-05-29 18:33:49.841 default [main] INFO  c.a.n.p.a.s.c.ClientAuthPluginManager - [ClientAuthPluginManager] Load ClientAuthService com.alibaba.nacos.client.auth.ram.RamClientAuthServiceImpl success.
+[] 2026-05-29 18:33:50.098 default [main] INFO  c.a.c.n.r.NacosServiceRegistry - nacos registry, DEFAULT_GROUP green-det-platform-api 172.19.16.1:10099 register finished
+[] 2026-05-29 18:33:51.475 default [main] INFO  com.green.cloud.det.Application - Started Application in 24.555 seconds (JVM running for 28.451)
+[] 2026-05-29 18:33:51.520 default [main] INFO  c.a.c.n.r.NacosContextRefresher - [Nacos Config] Listening config: dataId=green-det-platform-api-test.yaml, group=DEFAULT_GROUP
+[] 2026-05-29 18:33:51.521 default [main] INFO  c.a.c.n.r.NacosContextRefresher - [Nacos Config] Listening config: dataId=green-det-platform-api, group=DEFAULT_GROUP
+[] 2026-05-29 18:33:51.523 default [main] INFO  c.a.c.n.r.NacosContextRefresher - [Nacos Config] Listening config: dataId=green-det-platform-api.yaml, group=DEFAULT_GROUP
+[] 2026-05-29 18:35:00.014 default [scheduling-1] INFO  c.g.c.d.i.s.PendingTaskDispatchSchedule - [2026-05-29T18:35:00.014968800] 开始执行统一待处理任务分发定时任务
+[] 2026-05-29 18:35:17.053 default [http-nio-10099-exec-1] INFO  o.a.c.c.C.[Tomcat].[localhost].[/] - Initializing Spring DispatcherServlet 'dispatcherServlet'
+[] 2026-05-29 18:35:17.053 default [http-nio-10099-exec-1] INFO  o.s.web.servlet.DispatcherServlet - Initializing Servlet 'dispatcherServlet'
+[] 2026-05-29 18:35:17.058 default [http-nio-10099-exec-1] INFO  o.s.web.servlet.DispatcherServlet - Completed initialization in 3 ms
+[] 2026-05-29 18:36:33.900 default [SpringApplicationShutdownHook] INFO  o.s.i.endpoint.EventDrivenConsumer - Removing {logging-channel-adapter:_org.springframework.integration.errorLogger} as a subscriber to the 'errorChannel' channel
+[] 2026-05-29 18:36:33.900 default [SpringApplicationShutdownHook] INFO  o.s.i.c.PublishSubscribeChannel - Channel 'green-det-platform-api-1.errorChannel' has 0 subscriber(s).
+[] 2026-05-29 18:36:33.901 default [SpringApplicationShutdownHook] INFO  o.s.i.endpoint.EventDrivenConsumer - stopped bean '_org.springframework.integration.errorLogger'
+[] 2026-05-29 18:36:33.910 default [SpringApplicationShutdownHook] INFO  c.a.c.n.r.NacosServiceRegistry - De-registering from Nacos Server now...
+[] 2026-05-29 18:36:33.927 default [SpringApplicationShutdownHook] INFO  c.a.c.n.r.NacosServiceRegistry - De-registration finished.
+[] 2026-05-29 18:36:34.043 default [SpringApplicationShutdownHook] INFO  c.b.d.d.DynamicRoutingDataSource - dynamic-datasource start closing ....
+[] 2026-05-29 18:36:34.048 default [SpringApplicationShutdownHook] INFO  c.alibaba.druid.pool.DruidDataSource - {dataSource-1} closing ...
+[] 2026-05-29 18:36:34.060 default [SpringApplicationShutdownHook] INFO  c.alibaba.druid.pool.DruidDataSource - {dataSource-1} closed
+[] 2026-05-29 18:36:34.062 default [SpringApplicationShutdownHook] INFO  c.b.d.d.d.DefaultDataSourceDestroyer - dynamic-datasource close the datasource named [master] success,
+[] 2026-05-29 18:36:34.062 default [SpringApplicationShutdownHook] INFO  c.b.d.d.DynamicRoutingDataSource - dynamic-datasource all closed success,bye
+[] 2026-05-29 18:41:31.446 default [main] INFO  c.a.n.c.env.SearchableProperties - properties search order:PROPERTIES->JVM->ENV->DEFAULT_SETTING
+[] 2026-05-29 18:41:31.565 default [background-preinit] INFO  o.h.validator.internal.util.Version - HV000001: Hibernate Validator 6.2.5.Final
+[] 2026-05-29 18:41:32.345 default [main] INFO  c.a.n.p.a.s.c.ClientAuthPluginManager - [ClientAuthPluginManager] Load ClientAuthService com.alibaba.nacos.client.auth.impl.NacosClientAuthServiceImpl success.
+[] 2026-05-29 18:41:32.345 default [main] INFO  c.a.n.p.a.s.c.ClientAuthPluginManager - [ClientAuthPluginManager] Load ClientAuthService com.alibaba.nacos.client.auth.ram.RamClientAuthServiceImpl success.
+[] 2026-05-29 18:41:35.161 default [main] INFO  o.s.c.b.c.PropertySourceBootstrapConfiguration - Located property source: [BootstrapPropertySource {name='bootstrapProperties-green-det-platform-api-test.yaml,DEFAULT_GROUP'}, BootstrapPropertySource {name='bootstrapProperties-green-det-platform-api.yaml,DEFAULT_GROUP'}, BootstrapPropertySource {name='bootstrapProperties-green-det-platform-api,DEFAULT_GROUP'}]
+[] 2026-05-29 18:41:35.209 default [main] INFO  com.green.cloud.det.Application - The following 1 profile is active: "test"
+[] 2026-05-29 18:41:38.433 default [main] INFO  o.s.d.r.c.RepositoryConfigurationDelegate - Multiple Spring Data modules found, entering strict repository configuration mode
+[] 2026-05-29 18:41:38.441 default [main] INFO  o.s.d.r.c.RepositoryConfigurationDelegate - Bootstrapping Spring Data Redis repositories in DEFAULT mode.
+[] 2026-05-29 18:41:38.575 default [main] INFO  o.s.d.r.c.RepositoryConfigurationDelegate - Finished Spring Data repository scanning in 97 ms. Found 0 Redis repository interfaces.
+[] 2026-05-29 18:41:39.211 default [main] INFO  o.s.i.c.DefaultConfiguringBeanFactoryPostProcessor - No bean named 'errorChannel' has been explicitly defined. Therefore, a default PublishSubscribeChannel will be created.
+[] 2026-05-29 18:41:39.253 default [main] INFO  o.s.i.c.DefaultConfiguringBeanFactoryPostProcessor - No bean named 'integrationHeaderChannelRegistry' has been explicitly defined. Therefore, a default DefaultHeaderChannelRegistry will be created.
+[] 2026-05-29 18:41:39.544 default [main] INFO  o.s.cloud.context.scope.GenericScope - BeanFactory id=173ff1a9-f229-3096-be9c-01bd9996ced3
+[] 2026-05-29 18:41:40.753 default [main] INFO  o.s.c.s.PostProcessorRegistrationDelegate$BeanPostProcessorChecker - Bean 'org.springframework.cloud.commons.config.CommonsConfigAutoConfiguration' of type [org.springframework.cloud.commons.config.CommonsConfigAutoConfiguration] is not eligible for getting processed by all BeanPostProcessors (for example: not eligible for auto-proxying)
+[] 2026-05-29 18:41:40.756 default [main] INFO  o.s.c.s.PostProcessorRegistrationDelegate$BeanPostProcessorChecker - Bean 'org.springframework.cloud.client.loadbalancer.LoadBalancerDefaultMappingsProviderAutoConfiguration' of type [org.springframework.cloud.client.loadbalancer.LoadBalancerDefaultMappingsProviderAutoConfiguration] is not eligible for getting processed by all BeanPostProcessors (for example: not eligible for auto-proxying)
+[] 2026-05-29 18:41:40.758 default [main] INFO  o.s.c.s.PostProcessorRegistrationDelegate$BeanPostProcessorChecker - Bean 'loadBalancerClientsDefaultsMappingsProvider' of type [org.springframework.cloud.client.loadbalancer.LoadBalancerDefaultMappingsProviderAutoConfiguration$$Lambda$830/0x00000007c0c3aea8] is not eligible for getting processed by all BeanPostProcessors (for example: not eligible for auto-proxying)
+[] 2026-05-29 18:41:40.762 default [main] INFO  o.s.c.s.PostProcessorRegistrationDelegate$BeanPostProcessorChecker - Bean 'defaultsBindHandlerAdvisor' of type [org.springframework.cloud.commons.config.DefaultsBindHandlerAdvisor] is not eligible for getting processed by all BeanPostProcessors (for example: not eligible for auto-proxying)
+[] 2026-05-29 18:41:40.817 default [main] INFO  o.s.c.s.PostProcessorRegistrationDelegate$BeanPostProcessorChecker - Bean 'com.green.cloud.framework.web.core.swagger.config.SwaggerAutoConfiguration' of type [com.green.cloud.framework.web.core.swagger.config.SwaggerAutoConfiguration] is not eligible for getting processed by all BeanPostProcessors (for example: not eligible for auto-proxying)
+[] 2026-05-29 18:41:41.599 default [main] INFO  o.s.b.w.e.tomcat.TomcatWebServer - Tomcat initialized with port(s): 10099 (http)
+[] 2026-05-29 18:41:41.619 default [main] INFO  o.a.coyote.http11.Http11NioProtocol - Initializing ProtocolHandler ["http-nio-10099"]
+[] 2026-05-29 18:41:41.622 default [main] INFO  o.a.catalina.core.StandardService - Starting service [Tomcat]
+[] 2026-05-29 18:41:41.623 default [main] INFO  o.a.catalina.core.StandardEngine - Starting Servlet engine: [Apache Tomcat/9.0.78]
+[] 2026-05-29 18:41:41.971 default [main] INFO  o.a.c.c.C.[Tomcat].[localhost].[/] - Initializing Spring embedded WebApplicationContext
+[] 2026-05-29 18:41:41.971 default [main] INFO  o.s.b.w.s.c.ServletWebServerApplicationContext - Root WebApplicationContext: initialization completed in 6732 ms
+[] 2026-05-29 18:41:42.644 default [main] INFO  o.s.c.o.FeignClientFactoryBean - For 'green-admin-api' URL not provided. Will try picking an instance via load-balancing.
+[] 2026-05-29 18:41:44.315 default [main] INFO  c.alibaba.druid.pool.DruidDataSource - {dataSource-1,master} inited
+[] 2026-05-29 18:41:44.318 default [main] INFO  c.b.d.d.DynamicRoutingDataSource - dynamic-datasource - add a datasource named [master] success
+[] 2026-05-29 18:41:44.319 default [main] INFO  c.b.d.d.DynamicRoutingDataSource - dynamic-datasource initial loaded [1] datasource,primary datasource named [master]
+[] 2026-05-29 18:41:44.596 default [main] INFO  o.s.c.o.FeignClientFactoryBean - For 'green-admin-api' URL not provided. Will try picking an instance via load-balancing.
+[] 2026-05-29 18:41:48.955 default [main] INFO  c.g.c.d.i.utils.RustfsUtil - RustfsUtil initialized, server: https://rustfs.wh-ge.com, bucket: yunnan
+[] 2026-05-29 18:41:48.960 default [main] INFO  c.g.c.d.i.s.DetProcessFileDailyScanSchedule - HuaDianFileDailyScanSchedule 定时任务已初始化，执行时间：每天 01:00:00
+[] 2026-05-29 18:41:48.973 default [main] INFO  c.g.c.d.i.s.PendingTaskDispatchSchedule - PendingTaskDispatchSchedule 定时任务已初始化，执行时间：每5分钟执行一次
+[] 2026-05-29 18:41:48.973 default [main] INFO  c.g.c.d.i.s.PendingTaskDispatchSchedule - 支持的类型: 道路(RAD)、升压站(SUBSTATION)、吊装平台(HOIST_PLATFORM)、风机基础(TURBINE_FOUNDATION)
+[] 2026-05-29 18:41:48.973 default [main] INFO  c.g.c.d.i.s.PendingTaskDispatchSchedule - 三方接口基础地址: http://124.193.179.242:8000
+[] 2026-05-29 18:41:48.976 default [main] INFO  c.g.c.d.i.s.h.HoistPlatformDailyProgressScanSchedule - HoistPlatformDailyProgressScanSchedule 吊装平台定时任务已初始化，执行时间：每天 02:30:00
+[] 2026-05-29 18:41:48.978 default [main] INFO  c.g.c.d.i.s.r.RoadDailyProgressScanSchedule - DailyRoadProgressScanSchedule 定时任务已初始化，执行时间：每天 02:00:00
+[] 2026-05-29 18:41:48.988 default [main] INFO  c.g.c.d.i.s.s.SubstationDailyProgressScanSchedule - SubstationDailyProgressScanSchedule 升压站定时任务已初始化，执行时间：每天 02:00:00
+[] 2026-05-29 18:41:48.997 default [main] INFO  c.g.c.d.i.s.w.WindTurbineDailyProgressScanSchedule - WindTurbineDailyProgressScanSchedule 风机基础定时任务已初始化，执行时间：每天 03:00:00
+[] 2026-05-29 18:41:50.406 default [main] INFO  org.redisson.Version - Redisson 3.18.0
+[] 2026-05-29 18:41:51.205 default [redisson-netty-2-6] INFO  o.r.c.p.MasterPubSubConnectionPool - 1 connections initialized for 47.94.242.53/47.94.242.53:6379
+[] 2026-05-29 18:41:51.695 default [redisson-netty-2-19] INFO  o.r.c.pool.MasterConnectionPool - 24 connections initialized for 47.94.242.53/47.94.242.53:6379
+[] 2026-05-29 18:41:52.892 default [main] INFO  o.s.b.a.e.web.EndpointLinksResolver - Exposing 1 endpoint(s) beneath base path '/actuator'
+[] 2026-05-29 18:41:54.078 default [main] INFO  o.s.c.o.FeignClientFactoryBean - For 'green-admin-api' URL not provided. Will try picking an instance via load-balancing.
+[] 2026-05-29 18:41:54.730 default [main] INFO  o.s.s.web.DefaultSecurityFilterChain - Will secure any request with [org.springframework.security.web.session.DisableEncodeUrlFilter@28aee12e, org.springframework.security.web.context.request.async.WebAsyncManagerIntegrationFilter@5d368436, org.springframework.security.web.context.SecurityContextPersistenceFilter@2306d66c, org.springframework.security.web.header.HeaderWriterFilter@5c58cf11, org.springframework.web.filter.CorsFilter@15273ae8, org.springframework.security.web.authentication.logout.LogoutFilter@3e828eb6, com.green.cloud.framework.security.core.filter.TokenAuthenticationFilter@7b828793, org.springframework.security.web.savedrequest.RequestCacheAwareFilter@695ea38f, org.springframework.security.web.servletapi.SecurityContextHolderAwareRequestFilter@353b89f0, org.springframework.security.web.authentication.AnonymousAuthenticationFilter@5964c44e, org.springframework.security.web.session.SessionManagementFilter@10260c4d, org.springframework.security.web.access.ExceptionTranslationFilter@44707383, org.springframework.security.web.access.intercept.FilterSecurityInterceptor@5d050d00]
+[] 2026-05-29 18:41:54.737 default [main] INFO  c.g.c.f.w.c.j.c.JacksonAutoConfiguration - [init][初始化 JsonUtils 成功]
+[] 2026-05-29 18:41:56.748 default [main] INFO  o.s.i.endpoint.EventDrivenConsumer - Adding {logging-channel-adapter:_org.springframework.integration.errorLogger} as a subscriber to the 'errorChannel' channel
+[] 2026-05-29 18:41:56.749 default [main] INFO  o.s.i.c.PublishSubscribeChannel - Channel 'green-det-platform-api-1.errorChannel' has 1 subscriber(s).
+[] 2026-05-29 18:41:56.749 default [main] INFO  o.s.i.endpoint.EventDrivenConsumer - started bean '_org.springframework.integration.errorLogger'
+[] 2026-05-29 18:41:56.750 default [main] INFO  o.a.coyote.http11.Http11NioProtocol - Starting ProtocolHandler ["http-nio-10099"]
+[] 2026-05-29 18:41:56.899 default [main] INFO  o.s.b.w.e.tomcat.TomcatWebServer - Tomcat started on port(s): 10099 (http) with context path ''
+[] 2026-05-29 18:41:56.956 default [main] INFO  c.a.n.p.a.s.c.ClientAuthPluginManager - [ClientAuthPluginManager] Load ClientAuthService com.alibaba.nacos.client.auth.impl.NacosClientAuthServiceImpl success.
+[] 2026-05-29 18:41:56.956 default [main] INFO  c.a.n.p.a.s.c.ClientAuthPluginManager - [ClientAuthPluginManager] Load ClientAuthService com.alibaba.nacos.client.auth.ram.RamClientAuthServiceImpl success.
+[] 2026-05-29 18:41:57.212 default [main] INFO  c.a.c.n.r.NacosServiceRegistry - nacos registry, DEFAULT_GROUP green-det-platform-api 172.19.16.1:10099 register finished
+[] 2026-05-29 18:41:59.467 default [main] INFO  com.green.cloud.det.Application - Started Application in 29.333 seconds (JVM running for 33.566)
+[] 2026-05-29 18:41:59.542 default [main] INFO  c.a.c.n.r.NacosContextRefresher - [Nacos Config] Listening config: dataId=green-det-platform-api-test.yaml, group=DEFAULT_GROUP
+[] 2026-05-29 18:41:59.544 default [main] INFO  c.a.c.n.r.NacosContextRefresher - [Nacos Config] Listening config: dataId=green-det-platform-api, group=DEFAULT_GROUP
+[] 2026-05-29 18:41:59.545 default [main] INFO  c.a.c.n.r.NacosContextRefresher - [Nacos Config] Listening config: dataId=green-det-platform-api.yaml, group=DEFAULT_GROUP
+[] 2026-05-29 18:45:00.021 default [scheduling-1] INFO  c.g.c.d.i.s.PendingTaskDispatchSchedule - [2026-05-29T18:45:00.021825900] 开始执行统一待处理任务分发定时任务
+[] 2026-05-29 18:50:00.018 default [scheduling-1] INFO  c.g.c.d.i.s.PendingTaskDispatchSchedule - [2026-05-29T18:50:00.018440800] 开始执行统一待处理任务分发定时任务
+[] 2026-05-29 18:55:00.011 default [scheduling-1] INFO  c.g.c.d.i.s.PendingTaskDispatchSchedule - [2026-05-29T18:55:00.011076600] 开始执行统一待处理任务分发定时任务
+[] 2026-05-29 19:00:00.008 default [scheduling-1] INFO  c.g.c.d.i.s.PendingTaskDispatchSchedule - [2026-05-29T19:00:00.007610800] 开始执行统一待处理任务分发定时任务
+[] 2026-05-29 19:02:31.406 default [http-nio-10099-exec-1] INFO  o.a.c.c.C.[Tomcat].[localhost].[/] - Initializing Spring DispatcherServlet 'dispatcherServlet'
+[] 2026-05-29 19:02:31.406 default [http-nio-10099-exec-1] INFO  o.s.web.servlet.DispatcherServlet - Initializing Servlet 'dispatcherServlet'
+[] 2026-05-29 19:02:31.411 default [http-nio-10099-exec-1] INFO  o.s.web.servlet.DispatcherServlet - Completed initialization in 5 ms
+[] 2026-05-29 19:05:00.015 default [scheduling-1] INFO  c.g.c.d.i.s.PendingTaskDispatchSchedule - [2026-05-29T19:05:00.015552500] 开始执行统一待处理任务分发定时任务
+[] 2026-05-29 19:10:00.021 default [scheduling-1] INFO  c.g.c.d.i.s.PendingTaskDispatchSchedule - [2026-05-29T19:10:00.020939800] 开始执行统一待处理任务分发定时任务
+[] 2026-05-29 19:15:00.019 default [scheduling-1] INFO  c.g.c.d.i.s.PendingTaskDispatchSchedule - [2026-05-29T19:15:00.019225] 开始执行统一待处理任务分发定时任务
+[] 2026-05-29 19:20:00.010 default [scheduling-1] INFO  c.g.c.d.i.s.PendingTaskDispatchSchedule - [2026-05-29T19:20:00.010107900] 开始执行统一待处理任务分发定时任务
+[] 2026-05-29 19:24:20.311 default [SpringApplicationShutdownHook] INFO  o.s.i.endpoint.EventDrivenConsumer - Removing {logging-channel-adapter:_org.springframework.integration.errorLogger} as a subscriber to the 'errorChannel' channel
+[] 2026-05-29 19:24:20.312 default [SpringApplicationShutdownHook] INFO  o.s.i.c.PublishSubscribeChannel - Channel 'green-det-platform-api-1.errorChannel' has 0 subscriber(s).
+[] 2026-05-29 19:24:20.312 default [SpringApplicationShutdownHook] INFO  o.s.i.endpoint.EventDrivenConsumer - stopped bean '_org.springframework.integration.errorLogger'
+[] 2026-05-29 19:24:20.320 default [SpringApplicationShutdownHook] INFO  c.a.c.n.r.NacosServiceRegistry - De-registering from Nacos Server now...
+[] 2026-05-29 19:24:20.332 default [SpringApplicationShutdownHook] INFO  c.a.c.n.r.NacosServiceRegistry - De-registration finished.
+[] 2026-05-29 19:24:20.418 default [SpringApplicationShutdownHook] INFO  c.b.d.d.DynamicRoutingDataSource - dynamic-datasource start closing ....
+[] 2026-05-29 19:24:20.424 default [SpringApplicationShutdownHook] INFO  c.alibaba.druid.pool.DruidDataSource - {dataSource-1} closing ...
+[] 2026-05-29 19:24:20.429 default [SpringApplicationShutdownHook] INFO  c.alibaba.druid.pool.DruidDataSource - {dataSource-1} closed
+[] 2026-05-29 19:24:20.429 default [SpringApplicationShutdownHook] INFO  c.b.d.d.d.DefaultDataSourceDestroyer - dynamic-datasource close the datasource named [master] success,
+[] 2026-05-29 19:24:20.429 default [SpringApplicationShutdownHook] INFO  c.b.d.d.DynamicRoutingDataSource - dynamic-datasource all closed success,bye

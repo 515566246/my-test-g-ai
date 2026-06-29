@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<configuration>
+    <contextName>${appName}</contextName>
+    <springProperty scope="context" name="appName" source="spring.application.name"/>
+    <springProperty scope="context" name="logPath" source="log.path" defaultValue="./logs"/>
+
+    <appender name="SERVER" class="ch.qos.logback.core.rolling.RollingFileAppender">
+        <file>${logPath}/server.log</file>
+        <rollingPolicy class="ch.qos.logback.core.rolling.TimeBasedRollingPolicy">
+            <fileNamePattern>${logPath}/server.%d{yyyy-MM-dd}.log</fileNamePattern>
+            <maxHistory>7</maxHistory>
+            <totalSizeCap>1GB</totalSizeCap>
+        </rollingPolicy>
+        <encoder class="net.logstash.logback.encoder.LoggingEventCompositeJsonEncoder">
+            <providers>
+                <pattern>
+                    <pattern>
+                        {
+                        "ts": "%date{\"yyyy-MM-dd HH:mm:ss.SSS\"}",
+                        "app":"${appName}",
+                        "level":"%level",
+                        "thread":"%thread",
+                        "logger":"%logger",
+                        "class":"%class",
+                        "line":"%line",
+                        "traceId":"%X{traceId}",
+                        "msg":"%msg",
+                        "ex":"%exception{5}"
+                        }
+                    </pattern>
+                </pattern>
+            </providers>
+        </encoder>
+    </appender>
+
+    <root level="INFO">
+        <appender-ref ref="SERVER"/>
+    </root>
+</configuration>

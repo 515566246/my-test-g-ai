@@ -1,0 +1,8 @@
+version: '3'
+services:
+  ttong-wind:
+    image: swr.cn-north-4.myhuaweicloud.com/zkhz-rmzk/whln-green-det-platform-test:${SERVICE_VERSION}
+    container_name: green-det-platform
+    restart: always
+    ports:
+      - 10099:10099
