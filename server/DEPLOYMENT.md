@@ -15,7 +15,7 @@
 - 位置：项目根目录
 - 作用：定义 Docker 镜像构建规则
 - 基础镜像：openjdk:17-jdk-slim
-- 服务端口：10099
+- 服务端口：10100
 
 ### 2. docker-compose-green-ai-platform.yaml
 - 位置：server/ 目录（服务器上）
@@ -132,7 +132,7 @@ mvn clean package -DskipTests
 docker build -t test-image:latest .
 
 # 测试运行
-docker run -p 10099:10099 test-image:latest
+docker run -p 10100:10100 test-image:latest
 ```
 
 #### 2. 推送 test 分支触发 CI/CD
@@ -159,7 +159,7 @@ git push origin test
 docker logs green-ai-platform
 
 # 检查端口占用
-netstat -tlnp | grep 10099
+netstat -tlnp | grep 10100
 
 # 检查配置文件
 docker inspect green-ai-platform
@@ -168,7 +168,7 @@ docker inspect green-ai-platform
 ### 3. 服务无法访问
 - 检查防火墙规则：`firewall-cmd --list-ports`
 - 确认端口映射：`docker port green-ai-platform`
-- 测试本地访问：`curl http://localhost:10099/actuator/health`
+- 测试本地访问：`curl http://localhost:10100/actuator/health`
 
 ## 维护操作
 
@@ -199,6 +199,6 @@ docker-compose -f docker-compose-green-ai-platform.yaml down
 
 1. **环境变量传递**：docker-compose 中使用 `${SERVICE_VERSION}` 变量，部署时必须设置
 2. **镜像版本管理**：使用时间戳+Git commit 作为版本号，便于追溯
-3. **端口一致性**：确保 Dockerfile、docker-compose 和应用配置中的端口一致（10099）
+3. **端口一致性**：确保 Dockerfile、docker-compose 和应用配置中的端口一致（10100）
 4. **健康检查**：建议添加健康检查机制，确保服务正常启动
 5. **日志管理**：定期清理容器日志，避免磁盘空间不足

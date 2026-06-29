@@ -233,7 +233,7 @@ public class PendingTaskDispatchServiceImpl implements PendingTaskDispatchServic
             requestParams.put("specialProcess", specialProcess);
             requestParams.put("processCode", processCode);
             requestParams.put("processCodeDesc", processCodeDesc);
-            requestParams.put("callbackUrl", "http://47.94.242.53:10099/algorithm/call_back/constructionVolume");
+            requestParams.put("callbackUrl", "http://47.94.242.53:10100/algorithm/call_back/constructionVolume");
 
             // 查询 ConstructionData 中的设计值，随请求发送给算法（算法接口契约未定，全量冗余）
             Map<String, Object> designData = constructionDesignDataService.getDesignData(

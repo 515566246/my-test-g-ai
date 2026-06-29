@@ -30,8 +30,8 @@
 | 描述 | 数字工程孪生风力发电建设管理平台 |
 | 主模块 | green-ai-platform-api（可运行 JAR）|
 | Java 版本 | 17（Eclipse Temurin JRE） |
-| 对外端口 | **10099** |
-| 应用内部端口 | 10099 |
+| 对外端口 | **10100** |
+| 应用内部端口 | 10100 |
 
 ---
 
@@ -136,7 +136,7 @@ USER appuser
 # JVM 启动参数
 ENV JAVA_OPTS="-Xms256m -Xmx512m -XX:+UseContainerSupport -XX:MaxRAMPercentage=75.0 -Djava.security.egd=file:/dev/./urandom -Dfile.encoding=UTF-8 -Duser.timezone=Asia/Shanghai"
 
-EXPOSE 10099
+EXPOSE 10100
 
 ENTRYPOINT ["sh", "-c", "java ${JAVA_OPTS} -jar /app/app.jar"]
 ```
@@ -189,8 +189,8 @@ set -e
 APP_NAME=${APP_NAME:-green-ai-platform}
 IMAGE_TAG=${IMAGE_TAG:-latest}
 DEPLOY_DIR=${DEPLOY_DIR:-/opt/green-ai-platform}
-CONTAINER_PORT=${CONTAINER_PORT:-10099}
-HOST_PORT=${HOST_PORT:-10099}
+CONTAINER_PORT=${CONTAINER_PORT:-10100}
+HOST_PORT=${HOST_PORT:-10100}
 SPRING_PROFILE=${SPRING_PROFILE:-test}
 
 build_image() {
@@ -427,8 +427,8 @@ APP_NAME=${APP_NAME:-my-new-project}   # ⚠️ 改这里
 |---|---|---|---|
 | .gitlab-ci.yml | APP_NAME | green-ai-platform | ✅ |
 | .gitlab-ci.yml | DEPLOY_DIR | /opt/green-ai-platform | ✅ |
-| .gitlab-ci.yml | CONTAINER_PORT | 10099 | ✅ |
-| .gitlab-ci.yml | HOST_PORT | 10099 | ✅ |
+| .gitlab-ci.yml | CONTAINER_PORT | 10100 | ✅ |
+| .gitlab-ci.yml | HOST_PORT | 10100 | ✅ |
 | .gitlab-ci.yml | OSS_BUCKET | whln-test-private | ✅ |
 | .gitlab-ci.yml | OSS_PREFIX | docker-images/${APP_NAME} | ✅ |
 | .gitlab-ci.yml | TEST_HOST | 47.94.242.53 | ✅ |
@@ -436,7 +436,7 @@ APP_NAME=${APP_NAME:-my-new-project}   # ⚠️ 改这里
 | .gitlab-ci.yml | jar 复制路径 | green-ai-platform-api/target/*.jar | ✅ |
 | .gitlab-ci.yml | SCP 上传文件名 | green-ai-platform-api.jar | ✅ |
 | Dockerfile | COPY jar 源文件名 | green-ai-platform-api.jar | ✅ |
-| Dockerfile | EXPOSE | 10099 | ✅ |
+| Dockerfile | EXPOSE | 10100 | ✅ |
 | 部署脚本 | APP_NAME 默认值 | green-ai-platform | ✅ |
 | application-*.yml | 数据库连接 | 根据环境 | ✅ |
 | application-*.yml | Redis 连接 | 根据环境 | ✅ |

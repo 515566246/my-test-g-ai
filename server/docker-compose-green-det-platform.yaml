@@ -5,4 +5,4 @@ services:
     container_name: green-ai-platform
     restart: always
     ports:
-      - 10099:10099
+      - 10100:10100

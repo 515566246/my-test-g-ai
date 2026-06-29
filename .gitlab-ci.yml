@@ -12,8 +12,8 @@ variables:
   APP_NAME: "green-ai-platform"                          # ⚠️ 项目名
   MAVEN_OPTS: "-Dmaven.repo.local=$CI_PROJECT_DIR/.m2/repository -Xmx1024m"
   DEPLOY_DIR: "/opt/ci_cd/green-ai-platform"                    # ⚠️ 服务器部署目录
-  CONTAINER_PORT: "10099"                                  # ⚠️ 容器内部端口
-  HOST_PORT: "10099"                                       # ⚠️ 宿主机端口
+  CONTAINER_PORT: "10100"                                  # ⚠️ 容器内部端口
+  HOST_PORT: "10100"                                       # ⚠️ 宿主机端口
   IMAGE_TAG: "${CI_COMMIT_SHORT_SHA}"
   TEST_HOST: "47.94.242.53"                               # ⚠️ 测试服务器 IP
   PROD_HOST: "123.57.69.168"                             # ⚠️ 生产服务器 IP
@@ -145,7 +145,7 @@ deploy-test:
         -H "Content-Type: application/json" -d @/tmp/feishu.json
   environment:
     name: test
-    url: http://47.94.242.53:10099
+    url: http://47.94.242.53:10100
   tags:
     - docker-java
 
@@ -211,6 +211,6 @@ deploy-prod:
         -H "Content-Type: application/json" -d @/tmp/feishu.json
   environment:
     name: production
-    url: http://123.57.69.168:10099
+    url: http://123.57.69.168:10100
   tags:
     - docker-java
