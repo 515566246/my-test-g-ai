@@ -4,13 +4,13 @@ pipeline {
     environment {
         // 华为云 SWR 镜像仓库配置
         IMAGE_REPO = 'swr.cn-north-4.myhuaweicloud.com/zkhz-rmzk'
-        IMAGE_NAME = 'whln-green-det-platform-test'
+        IMAGE_NAME = 'whln-green-ai-platform-test'
         DOCKER_REGISTRY = 'swr.cn-north-4.myhuaweicloud.com'
         
         // 服务器部署配置
         DEPLOY_SERVER = 'your-server-address'  // 替换为实际服务器地址
         DEPLOY_USER = 'your-username'          // 替换为实际用户名
-        COMPOSE_FILE_PATH = '/path/to/docker-compose-green-det-platform.yaml'  // 服务器上 docker-compose 文件路径
+        COMPOSE_FILE_PATH = '/path/to/docker-compose-green-ai-platform.yaml'  // 服务器上 docker-compose 文件路径
     }
     
     stages {

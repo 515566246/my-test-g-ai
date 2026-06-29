@@ -1,12 +1,12 @@
 FROM openjdk:17-jdk-slim
 
-LABEL maintainer="green-det-platform"
+LABEL maintainer="green-ai-platform"
 LABEL description="Green Detection Platform API Service"
 
 WORKDIR /app
 
 # 复制构建好的 jar 包
-COPY green-det-platform-api/target/green-det-platform-api.jar app.jar
+COPY green-ai-platform-api/target/green-ai-platform-api.jar app.jar
 
 # 创建日志目录
 RUN mkdir -p /app/logs

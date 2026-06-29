@@ -1,9 +1,9 @@
 #!/bin/bash
 set -e
 
-APP_NAME=${APP_NAME:-green-det-platform}
+APP_NAME=${APP_NAME:-green-ai-platform}
 IMAGE_TAG=${IMAGE_TAG:-latest}
-DEPLOY_DIR=${DEPLOY_DIR:-/opt/green-det-platform}
+DEPLOY_DIR=${DEPLOY_DIR:-/opt/green-ai-platform}
 CONTAINER_PORT=${CONTAINER_PORT:-10099}
 HOST_PORT=${HOST_PORT:-10099}
 SPRING_PROFILE=${SPRING_PROFILE:-test}

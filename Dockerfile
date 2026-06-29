@@ -7,7 +7,7 @@ RUN groupadd -r appgroup && useradd -r -g appgroup appuser
 
 WORKDIR /app
 
-COPY green-det-platform-api.jar app.jar
+COPY green-ai-platform-api.jar app.jar
 
 RUN mkdir -p logs/info logs/warn logs/error && chown -R appuser:appgroup /app
 

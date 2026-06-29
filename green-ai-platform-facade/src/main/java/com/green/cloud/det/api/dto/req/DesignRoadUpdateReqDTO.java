@@ -1,0 +1,28 @@
+package com.green.cloud.ai.api.dto.req;
+
+import io.swagger.v3.oas.annotations.media.Schema;
+import lombok.Data;
+
+import javax.validation.Valid;
+import javax.validation.constraints.NotNull;
+import java.util.List;
+
+/**
+ * 道路设计更新请求DTO（主表+子表一起提交）
+ */
+@Data
+@Schema(description = "道路设计更新请求")
+public class DesignRoadUpdateReqDTO {
+
+    @Schema(description = "道路主表ID", required = true)
+    @NotNull(message = "道路主表ID不能为空")
+    private Long id;
+
+    @Schema(description = "施工图纸文件集合")
+    private List<com.green.cloud.ai.api.dto.req.CommonFileDTO> constructionFiles;
+
+    @Schema(description = "道路类型列表")
+    @Valid
+    private List<com.green.cloud.ai.api.dto.req.RoadTypeItemDTO> roadTypes;
+
+}

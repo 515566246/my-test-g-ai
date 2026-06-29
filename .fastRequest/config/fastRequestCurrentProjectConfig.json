@@ -12,7 +12,7 @@
 					"url":"http://localhost:8080"
 				}
 			],
-			"name":"green-det-platform-api"
+			"name":"green-ai-platform-api"
 		}
 	],
 	"envList":[
@@ -25,7 +25,7 @@
 	"postScript":"",
 	"preScript":"",
 	"projectList":[
-		"green-det-platform-api"
+		"green-ai-platform-api"
 	],
 	"searchTruncatedCode":"",
 	"syncModel":{

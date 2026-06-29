@@ -8,7 +8,7 @@
 - 基础镜像：openjdk:17-jdk-slim
 - 服务端口：10099
 
-### 2. docker-compose-green-det-platform.yaml
+### 2. docker-compose-green-ai-platform.yaml
 - 位置：server/ 目录（服务器上）
 - 作用：定义容器运行配置
 - 镜像仓库：华为云 SWR (swr.cn-north-4.myhuaweicloud.com)
@@ -77,26 +77,26 @@ docker login swr.cn-north-4.myhuaweicloud.com
 ```
 
 #### 3. 确认 docker-compose 文件位置
-确保 `docker-compose-green-det-platform.yaml` 在服务器上的路径正确，例如：
+确保 `docker-compose-green-ai-platform.yaml` 在服务器上的路径正确，例如：
 ```bash
-/opt/deploy/green-det-platform/docker-compose-green-det-platform.yaml
+/opt/deploy/green-ai-platform/docker-compose-green-ai-platform.yaml
 ```
 
 #### 4. 测试手动部署
 ```bash
-cd /opt/deploy/green-det-platform
+cd /opt/deploy/green-ai-platform
 
 # 设置版本号
 export SERVICE_VERSION=20260511000000-abc1234
 
 # 拉取镜像
-docker pull swr.cn-north-4.myhuaweicloud.com/zkhz-rmzk/whln-green-det-platform-test:${SERVICE_VERSION}
+docker pull swr.cn-north-4.myhuaweicloud.com/zkhz-rmzk/whln-green-ai-platform-test:${SERVICE_VERSION}
 
 # 启动服务
-SERVICE_VERSION=${SERVICE_VERSION} docker-compose -f docker-compose-green-det-platform.yaml up -d
+SERVICE_VERSION=${SERVICE_VERSION} docker-compose -f docker-compose-green-ai-platform.yaml up -d
 
 # 查看日志
-docker logs -f green-det-platform
+docker logs -f green-ai-platform
 ```
 
 ### 三、修改 Jenkinsfile 配置
@@ -108,7 +108,7 @@ environment {
     // 服务器部署配置
     DEPLOY_SERVER = '你的服务器IP地址'
     DEPLOY_USER = '服务器登录用户名'
-    COMPOSE_FILE_PATH = '/opt/deploy/green-det-platform/docker-compose-green-det-platform.yaml'
+    COMPOSE_FILE_PATH = '/opt/deploy/green-ai-platform/docker-compose-green-ai-platform.yaml'
 }
 ```
 
@@ -135,7 +135,7 @@ git push origin test
 #### 3. 监控部署过程
 - 查看 Jenkins 构建日志
 - 检查服务器容器状态：`docker ps`
-- 查看应用日志：`docker logs -f green-det-platform`
+- 查看应用日志：`docker logs -f green-ai-platform`
 
 ## 常见问题
 
@@ -147,43 +147,43 @@ git push origin test
 ### 2. 容器启动失败
 ```bash
 # 查看详细日志
-docker logs green-det-platform
+docker logs green-ai-platform
 
 # 检查端口占用
 netstat -tlnp | grep 10099
 
 # 检查配置文件
-docker inspect green-det-platform
+docker inspect green-ai-platform
 ```
 
 ### 3. 服务无法访问
 - 检查防火墙规则：`firewall-cmd --list-ports`
-- 确认端口映射：`docker port green-det-platform`
+- 确认端口映射：`docker port green-ai-platform`
 - 测试本地访问：`curl http://localhost:10099/actuator/health`
 
 ## 维护操作
 
 ### 查看历史版本
 ```bash
-docker images | grep whln-green-det-platform-test
+docker images | grep whln-green-ai-platform-test
 ```
 
 ### 清理旧镜像
 ```bash
 # 保留最近3个版本，删除其他版本
-docker images | grep whln-green-det-platform-test | sort -k3 -r | tail -n +4 | awk '{print $3}' | xargs docker rmi
+docker images | grep whln-green-ai-platform-test | sort -k3 -r | tail -n +4 | awk '{print $3}' | xargs docker rmi
 ```
 
 ### 重启服务
 ```bash
-cd /opt/deploy/green-det-platform
-docker-compose -f docker-compose-green-det-platform.yaml restart
+cd /opt/deploy/green-ai-platform
+docker-compose -f docker-compose-green-ai-platform.yaml restart
 ```
 
 ### 停止服务
 ```bash
-cd /opt/deploy/green-det-platform
-docker-compose -f docker-compose-green-det-platform.yaml down
+cd /opt/deploy/green-ai-platform
+docker-compose -f docker-compose-green-ai-platform.yaml down
 ```
 
 ## 注意事项

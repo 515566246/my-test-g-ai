@@ -7,9 +7,14 @@
         <sourceOutputDir name="target/generated-sources/annotations" />
         <sourceTestOutputDir name="target/generated-test-sources/test-annotations" />
         <outputRelativeToContentRoot value="true" />
-        <module name="green-det-platform-facade" />
-        <module name="green-det-platform-api" />
+        <module name="green-ai-platform-api" />
+        <module name="green-ai-platform-facade" />
       </profile>
     </annotationProcessing>
+    <bytecodeTargetLevel>
+      <module name="green-ai-platform" target="17" />
+      <module name="green-det-platform-api" target="17" />
+      <module name="green-det-platform-facade" target="17" />
+    </bytecodeTargetLevel>
   </component>
 </project>

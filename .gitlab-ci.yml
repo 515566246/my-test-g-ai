@@ -1,5 +1,5 @@
 # =============================================================================
-# green-det-platform GitLab CI/CD Pipeline
+# green-ai-platform GitLab CI/CD Pipeline
 #
 # 分支策略：
 #   test 分支  → 自动部署测试服务器（47.94.242.53）
@@ -9,9 +9,9 @@
 # =============================================================================
 
 variables:
-  APP_NAME: "green-det-platform"                          # ⚠️ 项目名
+  APP_NAME: "green-ai-platform"                          # ⚠️ 项目名
   MAVEN_OPTS: "-Dmaven.repo.local=$CI_PROJECT_DIR/.m2/repository -Xmx1024m"
-  DEPLOY_DIR: "/opt/ci_cd/green-det-platform"                    # ⚠️ 服务器部署目录
+  DEPLOY_DIR: "/opt/ci_cd/green-ai-platform"                    # ⚠️ 服务器部署目录
   CONTAINER_PORT: "10099"                                  # ⚠️ 容器内部端口
   HOST_PORT: "10099"                                       # ⚠️ 宿主机端口
   IMAGE_TAG: "${CI_COMMIT_SHORT_SHA}"
@@ -70,13 +70,13 @@ maven-build:
   script:
     - 'echo "=== [1] Maven 打包 | 分支: ${CI_COMMIT_BRANCH} ==="'
     - mvn clean package -DskipTests -B --no-transfer-progress
-    - mkdir -p target && cp green-det-platform-api/target/*.jar target/
+    - mkdir -p target && cp green-ai-platform-api/target/*.jar target/
     - ls -lh target/*.jar
   artifacts:
     paths:
       - target/*.jar
       - Dockerfile
-      - green-det-platform.sh
+      - green-ai-platform.sh
     expire_in: 30 minutes
   tags:
     - docker-java
@@ -101,9 +101,9 @@ deploy-test:
     - echo "=== [3] 创建服务器目录 ==="
     - sshpass -p "${SSH_PASSWORD}" ssh -o StrictHostKeyChecking=no -p "${SSH_PORT}" "${SSH_USER}@${TEST_HOST}" "mkdir -p ${DEPLOY_DIR}"
     - echo "=== [4] 上传 jar、Dockerfile 和部署脚本 ==="
-    - sshpass -p "${SSH_PASSWORD}" scp -o StrictHostKeyChecking=no -P "${SSH_PORT}" target/green-det-platform-api.jar "${SSH_USER}@${TEST_HOST}:${DEPLOY_DIR}/${APP_NAME}-api.jar"
+    - sshpass -p "${SSH_PASSWORD}" scp -o StrictHostKeyChecking=no -P "${SSH_PORT}" target/green-ai-platform-api.jar "${SSH_USER}@${TEST_HOST}:${DEPLOY_DIR}/${APP_NAME}-api.jar"
     - sshpass -p "${SSH_PASSWORD}" scp -o StrictHostKeyChecking=no -P "${SSH_PORT}" Dockerfile "${SSH_USER}@${TEST_HOST}:${DEPLOY_DIR}/Dockerfile"
-    - sshpass -p "${SSH_PASSWORD}" scp -o StrictHostKeyChecking=no -P "${SSH_PORT}" green-det-platform.sh "${SSH_USER}@${TEST_HOST}:${DEPLOY_DIR}/green-det-platform.sh"
+    - sshpass -p "${SSH_PASSWORD}" scp -o StrictHostKeyChecking=no -P "${SSH_PORT}" green-ai-platform.sh "${SSH_USER}@${TEST_HOST}:${DEPLOY_DIR}/green-ai-platform.sh"
     - echo "=== [5] 远程执行部署脚本 ==="
     - sshpass -p "${SSH_PASSWORD}" ssh -o StrictHostKeyChecking=no -p "${SSH_PORT}" -T "${SSH_USER}@${TEST_HOST}" "
       export APP_NAME='${APP_NAME}';
@@ -113,7 +113,7 @@ deploy-test:
       export HOST_PORT='${HOST_PORT}';
       export SPRING_PROFILE='test';
       export DOCKER_NETWORK='${DOCKER_NETWORK}';
-      bash \"\${DEPLOY_DIR}/green-det-platform.sh\" build-and-deploy
+      bash \"\${DEPLOY_DIR}/green-ai-platform.sh\" build-and-deploy
       "
   after_script:
     - |
@@ -168,9 +168,9 @@ deploy-prod:
   script:
     - echo "=== [3] 部署生产服务器 ${PROD_HOST} ==="
     - sshpass -p "${SSH_PASSWORD}" ssh -o StrictHostKeyChecking=no -p "${SSH_PORT}" "${SSH_USER}@${PROD_HOST}" "mkdir -p ${DEPLOY_DIR}"
-    - sshpass -p "${SSH_PASSWORD}" scp -o StrictHostKeyChecking=no -P "${SSH_PORT}" target/green-det-platform-api.jar "${SSH_USER}@${PROD_HOST}:${DEPLOY_DIR}/${APP_NAME}-api.jar"
+    - sshpass -p "${SSH_PASSWORD}" scp -o StrictHostKeyChecking=no -P "${SSH_PORT}" target/green-ai-platform-api.jar "${SSH_USER}@${PROD_HOST}:${DEPLOY_DIR}/${APP_NAME}-api.jar"
     - sshpass -p "${SSH_PASSWORD}" scp -o StrictHostKeyChecking=no -P "${SSH_PORT}" Dockerfile "${SSH_USER}@${PROD_HOST}:${DEPLOY_DIR}/Dockerfile"
-    - sshpass -p "${SSH_PASSWORD}" scp -o StrictHostKeyChecking=no -P "${SSH_PORT}" green-det-platform.sh "${SSH_USER}@${PROD_HOST}:${DEPLOY_DIR}/green-det-platform.sh"
+    - sshpass -p "${SSH_PASSWORD}" scp -o StrictHostKeyChecking=no -P "${SSH_PORT}" green-ai-platform.sh "${SSH_USER}@${PROD_HOST}:${DEPLOY_DIR}/green-ai-platform.sh"
     - sshpass -p "${SSH_PASSWORD}" ssh -o StrictHostKeyChecking=no -p "${SSH_PORT}" -T "${SSH_USER}@${PROD_HOST}" "
       export APP_NAME='${APP_NAME}';
       export IMAGE_TAG='${IMAGE_TAG}';
@@ -179,7 +179,7 @@ deploy-prod:
       export HOST_PORT='${HOST_PORT}';
       export SPRING_PROFILE='prod';
       export DOCKER_NETWORK='${DOCKER_NETWORK}';
-      bash \"\${DEPLOY_DIR}/green-det-platform.sh\" build-and-deploy
+      bash \"\${DEPLOY_DIR}/green-ai-platform.sh\" build-and-deploy
       "
   after_script:
     - |

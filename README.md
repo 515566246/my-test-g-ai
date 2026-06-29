@@ -1,4 +1,4 @@
-# green-det-platform
+# green-ai-platform
 #### 介绍
 det-platform（数字工程孪生：Digital Engineering Twin）
 

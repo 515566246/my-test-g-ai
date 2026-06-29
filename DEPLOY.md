@@ -1,4 +1,4 @@
-# green-det-platform 部署文档
+# green-ai-platform 部署文档
 
 > 最后更新：2026-05-19
 
@@ -26,9 +26,9 @@
 
 | 项目 | 值 |
 |---|---|
-| 项目名 | green-det-platform |
+| 项目名 | green-ai-platform |
 | 描述 | 数字工程孪生风力发电建设管理平台 |
-| 主模块 | green-det-platform-api（可运行 JAR）|
+| 主模块 | green-ai-platform-api（可运行 JAR）|
 | Java 版本 | 17（Eclipse Temurin JRE） |
 | 对外端口 | **10099** |
 | 应用内部端口 | 10099 |
@@ -102,7 +102,7 @@ maven-build  ──►  deploy-test（仅 test 分支）
 1. 安装 `sshpass`、`openssh-client`、`curl`
 2. **上传 JAR + Dockerfile 到服务器**：使用 `scp` 直接传输
 3. SSH 登录测试服务器（`47.94.242.53`）
-4. 远程执行 `${DEPLOY_DIR}/green-det-platform.sh build-and-deploy`
+4. 远程执行 `${DEPLOY_DIR}/green-ai-platform.sh build-and-deploy`
    - 脚本读取环境变量 → `docker build` → `docker run`
 5. 发送飞书通知
 
@@ -126,7 +126,7 @@ RUN groupadd -r appgroup && useradd -r -g appgroup appuser
 WORKDIR /app
 
 # ⚠️ 拷贝构建产物（jar 名需与 CI 中一致）
-COPY green-det-platform-api.jar app.jar
+COPY green-ai-platform-api.jar app.jar
 
 # 预先创建日志目录
 RUN mkdir -p logs/info logs/warn logs/error && chown -R appuser:appgroup /app
@@ -142,7 +142,7 @@ ENTRYPOINT ["sh", "-c", "java ${JAVA_OPTS} -jar /app/app.jar"]
 ```
 
 > **注意**：
-> - `COPY green-det-platform-api.jar app.jar` 中的源文件名需与 Maven 打包产物一致
+> - `COPY green-ai-platform-api.jar app.jar` 中的源文件名需与 Maven 打包产物一致
 > - `EXPOSE` 仅为文档用途，实际端口由 `-p HOST_PORT:CONTAINER_PORT` 映射决定
 
 ---
@@ -180,15 +180,15 @@ ENTRYPOINT ["sh", "-c", "java ${JAVA_OPTS} -jar /app/app.jar"]
 
 ## 8. 服务器端部署脚本
 
-该脚本位于服务器 `${DEPLOY_DIR}/green-det-platform.sh`，由 CI 通过 SSH 远程调用。
+该脚本位于服务器 `${DEPLOY_DIR}/green-ai-platform.sh`，由 CI 通过 SSH 远程调用。
 
 ```bash
 #!/bin/bash
 set -e
 
-APP_NAME=${APP_NAME:-green-det-platform}
+APP_NAME=${APP_NAME:-green-ai-platform}
 IMAGE_TAG=${IMAGE_TAG:-latest}
-DEPLOY_DIR=${DEPLOY_DIR:-/opt/green-det-platform}
+DEPLOY_DIR=${DEPLOY_DIR:-/opt/green-ai-platform}
 CONTAINER_PORT=${CONTAINER_PORT:-10099}
 HOST_PORT=${HOST_PORT:-10099}
 SPRING_PROFILE=${SPRING_PROFILE:-test}
@@ -291,32 +291,32 @@ esac
 
 ```bash
 # 查看容器状态
-docker ps -a | grep green-det-platform
+docker ps -a | grep green-ai-platform
 
 # 查看容器日志（实时）
-docker logs -f green-det-platform
+docker logs -f green-ai-platform
 
 # 查看容器日志（最近 200 行）
-docker logs --tail 200 green-det-platform
+docker logs --tail 200 green-ai-platform
 
 # 进入容器
-docker exec -it green-det-platform sh
+docker exec -it green-ai-platform sh
 
 # 手动停止服务
-docker stop green-det-platform
+docker stop green-ai-platform
 
 # 手动启动服务（使用已有镜像）
-docker start green-det-platform
+docker start green-ai-platform
 
 # 查看应用日志（挂载卷）
-tail -f /opt/green-det-platform/logs/*.log
+tail -f /opt/green-ai-platform/logs/*.log
 
 # 查看镜像列表
-docker images | grep green-det-platform
+docker images | grep green-ai-platform
 
 # 手动部署（在服务器上执行）
-APP_NAME=green-det-platform IMAGE_TAG=latest SPRING_PROFILE=test \
-  bash /opt/green-det-platform/green-det-platform.sh build-and-deploy
+APP_NAME=green-ai-platform IMAGE_TAG=latest SPRING_PROFILE=test \
+  bash /opt/green-ai-platform/green-ai-platform.sh build-and-deploy
 ```
 
 ---
@@ -328,7 +328,7 @@ APP_NAME=green-det-platform IMAGE_TAG=latest SPRING_PROFILE=test \
 | CI 打包失败（依赖拉取报错） | 检查 Nexus 私服 `nexus.enableai.cn` 是否可达；`settings.xml` 账号密码是否正确 |
 | SSH 连接失败 | 确认 GitLab Variables 中 `SSH_USER` / `SSH_PASSWORD` 已配置；检查服务器防火墙 22 端口 |
 | SCP 上传失败 | 确认服务器目录存在磁盘空间充足；SSH 认证是否正常 |
-| 容器启动后立即退出 | `docker logs green-det-platform` 查看启动异常；常见原因：DB/Redis 连不上、配置文件缺失 |
+| 容器启动后立即退出 | `docker logs green-ai-platform` 查看启动异常；常见原因：DB/Redis 连不上、配置文件缺失 |
 | 端口不通 | `docker ps` 确认端口映射；检查服务器安全组/防火墙端口是否开放 |
 | 逆向算法接口超时 | 检查 `124.193.179.242:8000` 是否可达；算法服务是否正常运行 |
 
@@ -393,12 +393,12 @@ COPY my-new-project.jar app.jar    # ⚠️ 改这里，与 Maven 打包产物�
 # 在测试服务器上执行
 mkdir -p /opt/my-new-project
 # 上传部署脚本
-scp green-det-platform.sh root@192.168.1.100:/opt/my-new-project/
+scp green-ai-platform.sh root@192.168.1.100:/opt/my-new-project/
 ```
 
 ### 13.5 服务器端部署脚本复用
 
-服务器上的 `green-det-platform.sh` 只需修改 `APP_NAME` 默认值：
+服务器上的 `green-ai-platform.sh` 只需修改 `APP_NAME` 默认值：
 
 ```bash
 #!/bin/bash
@@ -423,20 +423,20 @@ APP_NAME=${APP_NAME:-my-new-project}   # ⚠️ 改这里
 
 ## 附录：完整配置对照表
 
-| 文件 | 配置项 | green-det-platform 默认值 | 复用时需修改 |
+| 文件 | 配置项 | green-ai-platform 默认值 | 复用时需修改 |
 |---|---|---|---|
-| .gitlab-ci.yml | APP_NAME | green-det-platform | ✅ |
-| .gitlab-ci.yml | DEPLOY_DIR | /opt/green-det-platform | ✅ |
+| .gitlab-ci.yml | APP_NAME | green-ai-platform | ✅ |
+| .gitlab-ci.yml | DEPLOY_DIR | /opt/green-ai-platform | ✅ |
 | .gitlab-ci.yml | CONTAINER_PORT | 10099 | ✅ |
 | .gitlab-ci.yml | HOST_PORT | 10099 | ✅ |
 | .gitlab-ci.yml | OSS_BUCKET | whln-test-private | ✅ |
 | .gitlab-ci.yml | OSS_PREFIX | docker-images/${APP_NAME} | ✅ |
 | .gitlab-ci.yml | TEST_HOST | 47.94.242.53 | ✅ |
 | .gitlab-ci.yml | PROD_HOST | 123.57.69.168 | ✅ |
-| .gitlab-ci.yml | jar 复制路径 | green-det-platform-api/target/*.jar | ✅ |
-| .gitlab-ci.yml | SCP 上传文件名 | green-det-platform-api.jar | ✅ |
-| Dockerfile | COPY jar 源文件名 | green-det-platform-api.jar | ✅ |
+| .gitlab-ci.yml | jar 复制路径 | green-ai-platform-api/target/*.jar | ✅ |
+| .gitlab-ci.yml | SCP 上传文件名 | green-ai-platform-api.jar | ✅ |
+| Dockerfile | COPY jar 源文件名 | green-ai-platform-api.jar | ✅ |
 | Dockerfile | EXPOSE | 10099 | ✅ |
-| 部署脚本 | APP_NAME 默认值 | green-det-platform | ✅ |
+| 部署脚本 | APP_NAME 默认值 | green-ai-platform | ✅ |
 | application-*.yml | 数据库连接 | 根据环境 | ✅ |
 | application-*.yml | Redis 连接 | 根据环境 | ✅ |
