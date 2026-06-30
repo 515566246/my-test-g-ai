@@ -13,7 +13,6 @@ import com.green.cloud.ai.service.hoistplatform.impl.HoistPlatformScheduleTaskGe
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.scheduling.annotation.Scheduled;
 
 import javax.annotation.PostConstruct;
@@ -35,7 +34,7 @@ import java.util.Objects;
  * </p>
  */
 @Configuration
-@EnableScheduling
+//@EnableScheduling
 @Slf4j
 public class HoistPlatformDailyProgressScanSchedule {
 

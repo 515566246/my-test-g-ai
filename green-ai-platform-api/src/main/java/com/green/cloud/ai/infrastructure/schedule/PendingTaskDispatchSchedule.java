@@ -5,7 +5,6 @@ import com.green.cloud.ai.service.PendingTaskDispatchService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.scheduling.annotation.Scheduled;
 
 import javax.annotation.PostConstruct;
@@ -18,11 +17,11 @@ import java.time.LocalDateTime;
  * 支持：道路、升压站、吊装平台、风机基础四种类型
  * </p>
  * <p>
- * 注意：需要在启动类上添加 @EnableScheduling 注解
+ * 注意：需要在启动类上添加 //@EnableScheduling 注解
  * </p>
  */
 @Configuration
-@EnableScheduling
+////@EnableScheduling
 @Slf4j
 public class PendingTaskDispatchSchedule {
 

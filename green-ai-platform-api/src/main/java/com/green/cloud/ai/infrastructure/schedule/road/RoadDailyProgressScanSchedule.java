@@ -12,7 +12,6 @@ import com.green.cloud.ai.service.roadtask.impl.RoadScheduleTaskGenerationServic
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.scheduling.annotation.Scheduled;
 
 import javax.annotation.PostConstruct;
@@ -25,11 +24,11 @@ import java.util.List;
  * 每天凌晨 2:00 自动执行华电道路每日进度数据扫描逻辑
  * </p>
  * <p>
- * 注意：需要在启动类上添加 @EnableScheduling 注解启用定时任务
+ * 注意：需要在启动类上添加 //@EnableScheduling 注解启用定时任务
  * </p>
  */
 @Configuration
-@EnableScheduling
+//@EnableScheduling
 @Slf4j
 public class RoadDailyProgressScanSchedule {
 
