@@ -12,6 +12,8 @@
       <list>
         <option value="$PROJECT_DIR$/pom.xml" />
         <option value="$PROJECT_DIR$/green-det-platform-api/pom.xml" />
+        <option value="$PROJECT_DIR$/green-ai-platform-facade/pom.xml" />
+        <option value="$PROJECT_DIR$/green-ai-platform-api/pom.xml" />
       </list>
     </option>
     <option name="ignoredFiles">

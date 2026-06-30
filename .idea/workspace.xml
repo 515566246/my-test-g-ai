@@ -5,16 +5,162 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="a5cca144-2d98-4b37-bdd7-d4869a001a78" name="Changes" comment="feat: 初始化">
-      <change beforePath="$PROJECT_DIR$/.gitlab-ci.yml" beforeDir="false" afterPath="$PROJECT_DIR$/.gitlab-ci.yml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/DEPLOY.md" beforeDir="false" afterPath="$PROJECT_DIR$/DEPLOY.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/DEPLOYMENT.md" beforeDir="false" afterPath="$PROJECT_DIR$/DEPLOYMENT.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/Dockerfile" beforeDir="false" afterPath="$PROJECT_DIR$/Dockerfile" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/green-ai-platform-api/src/main/java/com/green/cloud/ai/service/impl/PendingTaskDispatchServiceImpl.java" beforeDir="false" afterPath="$PROJECT_DIR$/green-ai-platform-api/src/main/java/com/green/cloud/ai/service/impl/PendingTaskDispatchServiceImpl.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/green-ai-platform-api/src/main/resources/bootstrap.yml" beforeDir="false" afterPath="$PROJECT_DIR$/green-ai-platform-api/src/main/resources/bootstrap.yml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/green-det-platform.sh" beforeDir="false" afterPath="$PROJECT_DIR$/green-det-platform.sh" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/server/DEPLOYMENT.md" beforeDir="false" afterPath="$PROJECT_DIR$/server/DEPLOYMENT.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/server/Dockerfile" beforeDir="false" afterPath="$PROJECT_DIR$/server/Dockerfile" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/server/docker-compose-green-det-platform.yaml" beforeDir="false" afterPath="$PROJECT_DIR$/server/docker-compose-green-det-platform.yaml" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/green-ai-platform-api/src/main/java/com/green/cloud/ai/api/dto/req/AlgorithmEarthworkDTO.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/green-ai-platform-api/src/main/java/com/green/cloud/ai/api/dto/req/DesignHoistPlatformCreateReqDTO.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/green-ai-platform-api/src/main/java/com/green/cloud/ai/api/dto/req/DesignHoistPlatformUpdateReqDTO.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/green-ai-platform-api/src/main/java/com/green/cloud/ai/api/dto/req/DesignRoadCreateReqDTO.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/green-ai-platform-api/src/main/java/com/green/cloud/ai/api/dto/req/DesignRoadMainCreateReqDTO.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/green-ai-platform-api/src/main/java/com/green/cloud/ai/api/dto/req/DesignRoadMainUpdateReqDTO.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/green-ai-platform-api/src/main/java/com/green/cloud/ai/api/dto/req/DesignRoadTypeCreateReqDTO.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/green-ai-platform-api/src/main/java/com/green/cloud/ai/api/dto/req/DesignRoadTypeUpdateReqDTO.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/green-ai-platform-api/src/main/java/com/green/cloud/ai/api/dto/req/DesignRoadUpdateReqDTO.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/green-ai-platform-api/src/main/java/com/green/cloud/ai/api/dto/req/DesignSubstationCreateReqDTO.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/green-ai-platform-api/src/main/java/com/green/cloud/ai/api/dto/req/DesignSubstationMainCreateReqDTO.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/green-ai-platform-api/src/main/java/com/green/cloud/ai/api/dto/req/DesignSubstationMainUpdateReqDTO.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/green-ai-platform-api/src/main/java/com/green/cloud/ai/api/dto/req/DesignSubstationTypeCreateReqDTO.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/green-ai-platform-api/src/main/java/com/green/cloud/ai/api/dto/req/DesignSubstationTypeUpdateReqDTO.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/green-ai-platform-api/src/main/java/com/green/cloud/ai/api/dto/req/DesignSubstationUpdateReqDTO.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/green-ai-platform-api/src/main/java/com/green/cloud/ai/api/dto/req/DesignTurbineFoundationCreateReqDTO.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/green-ai-platform-api/src/main/java/com/green/cloud/ai/api/dto/req/DesignTurbineFoundationTypeCreateReqDTO.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/green-ai-platform-api/src/main/java/com/green/cloud/ai/api/dto/req/DesignTurbineFoundationTypeUpdateReqDTO.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/green-ai-platform-api/src/main/java/com/green/cloud/ai/api/dto/req/DesignTurbineFoundationUpdateReqDTO.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/green-ai-platform-api/src/main/java/com/green/cloud/ai/api/dto/req/KeyDataDTO.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/green-ai-platform-api/src/main/java/com/green/cloud/ai/api/dto/req/ProjectCreateReqDTO.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/green-ai-platform-api/src/main/java/com/green/cloud/ai/api/dto/req/RoadSectionConstructionDataCreateReqDTO.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/green-ai-platform-api/src/main/java/com/green/cloud/ai/api/dto/req/RoadSectionConstructionDataUpdateReqDTO.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/green-ai-platform-api/src/main/java/com/green/cloud/ai/api/dto/req/RoadSectionProgressUpdateReqDTO.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/green-ai-platform-api/src/main/java/com/green/cloud/ai/api/dto/req/RoadTypeItemDTO.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/green-ai-platform-api/src/main/java/com/green/cloud/ai/api/dto/req/SubstationTypeItemDTO.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/green-ai-platform-api/src/main/java/com/green/cloud/ai/api/dto/req/TurbineFoundationItemDTO.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/ai/api/dto/HuadianProject.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/ai/api/dto/req/AlgorithmEarthworkResultDTO.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/ai/api/dto/req/CommonFileDTO.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/ai/api/dto/req/ComparisonCallbackDTO.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/ai/api/dto/req/ConstructionSequenceDTO.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/ai/api/dto/req/DesignTurbineFoundationMainCreateReqDTO.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/ai/api/dto/req/DesignTurbineFoundationMainUpdateReqDTO.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/ai/api/dto/req/DeviceConstructionDataCreateReqDTO.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/ai/api/dto/req/DeviceConstructionDataUpdateReqDTO.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/ai/api/dto/req/EarthworkVolumeItemDTO.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/ai/api/dto/req/FileDTO.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/ai/api/dto/req/HoistPlatformConstructionDataCreateReqDTO.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/ai/api/dto/req/HoistPlatformConstructionDataUpdateReqDTO.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/ai/api/dto/req/MonthlyVolumeDTO.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/ai/api/dto/req/PitInfoDTO.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/ai/api/dto/req/ProjectFileCreateReqDTO.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/ai/api/dto/req/ProjectFileDTO.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/ai/api/dto/req/ProjectPageReqDTO.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/ai/api/dto/req/ProjectQueryOptionsReqDTO.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/ai/api/dto/req/ProjectUpdateReqDTO.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/ai/api/dto/req/ReinforcementCageDTO.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/ai/api/dto/req/ReinforcementItemDTO.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/ai/api/dto/req/RoadProfileElevationImportDTO.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/ai/api/dto/req/SubstationConstructionDataCreateReqDTO.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/ai/api/dto/req/SubstationConstructionDataUpdateReqDTO.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/ai/api/dto/req/package-info.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/compiler.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/compiler.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/misc.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/misc.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/det/ApiConstants.java" beforeDir="false" afterPath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/ai/ApiConstants.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/det/api/DesignHoistPlatformRpcApi.java" beforeDir="false" afterPath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/ai/api/DesignHoistPlatformRpcApi.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/det/api/DesignRoadRpcApi.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/det/api/DesignSubstationRpcApi.java" beforeDir="false" afterPath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/ai/api/DesignSubstationRpcApi.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/det/api/DesignTurbineFoundationRpcApi.java" beforeDir="false" afterPath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/ai/api/DesignTurbineFoundationRpcApi.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/det/api/ProjectFileRpcApi.java" beforeDir="false" afterPath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/ai/api/ProjectFileRpcApi.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/det/api/ProjectRpcApi.java" beforeDir="false" afterPath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/ai/api/ProjectRpcApi.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/det/api/dto/HuadianProject.java" beforeDir="false" afterPath="$PROJECT_DIR$/green-ai-platform-api/src/main/java/com/green/cloud/ai/api/dto/HuadianProject.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/det/api/dto/req/AlgorithmEarthworkDTO.java" beforeDir="false" afterPath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/ai/api/dto/req/AlgorithmEarthworkDTO.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/det/api/dto/req/AlgorithmEarthworkResultDTO.java" beforeDir="false" afterPath="$PROJECT_DIR$/green-ai-platform-api/src/main/java/com/green/cloud/ai/api/dto/req/AlgorithmEarthworkResultDTO.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/det/api/dto/req/CommonFileDTO.java" beforeDir="false" afterPath="$PROJECT_DIR$/green-ai-platform-api/src/main/java/com/green/cloud/ai/api/dto/req/CommonFileDTO.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/det/api/dto/req/ComparisonCallbackDTO.java" beforeDir="false" afterPath="$PROJECT_DIR$/green-ai-platform-api/src/main/java/com/green/cloud/ai/api/dto/req/ComparisonCallbackDTO.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/det/api/dto/req/ConstructionSequenceDTO.java" beforeDir="false" afterPath="$PROJECT_DIR$/green-ai-platform-api/src/main/java/com/green/cloud/ai/api/dto/req/ConstructionSequenceDTO.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/det/api/dto/req/DesignHoistPlatformCreateReqDTO.java" beforeDir="false" afterPath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/ai/api/dto/req/DesignHoistPlatformCreateReqDTO.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/det/api/dto/req/DesignHoistPlatformUpdateReqDTO.java" beforeDir="false" afterPath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/ai/api/dto/req/DesignHoistPlatformUpdateReqDTO.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/det/api/dto/req/DesignRoadCreateReqDTO.java" beforeDir="false" afterPath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/ai/api/dto/req/DesignRoadCreateReqDTO.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/det/api/dto/req/DesignRoadMainCreateReqDTO.java" beforeDir="false" afterPath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/ai/api/dto/req/DesignRoadMainCreateReqDTO.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/det/api/dto/req/DesignRoadMainUpdateReqDTO.java" beforeDir="false" afterPath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/ai/api/dto/req/DesignRoadMainUpdateReqDTO.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/det/api/dto/req/DesignRoadTypeCreateReqDTO.java" beforeDir="false" afterPath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/ai/api/dto/req/DesignRoadTypeCreateReqDTO.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/det/api/dto/req/DesignRoadTypeUpdateReqDTO.java" beforeDir="false" afterPath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/ai/api/dto/req/DesignRoadTypeUpdateReqDTO.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/det/api/dto/req/DesignRoadUpdateReqDTO.java" beforeDir="false" afterPath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/ai/api/dto/req/DesignRoadUpdateReqDTO.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/det/api/dto/req/DesignSubstationCreateReqDTO.java" beforeDir="false" afterPath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/ai/api/dto/req/DesignSubstationCreateReqDTO.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/det/api/dto/req/DesignSubstationMainCreateReqDTO.java" beforeDir="false" afterPath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/ai/api/dto/req/DesignSubstationMainCreateReqDTO.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/det/api/dto/req/DesignSubstationMainUpdateReqDTO.java" beforeDir="false" afterPath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/ai/api/dto/req/DesignSubstationMainUpdateReqDTO.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/det/api/dto/req/DesignSubstationTypeCreateReqDTO.java" beforeDir="false" afterPath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/ai/api/dto/req/DesignSubstationTypeCreateReqDTO.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/det/api/dto/req/DesignSubstationTypeUpdateReqDTO.java" beforeDir="false" afterPath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/ai/api/dto/req/DesignSubstationTypeUpdateReqDTO.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/det/api/dto/req/DesignSubstationUpdateReqDTO.java" beforeDir="false" afterPath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/ai/api/dto/req/DesignSubstationUpdateReqDTO.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/det/api/dto/req/DesignTurbineFoundationCreateReqDTO.java" beforeDir="false" afterPath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/ai/api/dto/req/DesignTurbineFoundationCreateReqDTO.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/det/api/dto/req/DesignTurbineFoundationMainCreateReqDTO.java" beforeDir="false" afterPath="$PROJECT_DIR$/green-ai-platform-api/src/main/java/com/green/cloud/ai/api/dto/req/DesignTurbineFoundationMainCreateReqDTO.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/det/api/dto/req/DesignTurbineFoundationMainUpdateReqDTO.java" beforeDir="false" afterPath="$PROJECT_DIR$/green-ai-platform-api/src/main/java/com/green/cloud/ai/api/dto/req/DesignTurbineFoundationMainUpdateReqDTO.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/det/api/dto/req/DesignTurbineFoundationTypeCreateReqDTO.java" beforeDir="false" afterPath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/ai/api/dto/req/DesignTurbineFoundationTypeCreateReqDTO.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/det/api/dto/req/DesignTurbineFoundationTypeUpdateReqDTO.java" beforeDir="false" afterPath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/ai/api/dto/req/DesignTurbineFoundationTypeUpdateReqDTO.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/det/api/dto/req/DesignTurbineFoundationUpdateReqDTO.java" beforeDir="false" afterPath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/ai/api/dto/req/DesignTurbineFoundationUpdateReqDTO.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/det/api/dto/req/DeviceConstructionDataCreateReqDTO.java" beforeDir="false" afterPath="$PROJECT_DIR$/green-ai-platform-api/src/main/java/com/green/cloud/ai/api/dto/req/DeviceConstructionDataCreateReqDTO.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/det/api/dto/req/DeviceConstructionDataUpdateReqDTO.java" beforeDir="false" afterPath="$PROJECT_DIR$/green-ai-platform-api/src/main/java/com/green/cloud/ai/api/dto/req/DeviceConstructionDataUpdateReqDTO.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/det/api/dto/req/EarthworkVolumeItemDTO.java" beforeDir="false" afterPath="$PROJECT_DIR$/green-ai-platform-api/src/main/java/com/green/cloud/ai/api/dto/req/EarthworkVolumeItemDTO.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/det/api/dto/req/FileDTO.java" beforeDir="false" afterPath="$PROJECT_DIR$/green-ai-platform-api/src/main/java/com/green/cloud/ai/api/dto/req/FileDTO.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/det/api/dto/req/HoistPlatformConstructionDataCreateReqDTO.java" beforeDir="false" afterPath="$PROJECT_DIR$/green-ai-platform-api/src/main/java/com/green/cloud/ai/api/dto/req/HoistPlatformConstructionDataCreateReqDTO.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/det/api/dto/req/HoistPlatformConstructionDataUpdateReqDTO.java" beforeDir="false" afterPath="$PROJECT_DIR$/green-ai-platform-api/src/main/java/com/green/cloud/ai/api/dto/req/HoistPlatformConstructionDataUpdateReqDTO.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/det/api/dto/req/KeyDataDTO.java" beforeDir="false" afterPath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/ai/api/dto/req/KeyDataDTO.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/det/api/dto/req/MonthlyVolumeDTO.java" beforeDir="false" afterPath="$PROJECT_DIR$/green-ai-platform-api/src/main/java/com/green/cloud/ai/api/dto/req/MonthlyVolumeDTO.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/det/api/dto/req/PitInfoDTO.java" beforeDir="false" afterPath="$PROJECT_DIR$/green-ai-platform-api/src/main/java/com/green/cloud/ai/api/dto/req/PitInfoDTO.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/det/api/dto/req/ProjectCreateReqDTO.java" beforeDir="false" afterPath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/ai/api/dto/req/ProjectCreateReqDTO.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/det/api/dto/req/ProjectFileCreateReqDTO.java" beforeDir="false" afterPath="$PROJECT_DIR$/green-ai-platform-api/src/main/java/com/green/cloud/ai/api/dto/req/ProjectFileCreateReqDTO.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/det/api/dto/req/ProjectFileDTO.java" beforeDir="false" afterPath="$PROJECT_DIR$/green-ai-platform-api/src/main/java/com/green/cloud/ai/api/dto/req/ProjectFileDTO.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/det/api/dto/req/ProjectPageReqDTO.java" beforeDir="false" afterPath="$PROJECT_DIR$/green-ai-platform-api/src/main/java/com/green/cloud/ai/api/dto/req/ProjectPageReqDTO.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/det/api/dto/req/ProjectQueryOptionsReqDTO.java" beforeDir="false" afterPath="$PROJECT_DIR$/green-ai-platform-api/src/main/java/com/green/cloud/ai/api/dto/req/ProjectQueryOptionsReqDTO.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/det/api/dto/req/ProjectUpdateReqDTO.java" beforeDir="false" afterPath="$PROJECT_DIR$/green-ai-platform-api/src/main/java/com/green/cloud/ai/api/dto/req/ProjectUpdateReqDTO.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/det/api/dto/req/ReinforcementCageDTO.java" beforeDir="false" afterPath="$PROJECT_DIR$/green-ai-platform-api/src/main/java/com/green/cloud/ai/api/dto/req/ReinforcementCageDTO.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/det/api/dto/req/ReinforcementItemDTO.java" beforeDir="false" afterPath="$PROJECT_DIR$/green-ai-platform-api/src/main/java/com/green/cloud/ai/api/dto/req/ReinforcementItemDTO.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/det/api/dto/req/RoadProfileElevationImportDTO.java" beforeDir="false" afterPath="$PROJECT_DIR$/green-ai-platform-api/src/main/java/com/green/cloud/ai/api/dto/req/RoadProfileElevationImportDTO.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/det/api/dto/req/RoadSectionConstructionDataCreateReqDTO.java" beforeDir="false" afterPath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/ai/api/dto/req/RoadSectionConstructionDataCreateReqDTO.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/det/api/dto/req/RoadSectionConstructionDataUpdateReqDTO.java" beforeDir="false" afterPath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/ai/api/dto/req/RoadSectionConstructionDataUpdateReqDTO.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/det/api/dto/req/RoadSectionProgressUpdateReqDTO.java" beforeDir="false" afterPath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/ai/api/dto/req/RoadSectionProgressUpdateReqDTO.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/det/api/dto/req/RoadTypeItemDTO.java" beforeDir="false" afterPath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/ai/api/dto/req/RoadTypeItemDTO.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/det/api/dto/req/SubstationConstructionDataCreateReqDTO.java" beforeDir="false" afterPath="$PROJECT_DIR$/green-ai-platform-api/src/main/java/com/green/cloud/ai/api/dto/req/SubstationConstructionDataCreateReqDTO.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/det/api/dto/req/SubstationConstructionDataUpdateReqDTO.java" beforeDir="false" afterPath="$PROJECT_DIR$/green-ai-platform-api/src/main/java/com/green/cloud/ai/api/dto/req/SubstationConstructionDataUpdateReqDTO.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/det/api/dto/req/SubstationTypeItemDTO.java" beforeDir="false" afterPath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/ai/api/dto/req/SubstationTypeItemDTO.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/det/api/dto/req/TurbineFoundationItemDTO.java" beforeDir="false" afterPath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/ai/api/dto/req/TurbineFoundationItemDTO.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/det/api/dto/req/package-info.java" beforeDir="false" afterPath="$PROJECT_DIR$/green-ai-platform-api/src/main/java/com/green/cloud/ai/api/dto/req/package-info.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/det/api/dto/resp/DesignHoistPlatformRespDTO.java" beforeDir="false" afterPath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/ai/api/dto/resp/DesignHoistPlatformRespDTO.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/det/api/dto/resp/DesignRoadMainRespDTO.java" beforeDir="false" afterPath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/ai/api/dto/resp/DesignRoadMainRespDTO.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/det/api/dto/resp/DesignRoadRespDTO.java" beforeDir="false" afterPath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/ai/api/dto/resp/DesignRoadRespDTO.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/det/api/dto/resp/DesignRoadTypeRespDTO.java" beforeDir="false" afterPath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/ai/api/dto/resp/DesignRoadTypeRespDTO.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/det/api/dto/resp/DesignSubstationMainRespDTO.java" beforeDir="false" afterPath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/ai/api/dto/resp/DesignSubstationMainRespDTO.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/det/api/dto/resp/DesignSubstationRespDTO.java" beforeDir="false" afterPath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/ai/api/dto/resp/DesignSubstationRespDTO.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/det/api/dto/resp/DesignSubstationTypeRespDTO.java" beforeDir="false" afterPath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/ai/api/dto/resp/DesignSubstationTypeRespDTO.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/det/api/dto/resp/DesignTurbineFoundationMainRespDTO.java" beforeDir="false" afterPath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/ai/api/dto/resp/DesignTurbineFoundationMainRespDTO.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/det/api/dto/resp/DesignTurbineFoundationRespDTO.java" beforeDir="false" afterPath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/ai/api/dto/resp/DesignTurbineFoundationRespDTO.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/det/api/dto/resp/DesignTurbineFoundationTypeRespDTO.java" beforeDir="false" afterPath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/ai/api/dto/resp/DesignTurbineFoundationTypeRespDTO.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/det/api/dto/resp/DeviceConstructionDataRespDTO.java" beforeDir="false" afterPath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/ai/api/dto/resp/DeviceConstructionDataRespDTO.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/det/api/dto/resp/EarthworkVolumeItemDTO.java" beforeDir="false" afterPath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/ai/api/dto/resp/EarthworkVolumeItemDTO.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/det/api/dto/resp/HoistPlatformConstructionDataRespDTO.java" beforeDir="false" afterPath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/ai/api/dto/resp/HoistPlatformConstructionDataRespDTO.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/det/api/dto/resp/ProjectFileRespDTO.java" beforeDir="false" afterPath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/ai/api/dto/resp/ProjectFileRespDTO.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/det/api/dto/resp/ProjectQueryOptionsRespDTO.java" beforeDir="false" afterPath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/ai/api/dto/resp/ProjectQueryOptionsRespDTO.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/det/api/dto/resp/ProjectRespDTO.java" beforeDir="false" afterPath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/ai/api/dto/resp/ProjectRespDTO.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/det/api/dto/resp/RemoteFileInfoDTO.java" beforeDir="false" afterPath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/ai/api/dto/resp/RemoteFileInfoDTO.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/det/api/dto/resp/RemoteFolderInfoDTO.java" beforeDir="false" afterPath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/ai/api/dto/resp/RemoteFolderInfoDTO.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/det/api/dto/resp/RoadSectionConstructionDataRespDTO.java" beforeDir="false" afterPath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/ai/api/dto/resp/RoadSectionConstructionDataRespDTO.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/det/api/dto/resp/SubstationConstructionDataRespDTO.java" beforeDir="false" afterPath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/ai/api/dto/resp/SubstationConstructionDataRespDTO.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/det/api/dto/resp/package-info.java" beforeDir="false" afterPath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/ai/api/dto/resp/package-info.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/det/api/package-info.java" beforeDir="false" afterPath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/ai/api/package-info.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/det/enums/ConstructionStatusEnum.java" beforeDir="false" afterPath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/ai/enums/ConstructionStatusEnum.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/det/enums/FileBusinessTypeEnum.java" beforeDir="false" afterPath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/ai/enums/FileBusinessTypeEnum.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/det/enums/ProjectFileTypeEnum.java" beforeDir="false" afterPath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/ai/enums/ProjectFileTypeEnum.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/det/enums/ProjectProcessTypeEnum.java" beforeDir="false" afterPath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/ai/enums/ProjectProcessTypeEnum.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/det/enums/ProjectStatusEnum.java" beforeDir="false" afterPath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/ai/enums/ProjectStatusEnum.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/det/enums/RoadTypeEnum.java" beforeDir="false" afterPath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/ai/enums/RoadTypeEnum.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/det/enums/SoilConditionEnum.java" beforeDir="false" afterPath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/ai/enums/SoilConditionEnum.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/det/enums/SubstationTypeEnum.java" beforeDir="false" afterPath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/ai/enums/SubstationTypeEnum.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/det/enums/hoistplatform/HoistPlatformFinishStatusEnum.java" beforeDir="false" afterPath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/ai/enums/hoistplatform/HoistPlatformFinishStatusEnum.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/det/enums/hoistplatform/HoistPlatformProcessEnum.java" beforeDir="false" afterPath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/ai/enums/hoistplatform/HoistPlatformProcessEnum.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/det/enums/package-info.java" beforeDir="false" afterPath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/ai/enums/package-info.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/det/enums/road/FileProcessStatusEnum.java" beforeDir="false" afterPath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/ai/enums/road/FileProcessStatusEnum.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/det/enums/road/HuadianScheduleTaskStatusEnum.java" beforeDir="false" afterPath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/ai/enums/road/HuadianScheduleTaskStatusEnum.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/det/enums/road/RoadProcessEnum.java" beforeDir="false" afterPath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/ai/enums/road/RoadProcessEnum.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/det/enums/substation/SubstationFinishStatusEnum.java" beforeDir="false" afterPath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/ai/enums/substation/SubstationFinishStatusEnum.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/det/enums/substation/SubstationProcessEnum.java" beforeDir="false" afterPath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/ai/enums/substation/SubstationProcessEnum.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/det/enums/windturbine/WindTurbineFinishStatusEnum.java" beforeDir="false" afterPath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/ai/enums/windturbine/WindTurbineFinishStatusEnum.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/det/enums/windturbine/WindTurbineProcessEnum.java" beforeDir="false" afterPath="$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/ai/enums/windturbine/WindTurbineProcessEnum.java" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -79,7 +225,7 @@
     "RunOnceActivity.ShowReadmeOnStart": "true",
     "RunOnceActivity.TerminalTabsStorage.copyFrom.TerminalArrangementManager.252": "true",
     "RunOnceActivity.git.unshallow": "true",
-    "Spring Boot.Application.executor": "Debug",
+    "Spring Boot.Application.executor": "JRebel Debug",
     "git-widget-placeholder": "master",
     "kotlin-language-version-configured": "true",
     "last_opened_file_path": "D:/xq/workspace/green-ai-platform",
@@ -166,7 +312,8 @@
       <workItem from="1780899987021" duration="78316000" />
       <workItem from="1781245578624" duration="1517000" />
       <workItem from="1782210390338" duration="7788000" />
-      <workItem from="1782714366760" duration="5008000" />
+      <workItem from="1782714366760" duration="8910000" />
+      <workItem from="1782790427779" duration="673000" />
     </task>
     <task id="LOCAL-00001" summary="1111">
       <option name="closed" value="true" />
@@ -408,7 +555,15 @@
       <option name="project" value="LOCAL" />
       <updated>1782723417509</updated>
     </task>
-    <option name="localTasksCounter" value="31" />
+    <task id="LOCAL-00031" summary="feat: 初始化">
+      <option name="closed" value="true" />
+      <created>1782727140868</created>
+      <option name="number" value="00031" />
+      <option name="presentableId" value="LOCAL-00031" />
+      <option name="project" value="LOCAL" />
+      <updated>1782727140868</updated>
+    </task>
+    <option name="localTasksCounter" value="32" />
     <servers />
   </component>
   <component name="TypeScriptGeneratedFilesManager">
@@ -552,7 +707,7 @@
     <breakpoint-manager>
       <breakpoints>
         <line-breakpoint enabled="true" type="java-line">
-          <url>file://$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/det/api/dto/req/SubstationTypeItemDTO.java</url>
+          <url>file://$PROJECT_DIR$/green-ai-platform-facade/src/main/java/com/green/cloud/ai/api/dto/req/SubstationTypeItemDTO.java</url>
           <line>50</line>
           <option name="timeStamp" value="1" />
         </line-breakpoint>
