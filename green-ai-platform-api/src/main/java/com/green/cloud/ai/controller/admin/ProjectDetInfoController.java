@@ -6,15 +6,8 @@ import com.green.cloud.ai.api.dto.req.ProjectQueryOptionsReqDTO;
 import com.green.cloud.ai.api.dto.req.ProjectUpdateReqDTO;
 import com.green.cloud.ai.api.dto.resp.ProjectQueryOptionsRespDTO;
 import com.green.cloud.ai.api.dto.resp.ProjectRespDTO;
-import com.green.cloud.ai.controller.admin.reqdto.ScheduleTaskPageReqDTO;
-import com.green.cloud.ai.controller.admin.reqdto.TaskRestartReqDTO;
-import com.green.cloud.ai.controller.admin.respdto.ScheduleTaskRespDTO;
 import com.green.cloud.ai.infrastructure.RouteConstant;
 import com.green.cloud.ai.service.ProjectService;
-import com.green.cloud.ai.service.hoistplatform.HoistPlatformScheduleTaskService;
-import com.green.cloud.ai.service.roadtask.RoadScheduleTaskService;
-import com.green.cloud.ai.service.substation.SubstationScheduleTaskService;
-import com.green.cloud.ai.service.windturbine.WindTurbineScheduleTaskService;
 import com.green.cloud.framework.common.pojo.CommonResult;
 import com.green.cloud.framework.common.pojo.PageResult;
 import io.swagger.annotations.Api;
@@ -34,17 +27,6 @@ public class ProjectDetInfoController {
     @Autowired
     private  ProjectService projectService;
 
-    @Autowired
-    private RoadScheduleTaskService roadScheduleTaskService;
-
-    @Autowired
-    private HoistPlatformScheduleTaskService hoistPlatformScheduleTaskService;
-
-    @Autowired
-    private SubstationScheduleTaskService substationScheduleTaskService;
-
-    @Autowired
-    private WindTurbineScheduleTaskService windTurbineScheduleTaskService;
 
     @ApiOperation(value = "创建项目")
     @PostMapping("/project/create")
@@ -93,57 +75,12 @@ public class ProjectDetInfoController {
         return CommonResult.success(respDTO);
     }
 
-    @ApiOperation(value = "分页查询道路调度任务")
+/*    @ApiOperation(value = "分页查询道路调度任务")
     @GetMapping("/road-schedule-task/page")
     @PermitAll
     public CommonResult<PageResult<ScheduleTaskRespDTO>> getRoadScheduleTaskPage(ScheduleTaskPageReqDTO pageReqDTO) {
         PageResult<ScheduleTaskRespDTO> pageResult = roadScheduleTaskService.getPage(pageReqDTO);
         return CommonResult.success(pageResult);
-    }
-
-    @ApiOperation(value = "分页查询吊装平台调度任务")
-    @GetMapping("/hoist-platform-schedule-task/page")
-    @PermitAll
-    public CommonResult<PageResult<ScheduleTaskRespDTO>> getHoistPlatformScheduleTaskPage(ScheduleTaskPageReqDTO pageReqDTO) {
-        PageResult<ScheduleTaskRespDTO> pageResult = hoistPlatformScheduleTaskService.getPage(pageReqDTO);
-        return CommonResult.success(pageResult);
-    }
-
-    @ApiOperation(value = "分页查询升压站调度任务")
-    @GetMapping("/substation-schedule-task/page")
-    @PermitAll
-    public CommonResult<PageResult<ScheduleTaskRespDTO>> getSubstationScheduleTaskPage(ScheduleTaskPageReqDTO pageReqDTO) {
-        PageResult<ScheduleTaskRespDTO> pageResult = substationScheduleTaskService.getPage(pageReqDTO);
-        return CommonResult.success(pageResult);
-    }
-
-    @ApiOperation(value = "分页查询风机基础调度任务")
-    @GetMapping("/wind-turbine-schedule-task/page")
-    @PermitAll
-    public CommonResult<PageResult<ScheduleTaskRespDTO>> getWindTurbineScheduleTaskPage(ScheduleTaskPageReqDTO pageReqDTO) {
-        PageResult<ScheduleTaskRespDTO> pageResult = windTurbineScheduleTaskService.getPage(pageReqDTO);
-        return CommonResult.success(pageResult);
-    }
-
-    @ApiOperation(value = "重新计算")
-    @GetMapping("/task/restart")
-    @PermitAll
-    public CommonResult<Boolean> restart(TaskRestartReqDTO restartReqDTO) {
-        Long id = restartReqDTO.getId();
-        String type = restartReqDTO.getType();
-        if ("road".equals(type)) {
-            return CommonResult.success(roadScheduleTaskService.updateToPending(id));
-        }
-        if ("platform".equals(type)) {
-            return CommonResult.success(hoistPlatformScheduleTaskService.updateToPending(id));
-        }
-        if ("substation".equals(type)) {
-            return CommonResult.success(substationScheduleTaskService.updateToPending(id));
-        }
-        if ("windTurbine".equals(type)) {
-            return CommonResult.success(windTurbineScheduleTaskService.updateToPending(id));
-        }
-        return CommonResult.error(500, "任务类型错误");
-    }
+    }*/
 
 }

@@ -1,11 +1,14 @@
 package com.green.cloud.ai.service.impl;
 
 import cn.hutool.core.collection.CollUtil;
-import cn.hutool.core.collection.CollectionUtil;
 import com.green.cloud.ai.api.dto.HuadianProject;
-import com.green.cloud.ai.api.dto.req.*;
-import com.green.cloud.ai.api.dto.req.EarthworkVolumeItemDTO;
-import com.green.cloud.ai.api.dto.resp.*;
+import com.green.cloud.ai.api.dto.req.ProjectCreateReqDTO;
+import com.green.cloud.ai.api.dto.req.ProjectPageReqDTO;
+import com.green.cloud.ai.api.dto.req.ProjectQueryOptionsReqDTO;
+import com.green.cloud.ai.api.dto.req.ProjectUpdateReqDTO;
+import com.green.cloud.ai.api.dto.resp.ProjectFileRespDTO;
+import com.green.cloud.ai.api.dto.resp.ProjectQueryOptionsRespDTO;
+import com.green.cloud.ai.api.dto.resp.ProjectRespDTO;
 import com.green.cloud.ai.convert.ProjectConvert;
 import com.green.cloud.ai.convert.ProjectFileConvert;
 import com.green.cloud.ai.entity.DetProjectPO;
@@ -13,12 +16,7 @@ import com.green.cloud.ai.entity.ProjectFileEntity;
 import com.green.cloud.ai.enums.ProjectStatusEnum;
 import com.green.cloud.ai.mapper.ProjectFileMapper;
 import com.green.cloud.ai.mapper.ProjectMapper;
-import com.green.cloud.ai.service.*;
-import com.green.cloud.ai.service.constructiondata.DeviceConstructionDataService;
-import com.green.cloud.ai.service.constructiondata.HoistPlatformConstructionDataService;
-import com.green.cloud.ai.service.constructiondata.RoadSectionConstructionDataService;
-import com.green.cloud.ai.service.constructiondata.SubstationConstructionDataService;
-import com.green.cloud.ai.service.roadtask.impl.RoadScheduleTaskGenerationService;
+import com.green.cloud.ai.service.ProjectService;
 import com.green.cloud.framework.common.pojo.PageResult;
 import com.green.cloud.framework.mybatis.core.query.LambdaQueryWrapperX;
 import lombok.RequiredArgsConstructor;
@@ -49,24 +47,6 @@ public class ProjectServiceImpl implements ProjectService {
     private ProjectMapper projectMapper;
     @Autowired
     private ProjectFileMapper projectFileMapper;
-    @Autowired
-    private DesignRoadService designRoadService;
-    @Autowired
-    private DesignSubstationService designSubstationService;
-    @Autowired
-    private DesignHoistPlatformService designHoistPlatformService;
-    @Autowired
-    private DesignTurbineFoundationService designTurbineFoundationService;
-    @Autowired
-    private RoadScheduleTaskGenerationService roadScheduleTaskGenerationService;
-    @Autowired
-    private RoadSectionConstructionDataService roadSectionConstructionDataService;
-    @Autowired
-    private DeviceConstructionDataService deviceConstructionDataService;
-    @Autowired
-    private SubstationConstructionDataService substationConstructionDataService;
-    @Autowired
-    private HoistPlatformConstructionDataService hoistPlatformConstructionDataService;
 
 
     @Override
@@ -333,87 +313,5 @@ public class ProjectServiceImpl implements ProjectService {
         detProjectPO.setStatus(ProjectStatusEnum.IN_PROGRESS.getCode());
         projectMapper.updateById(detProjectPO);
 
-        //初始化  det_road_section_construction_data
-        DesignRoadRespDTO designRoadByProjectId = designRoadService.getDesignRoadByProjectId(projectId);
-        if (Objects.nonNull(designRoadByProjectId)) {
-            List<DesignRoadTypeRespDTO> roadTypes = designRoadByProjectId.getRoadTypes();
-            roadTypes.forEach(designRoadTypeRespDTO -> {
-                List<EarthworkVolumeItemDTO> earthworkVolumeStr = designRoadTypeRespDTO.getEarthworkVolumeStr();
-                earthworkVolumeStr.forEach(earthworkVolumeItem -> {
-                    RoadSectionConstructionDataCreateReqDTO roadSectionConstructionDataCreateReqDTO = new RoadSectionConstructionDataCreateReqDTO();
-                    roadSectionConstructionDataCreateReqDTO.setRoadSection(earthworkVolumeItem.getName());
-                    roadSectionConstructionDataCreateReqDTO.setDesignFillVolume(earthworkVolumeItem.getFillVolume());
-                    roadSectionConstructionDataCreateReqDTO.setDesignExcavationVolume(earthworkVolumeItem.getExcavationVolume());
-                    roadSectionConstructionDataCreateReqDTO.setDesignRoadWidth(designRoadTypeRespDTO.getRoadWidth());
-                    roadSectionConstructionDataCreateReqDTO.setDesignRoadBaseWidth(designRoadTypeRespDTO.getBaseWidth());
-                    roadSectionConstructionDataCreateReqDTO.setProjectId(projectId);
-                    roadSectionConstructionDataCreateReqDTO.setDesignRoadTypeId(designRoadTypeRespDTO.getId());
-                    // save det_road_section_construction_data
-                    roadSectionConstructionDataService.create(roadSectionConstructionDataCreateReqDTO);
-                });
-            });
         }
-        //
-        DesignSubstationRespDTO designSubstation = designSubstationService.getDesignSubstationByProjectId(projectId);
-        if (Objects.nonNull(designSubstation)) {
-            List<DesignSubstationTypeRespDTO> substationTypes = designSubstation.getSubstationTypes();
-            substationTypes.forEach(designSubstationTypeRespDTO -> {
-                List<EarthworkVolumeItemDTO> earthworkVolumeStr = designSubstationTypeRespDTO.getEarthworkVolumeStr();
-                earthworkVolumeStr.forEach(earthworkVolumeItemDTO -> {
-                    //创建一条 指定升压站建筑物的 施工数据
-                    SubstationConstructionDataCreateReqDTO createReqDTO = new SubstationConstructionDataCreateReqDTO();
-                    createReqDTO.setProjectId(projectId);
-                    createReqDTO.setDesignSubstationTypeId(designSubstationTypeRespDTO.getId());
-                    createReqDTO.setBuildingName(earthworkVolumeItemDTO.getName());
-                    createReqDTO.setSubstationRelaType(designSubstationTypeRespDTO.getSubstationRelaType());
-                    createReqDTO.setBuildingMainHeight(designSubstationTypeRespDTO.getBuildingMainHeight());
-                    createReqDTO.setDesignExcavationVolume(earthworkVolumeItemDTO.getExcavationVolume());
-                    createReqDTO.setDesignFillVolume(earthworkVolumeItemDTO.getFillVolume());
-                    substationConstructionDataService.create(createReqDTO);
-                });
-            });
-        }
-
-        List<DesignHoistPlatformRespDTO> designHoistPlatformListByProjectId = designHoistPlatformService.getDesignHoistPlatformListByProjectId(projectId);
-        if (!CollectionUtil.isEmpty(designHoistPlatformListByProjectId)) {
-            designHoistPlatformListByProjectId.forEach(designHoistPlatformRespDTO -> {
-                List<EarthworkVolumeItemDTO> earthworkVolumeStr = designHoistPlatformRespDTO.getEarthworkVolumeStr();
-                earthworkVolumeStr.forEach(earthworkVolumeItemDTO -> {
-                    //创建一条 指定吊装平台的 施工数据
-                    HoistPlatformConstructionDataCreateReqDTO createReqDTO = new HoistPlatformConstructionDataCreateReqDTO();
-                    createReqDTO.setProjectId(projectId);
-                    createReqDTO.setDesignHoistPlatformId(designHoistPlatformRespDTO.getId());
-                    createReqDTO.setPlatformName(earthworkVolumeItemDTO.getName());
-                    createReqDTO.setDesignExcavationVolume(earthworkVolumeItemDTO.getExcavationVolume());
-                    createReqDTO.setDesignFillVolume(earthworkVolumeItemDTO.getFillVolume());
-                    hoistPlatformConstructionDataService.create(createReqDTO);
-                });
-            });
-        }
-
-
-        DesignTurbineFoundationRespDTO designTurbineFoundation = designTurbineFoundationService.getDesignTurbineFoundationByProjectId(projectId);
-        if (Objects.nonNull(designTurbineFoundation)) {
-            List<DesignTurbineFoundationTypeRespDTO> turbineFoundationTypes = designTurbineFoundation.getTurbineFoundationTypes();
-            //多种风机施工方案
-            turbineFoundationTypes.forEach(designTurbineFoundationTypeRespDTO -> {
-                //每种风机施工方案的施工工序
-                List<ConstructionSequenceDTO> constructionSequence = designTurbineFoundationTypeRespDTO.getConstructionSequence();
-                List<EarthworkVolumeItemDTO> earthworkVolumeStr = designTurbineFoundationTypeRespDTO.getEarthworkVolumeStr();
-                earthworkVolumeStr.forEach(earthworkVolumeItemDTO -> {
-                    String name = earthworkVolumeItemDTO.getName();//风机名称
-                    //创建一条 指定风机的 施工数据
-                    DeviceConstructionDataCreateReqDTO createReqDTO = new DeviceConstructionDataCreateReqDTO();
-                    createReqDTO.setProjectId(projectId);
-                    createReqDTO.setDesignTurbineTypeId(designTurbineFoundationTypeRespDTO.getId());
-                    createReqDTO.setDeviceName(name);
-                    createReqDTO.setDesignExcavationVolume(earthworkVolumeItemDTO.getExcavationVolume());
-                    createReqDTO.setDesignFillVolume(earthworkVolumeItemDTO.getFillVolume());
-                    deviceConstructionDataService.create(createReqDTO);
-                });
-            });
-        }
-        //初始化 对应的 其他类型数据  TODO
-        log.info("第一次扫描到项目的文件后，处理对应项目的 init 施工进度数据 并更改项目状态到施工中 is done");
-    }
 }
