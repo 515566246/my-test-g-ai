@@ -22,29 +22,43 @@ spring:
             multi-statement-allow: true
     dynamic: # 多数据源配置
       druid: # Druid 【连接池】相关的全局配置
-        initial-size: 5 # 初始连接数
-        min-idle: 10 # 最小连接池数量
-        max-active: 20 # 最大连接池数量
-        max-wait: 600000 # 配置获取连接等待超时的时间，单位：毫秒
-        time-between-eviction-runs-millis: 60000 # 配置间隔多久才进行一次检测，检测需要关闭的空闲连接，单位：毫秒
-        min-evictable-idle-time-millis: 300000 # 配置一个连接在池中最小生存的时间，单位：毫秒
-        max-evictable-idle-time-millis: 900000 # 配置一个连接在池中最大生存的时间，单位：毫秒
-        validation-query: SELECT 1 FROM DUAL # 配置检测连接是否有效
+        initial-size: 5
+        # 初始连接数
+        min-idle: 10
+        # 最小连接池数量
+        max-active: 20
+        # 最大连接池数量
+        max-wait: 600000
+        # 配置获取连接等待超时的时间，单位：毫秒
+        time-between-eviction-runs-millis: 60000
+        # 配置间隔多久才进行一次检测，检测需要关闭的空闲连接，单位：毫秒
+        min-evictable-idle-time-millis: 300000
+        # 配置一个连接在池中最小生存的时间，单位：毫秒
+        max-evictable-idle-time-millis: 900000
+        # 配置一个连接在池中最大生存的时间，单位：毫秒
+        validation-query: SELECT 1
+        # 配置检测连接是否有效，PostgreSQL 使用 SELECT 1
         test-while-idle: true
         test-on-borrow: false
         test-on-return: false
       primary: master
       datasource:
         master:
-          url: jdbc:mysql://47.94.242.53:3306/wh_det?allowMultiQueries=true&useUnicode=true&useSSL=false&characterEncoding=UTF-8&serverTimezone=Asia/Shanghai&autoReconnect=true&nullCatalogMeansCurrent=true # MySQL Connector/J 8.X 连接的示例
-          username: whln
-          password: 58dOHwIcuRLV3
+          url: jdbc:postgresql://172.16.14.71:5432/wuhuan_green
+          username: gaussdb
+          password: Wuhuan-=4321
+          driver-class-name: org.postgresql.Driver
+        pv: # 模拟从库，可根据自己需要修改
+          url: jdbc:postgresql://172.16.14.71:5432/wh_pv
+          username: gaussdb
+          password: Wuhuan-=4321
+          driver-class-name: org.postgresql.Driver
 
 
   # Redis 配置。Redisson 默认的配置足够使用，一般不需要进行调优
   redis:
-    host: 47.94.242.53
-    port: 6379
-    database: 0
+    host: 172.16.14.71 # 地址
+    port: 16379 # 端口
+    database: 0 # 数据库索引
 
 

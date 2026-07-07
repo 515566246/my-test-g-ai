@@ -24,7 +24,7 @@
         <lombok.version>1.18.30</lombok.version>
 
         <green-dependencies.version>1.1.0</green-dependencies.version>
-        <green-framework.version>2.0.0</green-framework.version>
+        <green-framework.version>2.0.1</green-framework.version>
 
         <green-common.version>2.1.3</green-common.version>
     </properties>

@@ -32,15 +32,17 @@ spring:
       primary: master
       datasource:
         master:
-          url: jdbc:mysql://47.94.242.53:3306/wh_det?allowMultiQueries=true&useUnicode=true&useSSL=false&characterEncoding=UTF-8&serverTimezone=Asia/Shanghai&autoReconnect=true&nullCatalogMeansCurrent=true # MySQL Connector/J 8.X 连接的示例
-          username: whln
-          password: 58dOHwIcuRLV3
+          url: jdbc:postgresql://124.193.179.242:25432/wh_sx_ai
+          username: gaussdb
+          password: Wuhuan-=4321
+          driver-class-name: org.postgresql.Driver
 
   # Redis 配置。Redisson 默认的配置足够使用，一般不需要进行调优
   redis:
-    host: 47.94.242.53
-    port: 6379
-    database: 0
+    host: 172.16.14.71 # 地址
+    port: 16379 # 端口
+    database: 0 # 数据库索引
+
 
 #--- # MQ 消息队列相关配置
 #spring:
