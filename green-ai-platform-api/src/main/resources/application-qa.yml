@@ -44,7 +44,7 @@ spring:
       primary: master
       datasource:
         master:
-          url: jdbc:postgresql://172.16.14.71:5432/wuhuan_green
+          url: jdbc:postgresql://124.193.179.242:25432/wh_sx_ai?currentSchema=public&serverTimezone=Asia/Shanghai
           username: gaussdb
           password: Wuhuan-=4321
           driver-class-name: org.postgresql.Driver
