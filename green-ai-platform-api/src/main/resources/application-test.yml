@@ -51,3 +51,5 @@ spring:
 #      wuhuan:
 #        nameServerAddress: 192.168.0.165:9876
 
+wuhuan:
+  taskUrl: http://172.16.14.71:8080/wuhuan/task
