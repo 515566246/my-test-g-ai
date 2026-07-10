@@ -56,5 +56,5 @@ spring:
 
 
 wuhuan:
-  task-url: http://test-api.example.com/wuhuan/task
+  taskUrl: http://test-api.example.com/wuhuan/task
   env: P

@@ -52,5 +52,5 @@ spring:
 #        nameServerAddress: 192.168.0.165:9876
 
 wuhuan:
-  task-url: http://test-api.example.com/wuhuan/task
+  taskUrl: http://test-api.example.com/wuhuan/task
   env: T
