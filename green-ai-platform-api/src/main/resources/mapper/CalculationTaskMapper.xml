@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.green.cloud.ai.mapper.CalculationTaskMapper">
+
+    <!-- 通用查询映射结果 -->
+    <resultMap id="BaseResultMap" type="com.green.cloud.ai.entity.CalculationTask">
+        <id column="id" property="id" />
+        <result column="deleted" property="deleted" />
+        <result column="creator" property="creator" />
+        <result column="updater" property="updater" />
+        <result column="create_time" property="createTime" />
+        <result column="update_time" property="updateTime" />
+        <result column="task_id" property="taskId" />
+        <result column="calculation_area_code" property="calculationAreaCode" />
+        <result column="calculation_status" property="calculationStatus" />
+        <result column="start_time" property="startTime" />
+        <result column="end_time" property="endTime" />
+        <result column="config_content" property="configContent" />
+        <result column="third_party_api_url" property="thirdPartyApiUrl" />
+        <result column="failure_reason" property="failureReason" />
+        <result column="request_params" property="requestParams" />
+        <result column="third_party_api_response" property="thirdPartyApiResponse" />
+        <result column="callback_data" property="callbackData" />
+        <result column="callback_time" property="callbackTime" />
+    </resultMap>
+
+</mapper>
