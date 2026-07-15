@@ -3,6 +3,7 @@ package com.green.cloud.ai.service.impl;
 import cn.hutool.core.bean.BeanUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.green.cloud.ai.api.dto.req.ai.AiProjectCreateReqVO;
 import com.green.cloud.ai.api.dto.resp.ai.CalculationTaskPageReqVO;
 import com.green.cloud.ai.api.dto.resp.ai.CalculationTaskRespDTO;
 import com.green.cloud.ai.controller.dto.CalculationTaskRequestDTO;
@@ -348,14 +349,13 @@ public class CalculationTaskServiceImpl extends ServiceImpl<CalculationTaskMappe
      */
     @Transactional(rollbackFor = Exception.class)
     @Override
-    public void handleCallback(String taskId, Object callbackData) {
+    public void handleCallback(String taskId, List<AiProjectCreateReqVO> callbackData) {
         // 1. 查询任务
         CalculationTask task = getTaskByTaskId(taskId);
         if (task == null) {
             log.warn("回调失败，任务不存在，ID: {}", taskId);
             throw new ServiceException(404, "任务不存在");
         }
-
         // 2. 更新回调时间和数据
         task.setCallbackData(callbackData);
         task.setCallbackTime(LocalDateTime.now());
@@ -367,6 +367,13 @@ public class CalculationTaskServiceImpl extends ServiceImpl<CalculationTaskMappe
 
         if ("SUCCESS".equalsIgnoreCase(statusFromCallback)) {
             task.setCalculationStatus(CalculationTaskEnum.COMPLETED.getCode());
+            // 【核心业务】调用项目服务的“回调创建”方法
+            try {
+                aiProjectService.createByCallback(task, callbackData);
+            } catch (Exception e) {
+                log.error("回调成功，但创建AI项目失败, taskId: {}，callbackData: {}", taskId, callbackData,e);
+                throw new ServiceException(500, "回调数据异常，无法创建项目"); // 抛出异常回滚任务状态更新
+            }
         } else if ("FAILED".equalsIgnoreCase(statusFromCallback)) {
             task.setCalculationStatus(CalculationTaskEnum.FAILED.getCode());
             // 可以从 callbackData 中提取 failureReason
@@ -402,6 +409,4 @@ public class CalculationTaskServiceImpl extends ServiceImpl<CalculationTaskMappe
         // 如果是JSON字符串，可以用 JsonUtils 解析
         return null;
     }
-
-
 }

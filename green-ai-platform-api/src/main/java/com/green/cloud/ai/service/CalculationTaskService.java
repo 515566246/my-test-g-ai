@@ -1,11 +1,14 @@
 package com.green.cloud.ai.service;
 
 import com.baomidou.mybatisplus.extension.service.IService;
+import com.green.cloud.ai.api.dto.req.ai.AiProjectCreateReqVO;
 import com.green.cloud.ai.api.dto.resp.ai.CalculationTaskPageReqVO;
 import com.green.cloud.ai.api.dto.resp.ai.CalculationTaskRespDTO;
 import com.green.cloud.ai.entity.CalculationTask;
 import com.green.cloud.framework.common.pojo.PageResult;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
 
 /**
  *  服务接口
@@ -36,5 +39,5 @@ public interface CalculationTaskService extends IService<CalculationTask> {
     void cancelCalculationTask(String taskId);
 
     @Transactional(rollbackFor = Exception.class)
-    void handleCallback(String taskId, Object callbackData);
+    void handleCallback(String taskId, List<AiProjectCreateReqVO> callbackData);
 }
