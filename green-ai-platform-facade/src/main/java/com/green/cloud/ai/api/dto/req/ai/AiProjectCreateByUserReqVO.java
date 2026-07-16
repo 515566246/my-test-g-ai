@@ -6,8 +6,11 @@ import lombok.Data;
 import java.math.BigDecimal;
 import java.util.List;
 
+/**
+ * 用户手动创建AI项目-创建请求 VO
+ */
 @Data
-@Schema(name = "AiProjectCreateReqVO", description = "AI项目-创建请求 VO")
+@Schema(name = "AiProjectCreateReqVO", description = "用户手动创建AI项目-创建请求 VO")
 public class AiProjectCreateByUserReqVO {
 
     @Schema(description = "项目编号", example = "PRJ-20240101-001")

@@ -6,8 +6,11 @@ import lombok.Data;
 import java.math.BigDecimal;
 import java.util.List;
 
+/**
+ * 智能选址创建-AI项目-创建请求 VO
+ */
 @Data
-@Schema(name = "AiProjectCreateReqVO", description = "AI项目-创建请求 VO")
+@Schema(name = "AiProjectCreateReqVO", description = "智能选址创建-AI项目-创建请求 VO")
 public class AiProjectCreateReqVO {
 
     @Schema(description = "项目类型（风电/光伏）", example = "FD/GF")
@@ -16,14 +19,23 @@ public class AiProjectCreateReqVO {
     @Schema(description = "项目名称", example = "XX风电场项目")
     private String projectName;
 
-    @Schema(description = "省份", example = "陕西省")
+    @Schema(description = "省份", example = "110")
     private String province;
 
-    @Schema(description = "城市", example = "榆林市")
+    @Schema(description = "城市", example = "120")
     private String city;
 
-    @Schema(description = "区县", example = "榆阳区")
+    @Schema(description = "区县", example = "130")
     private String district;
+
+    @Schema(description = "省份", example = "陕西省")
+    private String provinceName;
+
+    @Schema(description = "城市", example = "榆林市")
+    private String cityName;
+
+    @Schema(description = "区县", example = "榆阳区")
+    private String districtName;
 
     @Schema(description = "详细地址", example = "榆林市榆阳区XX路XX号")
     private String address;
