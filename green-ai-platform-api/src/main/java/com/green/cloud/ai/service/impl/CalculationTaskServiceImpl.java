@@ -369,7 +369,8 @@ public class CalculationTaskServiceImpl extends ServiceImpl<CalculationTaskMappe
             task.setCalculationStatus(CalculationTaskEnum.COMPLETED.getCode());
             // 【核心业务】调用项目服务的“回调创建”方法
             try {
-                aiProjectService.createByCallback(task, callbackData);
+                List<Long> projectIds =aiProjectService.createByCallback(task, callbackData);
+                task.setCallbackAfterCreateProjectIds(projectIds);
             } catch (Exception e) {
                 log.error("回调成功，但创建AI项目失败, taskId: {}，callbackData: {}", taskId, callbackData,e);
                 throw new ServiceException(500, "回调数据异常，无法创建项目"); // 抛出异常回滚任务状态更新

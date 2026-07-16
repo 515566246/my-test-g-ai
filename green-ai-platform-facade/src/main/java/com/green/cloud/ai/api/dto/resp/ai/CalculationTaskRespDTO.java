@@ -6,6 +6,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Data
 @ApiModel("响应 Response DTO")
@@ -50,4 +51,6 @@ public class CalculationTaskRespDTO {
     @ApiModelProperty("回调时间")
     private LocalDateTime callbackTime;
 
+    @Schema(description = "回调后创建的项目id列表[1,2,3]")
+    private List<Long> callbackAfterCreateProjectIds;
 }
