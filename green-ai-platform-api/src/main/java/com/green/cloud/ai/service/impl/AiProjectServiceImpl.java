@@ -26,6 +26,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -529,4 +530,48 @@ public class AiProjectServiceImpl extends ServiceImpl<AiProjectMapper, AiProject
 
         return vo;
     }
+
+    /**
+     * 处理项目阶段变更的时间记录
+     *
+     * @param project 项目实体对象
+     * @param newStageCode 新的项目阶段代码
+     */
+    private void handleStageTimeUpdate(AiProject project, String newStageCode) {
+        // 1. 获取当前时间
+        LocalDateTime now = LocalDateTime.now();
+
+        // 2. 将字符串代码转换为枚举
+        ProjectStageEnum stageEnum = ProjectStageEnum.fromCode(newStageCode);
+
+        // 3. 如果枚举转换失败，则不处理
+        if (stageEnum == null) {
+            return;
+        }
+
+        // 4. 根据 Enum 常量判断并设置对应的时间字段
+        switch (stageEnum) {
+            case PROJECT_RESERVE:
+                project.setProjectReserveTime(now);
+                break;
+            case PROJECT_INITIATION:
+                project.setProjectInitiationTime(now);
+                break;
+            case FEASIBILITY_REVIEW:
+                project.setFeasibilityReviewTime(now);
+                break;
+            case INVESTMENT_DECISION:
+                project.setInvestmentDecisionTime(now);
+                break;
+            case PROJECT_CONSTRUCTION:
+                project.setProjectConstructionTime(now);
+                break;
+            case PROJECT_OPERATION:
+                project.setProjectOperationTime(now);
+                break;
+            default:
+                break;
+        }
+    }
+
 }

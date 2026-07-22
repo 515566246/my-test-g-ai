@@ -6,6 +6,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Data
@@ -41,6 +42,24 @@ public class AiProjectRespDTO {
 
     @ApiModelProperty("资本金财务内部收益率%")
     private BigDecimal capitalFinancialRate;
+
+    @ApiModelProperty("项目中心点经度")
+    private BigDecimal longitude;
+
+    @ApiModelProperty("项目中心点纬度")
+    private BigDecimal latitude;
+
+    @ApiModelProperty("省份名称")
+    private String provinceName;
+
+    @ApiModelProperty("城市名称")
+    private String cityName;
+
+    @ApiModelProperty("区县名称")
+    private String districtName;
+
+    @ApiModelProperty("推荐机型")
+    private String recommendedModel;
 
     @Schema(description = "阶段", example = "PRELIMINARY_SELECTION", allowableValues = {
             "PRELIMINARY_SELECTION", "PROJECT_RESERVE", "PROJECT_INITIATION",
@@ -106,5 +125,23 @@ public class AiProjectRespDTO {
 
     @ApiModelProperty("备注")
     private String notes;
+
+    @ApiModelProperty("项目储备时间")
+    private LocalDateTime projectReserveTime;
+
+    @ApiModelProperty("项目立项时间")
+    private LocalDateTime projectInitiationTime;
+
+    @ApiModelProperty("可研审查时间")
+    private LocalDateTime feasibilityReviewTime;
+
+    @ApiModelProperty("投资决策时间")
+    private LocalDateTime investmentDecisionTime;
+
+    @ApiModelProperty("项目施工时间")
+    private LocalDateTime projectConstructionTime;
+
+    @ApiModelProperty("项目投产时间")
+    private LocalDateTime projectOperationTime;
 
 }
