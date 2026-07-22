@@ -1,10 +1,9 @@
 package com.green.cloud.ai.service;
 
 import com.baomidou.mybatisplus.extension.service.IService;
-import com.green.cloud.ai.api.dto.req.ai.AiProjectCreateByUserReqVO;
-import com.green.cloud.ai.api.dto.req.ai.AiProjectCreateReqVO;
-import com.green.cloud.ai.api.dto.req.ai.AiProjectPageReqVO;
-import com.green.cloud.ai.api.dto.req.ai.AiProjectRespDTO;
+import com.green.cloud.ai.api.dto.req.ai.*;
+import com.green.cloud.ai.api.dto.resp.ai.OverviewStatisticsRespVO;
+import com.green.cloud.ai.api.dto.resp.ai.ProvinceStatisticsRespVO;
 import com.green.cloud.ai.entity.AiProject;
 import com.green.cloud.ai.entity.CalculationTask;
 import com.green.cloud.framework.common.pojo.PageResult;
@@ -39,4 +38,13 @@ public interface AiProjectService extends IService<AiProject> {
     List<AiProject> listForConfig(Byte isAssigned, Byte isVerified);
 
     AiProject getAiProjectByCode(String projectCode);
+    /**
+     * 统计接口1：获取某省下各市的容量统计
+     */
+    List<ProvinceStatisticsRespVO> getProvinceStatistics(ProvinceStatisticsReqVO reqVO);
+
+    /**
+     * 统计接口2：获取指定区域和阶段的多维统计数据
+     */
+    OverviewStatisticsRespVO getOverviewStatistics(OverviewStatisticsReqVO reqVO);
 }

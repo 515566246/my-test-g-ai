@@ -69,7 +69,7 @@ public class AiProject extends BaseEntity {
     })
     private String projectStage;
 
-    @Schema(description = "审批状态", example = "待审批")
+    @Schema(description = "储备审批状态", example = "待审批")
     private String approvalStatus;
 
     @TableField(typeHandler = JacksonTypeHandler.class)

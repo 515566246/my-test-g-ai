@@ -1,10 +1,9 @@
 package com.green.cloud.ai.controller;
 
 import cn.hutool.core.bean.BeanUtil;
-import com.green.cloud.ai.api.dto.req.ai.AiProjectCreateByUserReqVO;
-import com.green.cloud.ai.api.dto.req.ai.AiProjectPageReqVO;
-import com.green.cloud.ai.api.dto.req.ai.AiProjectRespDTO;
-import com.green.cloud.ai.api.dto.req.ai.AiProjectUpdateByUserReqVO;
+import com.green.cloud.ai.api.dto.req.ai.*;
+import com.green.cloud.ai.api.dto.resp.ai.OverviewStatisticsRespVO;
+import com.green.cloud.ai.api.dto.resp.ai.ProvinceStatisticsRespVO;
 import com.green.cloud.ai.entity.AiProject;
 import com.green.cloud.ai.enums.ProjectStageEnum;
 import com.green.cloud.ai.service.AiProjectService;
@@ -104,5 +103,19 @@ public class AiProjectController {
                 })
                 .collect(Collectors.toList());
         return CommonResult.success(list);
+    }
+
+    @ApiOperation("统计接口1：省-市容量下钻统计")
+    @PostMapping("/statistics/province-view")
+    @PermitAll
+    public CommonResult<List<ProvinceStatisticsRespVO>> getProvinceStatistics(@RequestBody ProvinceStatisticsReqVO reqVO) {
+        return CommonResult.success(service.getProvinceStatistics(reqVO));
+    }
+
+    @ApiOperation("统计接口2：多维概览统计 (区域+阶段+项目类型)")
+    @PostMapping("/statistics/overview")
+    @PermitAll
+    public CommonResult<OverviewStatisticsRespVO> getOverviewStatistics(@RequestBody OverviewStatisticsReqVO reqVO) {
+        return CommonResult.success(service.getOverviewStatistics(reqVO));
     }
 }

@@ -1,14 +1,14 @@
 package com.green.cloud.ai.service.impl;
 
 import cn.hutool.core.bean.BeanUtil;
+import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.IdUtil;
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
-import com.green.cloud.ai.api.dto.req.ai.AiProjectCreateByUserReqVO;
-import com.green.cloud.ai.api.dto.req.ai.AiProjectCreateReqVO;
-import com.green.cloud.ai.api.dto.req.ai.AiProjectPageReqVO;
-import com.green.cloud.ai.api.dto.req.ai.AiProjectRespDTO;
+import com.green.cloud.ai.api.dto.req.ai.*;
+import com.green.cloud.ai.api.dto.resp.ai.OverviewStatisticsRespVO;
+import com.green.cloud.ai.api.dto.resp.ai.ProvinceStatisticsRespVO;
 import com.green.cloud.ai.entity.AiProject;
 import com.green.cloud.ai.entity.CalculationTask;
 import com.green.cloud.ai.enums.ApprovalStatusEnum;
@@ -28,6 +28,8 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 /**
  *  服务实现类
@@ -75,7 +77,7 @@ public class AiProjectServiceImpl extends ServiceImpl<AiProjectMapper, AiProject
 
             if (StringUtil.isBlank(callbackItem.getProjectName())) {
                 // 3. 默认项目名称，暂定 todo
-                String projectName=generateName(callbackItem.getProvinceName(),callbackItem.getCityName(),callbackItem.getDistrictName(),null,new BigDecimal(10),callbackItem.getItemType(),"华电");
+                String projectName = generateName(callbackItem.getProvinceName(), callbackItem.getCityName(), callbackItem.getDistrictName(), null, new BigDecimal(10), callbackItem.getItemType(), "华电");
                 entity.setProjectName(projectName);
             }
 
@@ -136,7 +138,7 @@ public class AiProjectServiceImpl extends ServiceImpl<AiProjectMapper, AiProject
         if (StrUtil.isNotEmpty(entity.getProjectStage())) {
             ProjectStageEnum stageEnum = ProjectStageEnum.fromCode(entity.getProjectStage());
             if (stageEnum == null) {
-                throw new ServiceException(400,"项目阶段不合法");
+                throw new ServiceException(400, "项目阶段不合法");
             }
         } else {
             // 可选：如果创建时必须有阶段，可以设置默认值，例如“初步遴选”
@@ -277,7 +279,7 @@ public class AiProjectServiceImpl extends ServiceImpl<AiProjectMapper, AiProject
                 .last("LIMIT 1"));
     }
 
-    public   synchronized String  generateProjectCode(String itemType) {
+    public synchronized String generateProjectCode(String itemType) {
         String prefix = itemType; // 默认前缀，防止 item 为空
 
         int maxRetries = 3;
@@ -299,7 +301,6 @@ public class AiProjectServiceImpl extends ServiceImpl<AiProjectMapper, AiProject
         log.error("项目编号常规生成失败，降级使用UUID前缀");
         return prefix + IdUtil.simpleUUID().substring(0, 8).toUpperCase();
     }
-
 
 
     /**
@@ -335,7 +336,7 @@ public class AiProjectServiceImpl extends ServiceImpl<AiProjectMapper, AiProject
         StringBuilder nameBuilder = new StringBuilder(provinceShort);
         if (StrUtil.isNotBlank(investorName)) {
             nameBuilder.append(investorName);
-        }else {
+        } else {
             nameBuilder.append("华电");
         }
         // 如果需要带上市名（如咸阳），可以放开下面注释
@@ -394,5 +395,116 @@ public class AiProjectServiceImpl extends ServiceImpl<AiProjectMapper, AiProject
         String name2 = generateName("陕西省", "咸阳市", "永寿县", towns2, new BigDecimal("10"), "风电", "华电");
         System.out.println("场景2 (单镇): " + name2);
         // 期望输出: 陕西华电永寿常宁镇10万千瓦风电项目
+    }
+
+    @Override
+    public List<ProvinceStatisticsRespVO> getProvinceStatistics(ProvinceStatisticsReqVO reqVO) {
+        // 1. 构建查询条件
+        LambdaQueryWrapper<AiProject> wrapper = new LambdaQueryWrapper<>();
+        // 筛选省份
+        wrapper.eq(AiProject::getProvince, reqVO.getProvinceCode());
+        // 如果指定了阶段，则筛选阶段
+        if (StrUtil.isNotBlank(reqVO.getProjectStage())) {
+            wrapper.eq(AiProject::getProjectStage, reqVO.getProjectStage());
+        }
+        // 只需要查询必要的字段以减少内存消耗（可选，视情况而定）
+        wrapper.select(AiProject::getCity, AiProject::getCurrentProjectCapacity);
+
+        // 2. 查询数据
+        List<AiProject> list = this.list(wrapper);
+
+        // 3. Java Stream 分组求和
+        // 按 City (城市编码) 分组
+        Map<String, List<AiProject>> groupByCity = list.stream()
+                .collect(Collectors.groupingBy(AiProject::getCity));
+
+        // 4. 组装返回结果
+        return groupByCity.entrySet().stream().map(entry -> {
+                    String cityCode = entry.getKey();
+                    List<AiProject> cityProjects = entry.getValue();
+
+                    // 取出城市名称（取第一条数据的名称即可）
+                    String cityName = CollUtil.isNotEmpty(cityProjects) ? cityProjects.get(0).getCity() : cityCode;
+
+                    // 累加容量
+                    BigDecimal totalCapacity = cityProjects.stream()
+                            .map(AiProject::getCurrentProjectCapacity)
+                            .filter(java.util.Objects::nonNull)
+                            .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+                    ProvinceStatisticsRespVO vo = new ProvinceStatisticsRespVO();
+                    vo.setRegionCode(cityCode);
+                    vo.setRegionName(cityName);
+                    vo.setTotalCapacity(totalCapacity);
+                    return vo;
+                }).sorted((e1, e2) -> e2.getTotalCapacity().compareTo(e1.getTotalCapacity())) // 按容量降序
+                .collect(Collectors.toList());
+    }
+
+    // ==================== 统计接口 2：多维概览统计 ====================
+
+    @Override
+    public OverviewStatisticsRespVO getOverviewStatistics(OverviewStatisticsReqVO reqVO) {
+        // 1. 构建查询条件
+        LambdaQueryWrapper<AiProject> wrapper = new LambdaQueryWrapper<>();
+        // 筛选阶段
+        wrapper.eq(AiProject::getProjectStage, reqVO.getProjectStage());
+
+        // 根据区域类型筛选
+        if ("PROVINCE".equalsIgnoreCase(reqVO.getRegionType())) {
+            wrapper.eq(AiProject::getProvince, reqVO.getRegionCode());
+        } else if ("CITY".equalsIgnoreCase(reqVO.getRegionType())) {
+            wrapper.eq(AiProject::getCity, reqVO.getRegionCode());
+        } else {
+            // 如果 regionType 传入错误，可以考虑抛出异常或返回空数据，这里返回空结果
+            return new OverviewStatisticsRespVO();
+        }
+
+        // 2. 查询数据
+        List<AiProject> list = this.list(wrapper);
+
+        // 3. 初始化响应对象
+        OverviewStatisticsRespVO vo = new OverviewStatisticsRespVO();
+
+        // 如果没数据，直接返回默认值（0）
+        if (CollUtil.isEmpty(list)) {
+            return vo;
+        }
+
+        // 4. 统计总容量和总数
+        BigDecimal totalCapacity = list.stream()
+                .map(AiProject::getCurrentProjectCapacity)
+                .filter(java.util.Objects::nonNull)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        vo.setTotalCapacity(totalCapacity);
+        vo.setTotalCount(list.size());
+
+        // 5. 分别统计风电 (FD) 和 光伏 (GF)
+
+        // 过滤出风电项目
+        List<AiProject> windProjects = list.stream()
+                .filter(p -> "FD".equals(p.getItemType()))
+                .collect(Collectors.toList());
+
+        BigDecimal windCapacity = windProjects.stream()
+                .map(AiProject::getCurrentProjectCapacity)
+                .filter(java.util.Objects::nonNull)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        vo.setWindCapacity(windCapacity);
+        vo.setWindCount(windProjects.size());
+
+        // 过滤出光伏项目
+        List<AiProject> solarProjects = list.stream()
+                .filter(p -> "GF".equals(p.getItemType()))
+                .collect(Collectors.toList());
+
+        BigDecimal solarCapacity = solarProjects.stream()
+                .map(AiProject::getCurrentProjectCapacity)
+                .filter(java.util.Objects::nonNull)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        vo.setSolarCapacity(solarCapacity);
+        vo.setSolarCount(solarProjects.size());
+
+        return vo;
     }
 }
