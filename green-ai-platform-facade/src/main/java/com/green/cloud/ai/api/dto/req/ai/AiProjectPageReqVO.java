@@ -114,4 +114,10 @@ public class AiProjectPageReqVO extends PageParam {
     private LocalDateTime createTimeStart;
     @ApiModelProperty("创建时间结束")
     private LocalDateTime createTimeEnd;
+
+    @ApiModelProperty("容量排序方式：asc-升序, desc-降序")
+    private String capacitySort;
+
+    @ApiModelProperty("收益率排序方式：asc-升序, desc-降序")
+    private String rateSort;
 }

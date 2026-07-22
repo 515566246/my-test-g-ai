@@ -267,8 +267,30 @@ public class AiProjectServiceImpl extends ServiceImpl<AiProjectMapper, AiProject
         wrapper.betweenIfPresent(AiProject::getCreateTime, query.getCreateTimeStart(), query.getCreateTimeEnd());
 
         wrapper.eqIfPresent(AiProject::getIsUserShow, UserShowEnum.VISIBLE.getCode());
-        // 默认排序：按创建时间倒序
-        wrapper.orderByDesc(AiProject::getCreateTime);
+
+        // 处理容量排序
+        if (StrUtil.isNotBlank(query.getCapacitySort())) {
+            if ("asc".equalsIgnoreCase(query.getCapacitySort())) {
+                wrapper.orderByAsc(AiProject::getCurrentProjectCapacity);
+            } else if ("desc".equalsIgnoreCase(query.getCapacitySort())) {
+                wrapper.orderByDesc(AiProject::getCurrentProjectCapacity);
+            }
+        }
+
+        // 处理收益率排序
+        if (StrUtil.isNotBlank(query.getRateSort())) {
+            if ("asc".equalsIgnoreCase(query.getRateSort())) {
+                wrapper.orderByAsc(AiProject::getCapitalFinancialRate);
+            } else if ("desc".equalsIgnoreCase(query.getRateSort())) {
+                wrapper.orderByDesc(AiProject::getCapitalFinancialRate);
+            }
+        }
+
+        // 默认排序：如果前端没有传入任何自定义排序，则按创建时间倒序
+        if (StrUtil.isBlank(query.getCapacitySort()) && StrUtil.isBlank(query.getRateSort())) {
+            wrapper.orderByDesc(AiProject::getCreateTime);
+        }
+
         return wrapper;
     }
 

@@ -1,6 +1,7 @@
 package com.green.cloud.ai.controller;
 
 import cn.hutool.core.bean.BeanUtil;
+import cn.hutool.core.collection.CollUtil;
 import com.green.cloud.ai.api.dto.req.ai.*;
 import com.green.cloud.ai.api.dto.resp.ai.OverviewStatisticsRespVO;
 import com.green.cloud.ai.api.dto.resp.ai.ProvinceStatisticsRespVO;
@@ -118,4 +119,40 @@ public class AiProjectController {
     public CommonResult<OverviewStatisticsRespVO> getOverviewStatistics(@RequestBody OverviewStatisticsReqVO reqVO) {
         return CommonResult.success(service.getOverviewStatistics(reqVO));
     }
+    @ApiOperation("更新厂区范围、风机、升压站")
+    @PutMapping("/updateCoordinate/{projectId}")
+    @PermitAll
+    public CommonResult<Boolean> updateCoordinate(@PathVariable("projectId") Long projectId, @RequestBody AiProjectUpdateByUserReqVO updateReqDTO) {
+        AiProject aiProject = service.getAiProject(projectId);
+        if (aiProject == null) {
+            return CommonResult.error(400, "项目不存在");
+        }
+        // 1. 判断是否传入了需要监听的字段
+        // 只要 coordinate, windTurbinePoints, boosterStationLocations 中任意一个不为空，则认为发生了编辑
+        boolean hasCoordinateEdit = CollUtil.isNotEmpty(updateReqDTO.getCoordinate());
+        boolean hasTurbineEdit = CollUtil.isNotEmpty(updateReqDTO.getWindTurbinePoints());
+        boolean hasBoosterEdit = CollUtil.isNotEmpty(updateReqDTO.getBoosterStationLocations());
+
+        if (hasCoordinateEdit || hasTurbineEdit || hasBoosterEdit) {
+            // 2. 只更新我们允许修改的这三个字段（如果前端传了值）
+            if (hasCoordinateEdit) {
+                aiProject.setCoordinate(updateReqDTO.getCoordinate());
+            }
+            if (hasTurbineEdit) {
+                aiProject.setWindTurbinePoints(updateReqDTO.getWindTurbinePoints());
+            }
+            if (hasBoosterEdit) {
+                aiProject.setBoosterStationLocations(updateReqDTO.getBoosterStationLocations());
+            }
+
+            // 3. 标记为需要重跑
+            aiProject.setIsReturnProject((byte) 1);
+
+        } else {
+            return CommonResult.error(400, "未检测到场区范围、风机点位或升压站位置的变更数据");
+        }
+        service.updateAiProject(aiProject);
+        return CommonResult.success(true);
+    }
+
 }
