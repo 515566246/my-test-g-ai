@@ -47,4 +47,6 @@ public interface AiProjectService extends IService<AiProject> {
      * 统计接口2：获取指定区域和阶段的多维统计数据
      */
     OverviewStatisticsRespVO getOverviewStatistics(OverviewStatisticsReqVO reqVO);
+
+    void updateVerifyInfo(AiProjectVerifyUpdateReqVO updateReqVO);
 }

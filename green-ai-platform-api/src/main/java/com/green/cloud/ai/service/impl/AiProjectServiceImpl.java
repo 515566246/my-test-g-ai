@@ -5,6 +5,7 @@ import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.IdUtil;
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.green.cloud.ai.api.dto.req.ai.*;
 import com.green.cloud.ai.api.dto.resp.ai.OverviewStatisticsRespVO;
@@ -405,7 +406,7 @@ public class AiProjectServiceImpl extends ServiceImpl<AiProjectMapper, AiProject
     // ==================== 测试用例 ====================
 
     public static void main(String[] args) {
-        // 场景1：跨多个镇 -> 白水县 (不带镇名)
+        // 场景1：跨多个镇 -> 白水县 (不带镇名)1=-
         List<String> towns1 = List.of("杜康镇", "西固镇");
         String name1 = generateName("陕西省", "咸阳市", "白水县", towns1, new BigDecimal("150000"), "风电", "华电"); // 注意容量如果是KW需调整
         // 注意：示例150000如果是KW，也就是15万千瓦。上面代码假设入参是MW。这里模拟入参15
@@ -572,6 +573,36 @@ public class AiProjectServiceImpl extends ServiceImpl<AiProjectMapper, AiProject
             default:
                 break;
         }
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void updateVerifyInfo(AiProjectVerifyUpdateReqVO reqVO) {
+        // 1. 校验项目是否存在
+        AiProject project = baseMapper.selectById(reqVO.getId());
+        if (project == null) {
+            throw new ServiceException(400, "项目不存在");
+        }
+
+        // 2. 【核心逻辑】智能判断 isVerified
+        Byte finalIsVerified = reqVO.getIsVerified();
+
+        // 规则：如果核查结论不为空，则强制标记为已核查 (1)
+        if (StrUtil.isNotBlank(reqVO.getVerificationConclusion())) {
+            finalIsVerified = 1;
+        } else if (finalIsVerified == null) {
+            finalIsVerified = 0;
+        }
+
+        // 3. 构建更新条件
+        LambdaUpdateWrapper<AiProject> updateWrapper = new LambdaUpdateWrapper<>();
+        updateWrapper.eq(AiProject::getId, reqVO.getId())
+                .set(AiProject::getIsVerified, finalIsVerified) // 使用处理后的值
+                .set(AiProject::getVerificationConclusion, reqVO.getVerificationConclusion())
+                .set(AiProject::getVerificationAttachments, reqVO.getVerificationAttachments());
+
+        // 4. 执行更新
+        baseMapper.update(null, updateWrapper);
     }
 
 }

@@ -155,4 +155,12 @@ public class AiProjectController {
         return CommonResult.success(true);
     }
 
+    @ApiOperation("更新核查信息")
+    @PutMapping("/update-verify-info")
+    @PermitAll
+    public CommonResult<Boolean> updateVerifyInfo(@RequestBody AiProjectVerifyUpdateReqVO updateReqVO) {
+        service.updateVerifyInfo(updateReqVO);
+        return CommonResult.success(true);
+    }
+
 }
