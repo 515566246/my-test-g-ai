@@ -163,4 +163,14 @@ public class AiProjectController {
         return CommonResult.success(true);
     }
 
+
+    @ApiOperation("更新项目负责人")
+    @PutMapping("/update-manager")
+    @PermitAll
+    public CommonResult<Boolean> updateManager(@RequestBody AiProjectManagerUpdateReqVO updateReqVO) {
+        service.updateManagerInfo(updateReqVO);
+        return CommonResult.success(true);
+    }
+
+
 }

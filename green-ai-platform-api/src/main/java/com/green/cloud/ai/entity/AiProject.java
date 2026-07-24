@@ -129,11 +129,18 @@ public class AiProject extends BaseEntity {
     @Schema(description = "负责人", example = "张三")
     private String managerName;
 
+    @Schema(description = "负责人所属公司ID", example = "123")
+    private String managerCompanyId;
     @Schema(description = "负责人所属公司", example = "XX能源有限公司")
     private String managerCompany;
+    @Schema(description = "分配负责人备注", example = "分配负责人备注信息")
+    private String managerNote;
 
     @Schema(description = "是否储备(0-否 1-是)", example = "1")
     private Byte isReserved;
+
+    @Schema(description = "项目储备时间")
+    private LocalDateTime projectReserveTime;
 
     @Schema(description = "是否核查(0-否 1-是)", example = "1")
     private Byte isVerified;
@@ -148,6 +155,39 @@ public class AiProject extends BaseEntity {
     @Schema(description = "是否立项(0-否 1-是)", example = "0")
     private Byte isEstablished;
 
+    @Schema(description = "立项结果(0-不通过 1-通过)", example = "null")
+    private Byte isEstablishedPassed;
+
+    @TableField(typeHandler = JacksonTypeHandler.class)
+    @Schema(description = "立项附件", example = "[{\"fileName\":\"check_report.pdf\",\"fileUrl\":\"/uploads/check_report.pdf\"}]")
+    private List<FileInfoDTO> establishedAttachments;
+
+    @TableField(typeHandler = JacksonTypeHandler.class)
+    @Schema(description = "立项备注", example = "[{\"fileName\":\"check_report.pdf\",\"fileUrl\":\"/uploads/check_report.pdf\"}]")
+    private String establishedNotes;
+
+    @Schema(description = "项目立项时间")
+    private LocalDateTime projectInitiationTime;
+
+
+    @Schema(description = "是否可研审查(0-否 1-是)", example = "0")
+    private Byte isFeasibilityReview;
+
+    @Schema(description = "可研审查时间")
+    private LocalDateTime feasibilityReviewTime;
+
+    @Schema(description = "是否可投资决策(0-否 1-是)", example = "0")
+    private Byte isInvestmentDecision;
+
+    @Schema(description = "投资决策时间")
+    private LocalDateTime investmentDecisionTime;
+
+    @Schema(description = "项目施工时间")
+    private LocalDateTime projectConstructionTime;
+
+    @Schema(description = "项目投产时间")
+    private LocalDateTime projectOperationTime;
+
     @Schema(description = "项目数据生成来源（0-智能选址 1-用户创建）", example = "0")
     private Byte createFrom;
 
@@ -160,21 +200,4 @@ public class AiProject extends BaseEntity {
     @Schema(description = "备注", example = "项目备注信息")
     private String notes;
 
-    @Schema(description = "项目储备时间")
-    private LocalDateTime projectReserveTime;
-
-    @Schema(description = "项目立项时间")
-    private LocalDateTime projectInitiationTime;
-
-    @Schema(description = "可研审查时间")
-    private LocalDateTime feasibilityReviewTime;
-
-    @Schema(description = "投资决策时间")
-    private LocalDateTime investmentDecisionTime;
-
-    @Schema(description = "项目施工时间")
-    private LocalDateTime projectConstructionTime;
-
-    @Schema(description = "项目投产时间")
-    private LocalDateTime projectOperationTime;
 }

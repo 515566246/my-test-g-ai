@@ -605,4 +605,33 @@ public class AiProjectServiceImpl extends ServiceImpl<AiProjectMapper, AiProject
         baseMapper.update(null, updateWrapper);
     }
 
+    @Transactional(rollbackFor = Exception.class)
+    @Override
+    public void updateManagerInfo(AiProjectManagerUpdateReqVO updateReqVO) {
+        // 1. 校验项目是否存在
+        AiProject project = baseMapper.selectById(updateReqVO.getId());
+        if (project == null) {
+            throw new ServiceException(400, "项目不存在");
+        }
+
+        // 2. 【核心逻辑】根据 managerId 自动设置 isAssigned
+        Byte finalIsAssigned = (byte) 0; // 默认未分配
+        if (updateReqVO.getManagerId() != null) {
+            finalIsAssigned = 1; // 只要传了ID，就视为已分配
+        }
+
+        // 3. 构建更新条件
+        LambdaUpdateWrapper<AiProject> updateWrapper = new LambdaUpdateWrapper<>();
+        updateWrapper.eq(AiProject::getId, updateReqVO.getId())
+                .set(AiProject::getManagerId, updateReqVO.getManagerId())
+                .set(AiProject::getManagerName, updateReqVO.getManagerName())
+                .set(AiProject::getManagerCompanyId, updateReqVO.getManagerCompanyId())
+                .set(AiProject::getManagerCompany, updateReqVO.getManagerCompany())
+                .set(AiProject::getNotes, updateReqVO.getManagerNote())
+                .set(AiProject::getIsAssigned, finalIsAssigned); // 自动更新状态
+
+        // 4. 执行更新
+        baseMapper.update(null, updateWrapper);
+    }
+
 }

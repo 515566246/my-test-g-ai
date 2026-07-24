@@ -49,4 +49,7 @@ public interface AiProjectService extends IService<AiProject> {
     OverviewStatisticsRespVO getOverviewStatistics(OverviewStatisticsReqVO reqVO);
 
     void updateVerifyInfo(AiProjectVerifyUpdateReqVO updateReqVO);
+
+    @Transactional(rollbackFor = Exception.class)
+    void updateManagerInfo(AiProjectManagerUpdateReqVO updateReqVO);
 }
