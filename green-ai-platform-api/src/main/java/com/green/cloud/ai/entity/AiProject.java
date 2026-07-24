@@ -84,8 +84,7 @@ public class AiProject extends BaseEntity {
     })
     private String projectStage;
 
-    @Schema(description = "储备审批状态", example = "待审批")
-    private String approvalStatus;
+
 
     @Schema(description = "项目中心点经度", example = "113.4090550")
     private BigDecimal longitude;
@@ -141,6 +140,11 @@ public class AiProject extends BaseEntity {
 
     @Schema(description = "项目储备时间")
     private LocalDateTime projectReserveTime;
+
+    @Schema(description = "储备审批状态", example = "NO_APPROVAL(\"NO_APPROVAL\", \"未审批\"),\n" +
+            "    APPROVED(\"APPROVED\", \"审批通过\"),\n" +
+            "    REJECTED(\"REJECTED\", \"审批不通过\");")
+    private String approvalStatus;
 
     @Schema(description = "是否核查(0-否 1-是)", example = "1")
     private Byte isVerified;
