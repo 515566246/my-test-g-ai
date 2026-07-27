@@ -82,7 +82,7 @@ public class AiProjectServiceImpl extends ServiceImpl<AiProjectMapper, AiProject
                 String projectName = generateName(callbackItem.getProvinceName(), callbackItem.getCityName(), callbackItem.getDistrictName(), null, new BigDecimal(10), callbackItem.getItemType(), "华电");
                 entity.setProjectName(projectName);
             }
-
+            entity.setProjectStage(ProjectStageEnum.PRELIMINARY_SELECTION.getCode());
             // 3. 补全回调特有的业务关联
             // 例如：将项目与任务关联，方便后续溯源
             // entity.setRelatedTaskId(task.getTaskId());
