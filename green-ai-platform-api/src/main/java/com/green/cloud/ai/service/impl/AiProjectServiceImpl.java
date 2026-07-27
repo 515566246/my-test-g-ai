@@ -9,6 +9,7 @@ import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.green.cloud.ai.api.dto.req.ai.*;
 import com.green.cloud.ai.api.dto.resp.ai.OverviewStatisticsRespVO;
+import com.green.cloud.ai.api.dto.resp.ai.ProjectOverlapRespVO;
 import com.green.cloud.ai.api.dto.resp.ai.ProvinceStatisticsRespVO;
 import com.green.cloud.ai.entity.AiProject;
 import com.green.cloud.ai.entity.CalculationTask;
@@ -29,6 +30,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -632,6 +634,142 @@ public class AiProjectServiceImpl extends ServiceImpl<AiProjectMapper, AiProject
 
         // 4. 执行更新
         baseMapper.update(null, updateWrapper);
+    }
+
+    @Override
+    public ProjectOverlapRespVO checkProjectOverlap(Long projectId) {
+        // 1. 获取当前项目
+        AiProject currentProject = baseMapper.selectById(projectId);
+        if (currentProject == null) {
+            throw new ServiceException(400, "项目不存在");
+        }
+
+        // 获取当前项目的点位 (风机 + 升压站)
+        List<WindTurbinePointDTO> currentTurbines = currentProject.getWindTurbinePoints();
+        List<BoosterStationLocationDTO> currentBoosters = currentProject.getBoosterStationLocations();
+
+        if (CollUtil.isEmpty(currentTurbines) && CollUtil.isEmpty(currentBoosters)) {
+            return ProjectOverlapRespVO.builder().hasOverlap(false).build();
+        }
+
+        // 2. 获取所有非初步遴选阶段的其他项目
+        LambdaQueryWrapper<AiProject> wrapper = new LambdaQueryWrapper<>();
+        wrapper.ne(AiProject::getProjectStage, ProjectStageEnum.PRELIMINARY_SELECTION.getCode())
+                .ne(AiProject::getId, projectId);
+        List<AiProject> otherProjects = baseMapper.selectList(wrapper);
+
+        if (CollUtil.isEmpty(otherProjects)) {
+            return ProjectOverlapRespVO.builder().hasOverlap(false).build();
+        }
+
+        // 3. 循环对比
+        for (AiProject other : otherProjects) {
+            List<WindTurbinePointDTO> otherTurbines = other.getWindTurbinePoints();
+            List<BoosterStationLocationDTO> otherBoosters = other.getBoosterStationLocations();
+
+            if (CollUtil.isEmpty(otherTurbines) && CollUtil.isEmpty(otherBoosters)) {
+                continue;
+            }
+
+            // 核心逻辑：只要有一个点位距离 < 300米，即认为交叉
+            if (hasOverlapSimple(currentTurbines, currentBoosters, otherTurbines, otherBoosters)) {
+                // 构造冲突详情
+                ProjectOverlapRespVO.OverlapItem item = ProjectOverlapRespVO.OverlapItem.builder()
+                        .conflictProjectId(other.getId())
+                        .conflictProjectCode(other.getProjectCode())
+                        .conflictProjectName(other.getProjectName())
+                        .build();
+
+                // 直接返回第一个发现的冲突（或者你可以收集后返回，这里按需返回）
+                return ProjectOverlapRespVO.builder()
+                        .hasOverlap(true)
+                        .conflictList(new ArrayList<>(Collections.singletonList(item)))
+                        .build();
+            }
+        }
+
+        // 4. 无交叉
+        return ProjectOverlapRespVO.builder().hasOverlap(false).build();
+    }
+
+    /**
+     * 简化的交叉判断逻辑 (距离 < 300米)
+     */
+    private boolean hasOverlapSimple(List<?> points1A, List<?> points1B, List<?> points2A, List<?> points2B) {
+        double thresholdMeters = 300.0;
+
+        // 将当前项目点位合并为一个列表方便遍历
+        List<List<?>> group1 = new ArrayList<>();
+        if (CollUtil.isNotEmpty(points1A)) group1.add(points1A);
+        if (CollUtil.isNotEmpty(points1B)) group1.add(points1B);
+
+        // 将对比项目点位合并为一个列表
+        List<List<?>> group2 = new ArrayList<>();
+        if (CollUtil.isNotEmpty(points2A)) group2.add(points2A);
+        if (CollUtil.isNotEmpty(points2B)) group2.add(points2B);
+
+        for (List<?> list1 : group1) {
+            for (Object p1 : list1) {
+                double lng1 = getLongitude(p1);
+                double lat1 = getLatitude(p1);
+
+                // 如果经纬度无效，跳过
+                if (lng1 == 0.0 || lat1 == 0.0) continue;
+
+                for (List<?> list2 : group2) {
+                    for (Object p2 : list2) {
+                        double lng2 = getLongitude(p2);
+                        double lat2 = getLatitude(p2);
+
+                        if (lng2 == 0.0 || lat2 == 0.0) continue;
+
+                        // 计算距离
+                        double dist = calculateDistance(lng1, lat1, lng2, lat2);
+                        if (dist < thresholdMeters) {
+                            return true; // 发现交叉
+                        }
+                    }
+                }
+            }
+        }
+        return false;
+    }
+    /**
+     * 获取经度
+     */
+    private double getLongitude(Object point) {
+        if (point instanceof WindTurbinePointDTO) {
+            return ((WindTurbinePointDTO) point).getLongitude().doubleValue();
+        } else if (point instanceof BoosterStationLocationDTO) {
+            return ((BoosterStationLocationDTO) point).getLng().doubleValue();
+        }
+        return 0.0;
+    }
+
+    /**
+     * 获取纬度
+     */
+    private double getLatitude(Object point) {
+        if (point instanceof WindTurbinePointDTO) {
+            return ((WindTurbinePointDTO) point).getLatitude().doubleValue();
+        } else if (point instanceof BoosterStationLocationDTO) {
+            return ((BoosterStationLocationDTO) point).getLat().doubleValue();
+        }
+        return 0.0;
+    }
+
+    /**
+     * 计算距离 (Haversine 公式)
+     */
+    private double calculateDistance(double lng1, double lat1, double lng2, double lat2) {
+        final double EARTH_RADIUS = 6371393; // 米
+        double radLat1 = Math.toRadians(lat1);
+        double radLat2 = Math.toRadians(lat2);
+        double deltaLat = radLat1 - radLat2;
+        double deltaLng = Math.toRadians(lng1 - lng2);
+        double distance = 2 * Math.asin(Math.sqrt(Math.pow(Math.sin(deltaLat / 2), 2) +
+                Math.cos(radLat1) * Math.cos(radLat2) * Math.pow(Math.sin(deltaLng / 2), 2)));
+        return distance * EARTH_RADIUS;
     }
 
 }

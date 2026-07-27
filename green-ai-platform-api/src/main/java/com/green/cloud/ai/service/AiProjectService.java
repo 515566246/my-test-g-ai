@@ -3,6 +3,7 @@ package com.green.cloud.ai.service;
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.green.cloud.ai.api.dto.req.ai.*;
 import com.green.cloud.ai.api.dto.resp.ai.OverviewStatisticsRespVO;
+import com.green.cloud.ai.api.dto.resp.ai.ProjectOverlapRespVO;
 import com.green.cloud.ai.api.dto.resp.ai.ProvinceStatisticsRespVO;
 import com.green.cloud.ai.entity.AiProject;
 import com.green.cloud.ai.entity.CalculationTask;
@@ -52,4 +53,7 @@ public interface AiProjectService extends IService<AiProject> {
 
     @Transactional(rollbackFor = Exception.class)
     void updateManagerInfo(AiProjectManagerUpdateReqVO updateReqVO);
+
+    // 修改接口返回类型
+    ProjectOverlapRespVO checkProjectOverlap(Long projectId);
 }

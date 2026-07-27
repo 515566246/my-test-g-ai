@@ -4,6 +4,7 @@ import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollUtil;
 import com.green.cloud.ai.api.dto.req.ai.*;
 import com.green.cloud.ai.api.dto.resp.ai.OverviewStatisticsRespVO;
+import com.green.cloud.ai.api.dto.resp.ai.ProjectOverlapRespVO;
 import com.green.cloud.ai.api.dto.resp.ai.ProvinceStatisticsRespVO;
 import com.green.cloud.ai.entity.AiProject;
 import com.green.cloud.ai.enums.ProjectStageEnum;
@@ -170,6 +171,17 @@ public class AiProjectController {
     public CommonResult<Boolean> updateManager(@RequestBody AiProjectManagerUpdateReqVO updateReqVO) {
         service.updateManagerInfo(updateReqVO);
         return CommonResult.success(true);
+    }
+
+    @ApiOperation("检测项目区域交叉")
+    @PostMapping("/check-overlap/{projectId}")
+    @PermitAll
+    public CommonResult<ProjectOverlapRespVO> checkOverlap(@PathVariable("projectId") Long projectId) {
+        if (projectId == null) {
+            return CommonResult.error(400, "项目ID不能为空");
+        }
+        ProjectOverlapRespVO result = service.checkProjectOverlap(projectId);
+        return CommonResult.success(result);
     }
 
 
