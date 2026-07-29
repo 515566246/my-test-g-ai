@@ -24,4 +24,7 @@ public class FileInfoDTO implements java.io.Serializable {
 
     @Schema(description = "文件业务类型", example = "厂区坐标、风机点位", required = true)
     private String fileBusinessType;
+
+    @Schema(description = "文件业务类型大类", example = "例如储备阶段的必要文件、其他材料，没有大类可为空")
+    private String fileBusinessTypeBig;
 }
