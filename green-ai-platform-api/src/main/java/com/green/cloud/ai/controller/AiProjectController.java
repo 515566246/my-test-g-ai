@@ -184,5 +184,14 @@ public class AiProjectController {
         return CommonResult.success(result);
     }
 
+    // AiProjectController.java - 新增方法
+    @ApiOperation("更新项目阶段")
+    @PutMapping("/update-stage")
+    @PermitAll
+    public CommonResult<Boolean> updateProjectStage(@RequestBody AiProjectStageUpdateReqVO updateReqVO) {
+        service.updateProjectStage(updateReqVO);
+        return CommonResult.success(true);
+    }
+
 
 }

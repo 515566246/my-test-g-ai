@@ -691,6 +691,30 @@ public class AiProjectServiceImpl extends ServiceImpl<AiProjectMapper, AiProject
         // 4. 无交叉
         return ProjectOverlapRespVO.builder().hasOverlap(false).build();
     }
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void updateProjectStage(AiProjectStageUpdateReqVO reqVO) {
+        // 1. 校验项目是否存在
+        AiProject project = baseMapper.selectById(reqVO.getId());
+        if (project == null) {
+            throw new ServiceException(400, "项目不存在");
+        }
+
+        // 2. 校验阶段是否合法
+        ProjectStageEnum newStageEnum = ProjectStageEnum.fromCode(reqVO.getNewStage());
+        if (newStageEnum == null) {
+            throw new ServiceException(400, "项目阶段不合法");
+        }
+        // 3. 构建更新条件
+        LambdaUpdateWrapper<AiProject> updateWrapper = new LambdaUpdateWrapper<>();
+        updateWrapper.eq(AiProject::getId, reqVO.getId())
+                .set(AiProject::getProjectStage, reqVO.getNewStage());
+
+        // 4. 更新阶段时间（根据新阶段设置对应的时间字段）
+        handleStageTimeUpdate(project, reqVO.getNewStage());
+        // 5. 执行更新
+        baseMapper.update(null, updateWrapper);
+    }
 
     /**
      * 简化的交叉判断逻辑 (距离 < 300米)
@@ -771,5 +795,6 @@ public class AiProjectServiceImpl extends ServiceImpl<AiProjectMapper, AiProject
                 Math.cos(radLat1) * Math.cos(radLat2) * Math.pow(Math.sin(deltaLng / 2), 2)));
         return distance * EARTH_RADIUS;
     }
+
 
 }

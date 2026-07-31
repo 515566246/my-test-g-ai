@@ -56,4 +56,6 @@ public interface AiProjectService extends IService<AiProject> {
 
     // 修改接口返回类型
     ProjectOverlapRespVO checkProjectOverlap(Long projectId);
+
+    void updateProjectStage(AiProjectStageUpdateReqVO updateReqVO);
 }
