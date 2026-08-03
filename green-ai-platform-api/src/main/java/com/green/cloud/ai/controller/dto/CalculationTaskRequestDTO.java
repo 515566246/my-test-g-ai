@@ -28,6 +28,6 @@ public class CalculationTaskRequestDTO {
     @Schema(description = "计算区域编码", example = "陕西省榆林市的编码", required = true)
     private String calculationAreaCode;
 
-    @Schema(description = "回调接口路径", required = true)
-    private String callbackUrl;
+//    @Schema(description = "回调接口路径", required = true)
+//    private String callbackUrl;
 }

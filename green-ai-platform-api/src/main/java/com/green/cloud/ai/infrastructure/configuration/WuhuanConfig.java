@@ -11,6 +11,9 @@ public class WuhuanConfig {
     @Value("${wuhuan.taskUrl}")
     private String taskUrl;
 
+    @Value("${wuhuan.cancel}")
+    private String cancel;
+
     @Value("${wuhuan.env}")
     private String env;
 

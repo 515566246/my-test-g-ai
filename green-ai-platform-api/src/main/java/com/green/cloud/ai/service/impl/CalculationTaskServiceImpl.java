@@ -239,8 +239,8 @@ public class CalculationTaskServiceImpl extends ServiceImpl<CalculationTaskMappe
         requestDTO.setCalculationAreaCode(task.getCalculationAreaCode());
 
         // 构造回调地址 (示例：根据当前任务ID构造回调路径)
-        String callbackUrl = wuhuanConfig.getTaskUrl() + "/callback/" + task.getTaskId();
-        requestDTO.setCallbackUrl(callbackUrl);
+//        String callbackUrl = wuhuanConfig.getTaskUrl() + "/callback/" + task.getTaskId();
+//        requestDTO.setCallbackUrl(callbackUrl);
 
         String requestJson = null;
         try {
@@ -314,7 +314,7 @@ public class CalculationTaskServiceImpl extends ServiceImpl<CalculationTaskMappe
 
         // 4. 调用第三方取消接口
         try {
-            String cancelUrl = wuhuanConfig.getTaskUrl() + "/cancel"; // 假设的取消接口地址
+            String cancelUrl = wuhuanConfig.getCancel(); // 假设的取消接口地址
             HttpHeaders headers = new HttpHeaders();
             headers.setContentType(MediaType.APPLICATION_JSON);
 

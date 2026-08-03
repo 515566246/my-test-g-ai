@@ -56,5 +56,6 @@ spring:
 
 
 wuhuan:
-  taskUrl: http://test-api.example.com/wuhuan/task
+  taskUrl: http://test.wh-ge.com/whln-gis-api/wtss/site-selection/execute
+  cancel: http://test.wh-ge.com/whln-gis-api/wtss/site-selection/cancel
   env: P
