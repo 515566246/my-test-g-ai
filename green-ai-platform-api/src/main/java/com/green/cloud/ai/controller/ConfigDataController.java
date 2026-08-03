@@ -106,4 +106,5 @@ public class ConfigDataController {
         return CommonResult.success(respDTO);
     }
 
+
 }
