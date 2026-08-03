@@ -1,0 +1,61 @@
+package com.green.cloud.ai.api.dto.resp.ai;
+
+import com.green.cloud.ai.api.dto.req.ai.FileContent;
+import io.swagger.v3.oas.annotations.media.Schema;
+import lombok.Data;
+
+import java.time.LocalDateTime;
+
+/**
+ * AI项目文件识别查询返回 DTO
+ */
+@Data
+@Schema(description = "AI项目文件识别返回对象")
+public class AiProjectFileRespDTO {
+
+    @Schema(description = "文件ID", example = "1")
+    private Long id;
+
+    @Schema(description = "业务阶段", example = "PROJECT_INITIATION")
+    private String projectStage;
+
+    @Schema(description = "二级业务标题", example = "必要支持性文件")
+    private String secondaryBusinessTitle;
+
+    @Schema(description = "文件类型标签", example = "国土意见")
+    private String fileTypeTag;
+
+    @Schema(description = "是否必上传", example = "true")
+    private Boolean isRequiredUpload;
+
+    @Schema(description = "上传文件名称", example = "项目用地批复.pdf")
+    private String uploadFileName;
+
+    @Schema(description = "文件地址", example = "/uploads/2023/08/03/file.pdf")
+    private String fileUrl;
+
+    @Schema(description = "上传人名字", example = "张三")
+    private String uploaderName;
+
+    @Schema(description = "分配可上传人ID", example = "1001")
+    private Long assignedUploaderId;
+
+    @Schema(description = "分配可上传人名字", example = "李四")
+    private String assignedUploaderName;
+
+    @Schema(description = "分配上传时间", example = "2023-08-03T10:00:00")
+    private LocalDateTime assignedUploadTime;
+
+    @Schema(description = "文件识别内容（结构化数据）")
+    private FileContent recognitionContent;
+
+    @Schema(description = "备注", example = "文件清晰度一般")
+    private String notes;
+
+    @Schema(description = "创建时间", example = "2023-08-03T10:00:00")
+    private LocalDateTime createTime;
+
+    @Schema(description = "更新时间", example = "2023-08-03T10:00:00")
+    private LocalDateTime updateTime;
+}
+

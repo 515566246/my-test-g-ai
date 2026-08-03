@@ -1,0 +1,79 @@
+package com.green.cloud.ai.service.impl;
+
+import cn.hutool.core.bean.BeanUtil;
+import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.green.cloud.ai.api.dto.req.ai.AiProjectFilePageReqVO;
+import com.green.cloud.ai.api.dto.resp.ai.AiProjectFileRespDTO;
+import com.green.cloud.ai.entity.AiProjectFile;
+import com.green.cloud.ai.mapper.AiProjectFileMapper;
+import com.green.cloud.ai.service.AiProjectFileService;
+import com.green.cloud.framework.common.pojo.PageResult;
+import com.green.cloud.framework.mybatis.core.query.LambdaQueryWrapperX;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ *  服务实现类
+ */
+@Slf4j
+@Service
+public class AiProjectFileServiceImpl extends ServiceImpl<AiProjectFileMapper, AiProjectFile> implements AiProjectFileService {
+
+
+        @Override
+        @Transactional(rollbackFor = Exception.class)
+        public Long createAiProjectFile(AiProjectFile entity) {
+            // TODO 可在此处补充业务校验（例如唯一性检查）
+            baseMapper.insert(entity);
+            return entity.getId();
+        }
+
+        @Override
+        public void updateAiProjectFile(AiProjectFile entity) {
+            baseMapper.updateById(entity);
+        }
+
+        @Override
+        public void deleteAiProjectFile(Long id) {
+            baseMapper.deleteById(id);
+        }
+
+        @Override
+        public AiProjectFile getAiProjectFile(Long id) {
+            return baseMapper.selectById(id);
+        }
+
+        @Override
+        public PageResult<AiProjectFileRespDTO> getAiProjectFilePage(AiProjectFilePageReqVO pageQuery) {
+            LambdaQueryWrapperX<AiProjectFile> queryWrapper = new LambdaQueryWrapperX<>();
+            // 动态查询条件...
+
+
+            queryWrapper.eqIfPresent(AiProjectFile::getId, pageQuery.getId());
+            queryWrapper.eqIfPresent(AiProjectFile::getProjectStage, pageQuery.getProjectStage());
+            queryWrapper.eqIfPresent(AiProjectFile::getSecondaryBusinessTitle, pageQuery.getSecondaryBusinessTitle());
+            queryWrapper.eqIfPresent(AiProjectFile::getFileTypeTag, pageQuery.getFileTypeTag());
+            queryWrapper.eqIfPresent(AiProjectFile::getIsRequiredUpload, pageQuery.getIsRequiredUpload());
+            queryWrapper.eqIfPresent(AiProjectFile::getUploadFileName, pageQuery.getUploadFileName());
+            queryWrapper.eqIfPresent(AiProjectFile::getFileUrl, pageQuery.getFileUrl());
+            queryWrapper.eqIfPresent(AiProjectFile::getUploaderName, pageQuery.getUploaderName());
+            queryWrapper.eqIfPresent(AiProjectFile::getAssignedUploaderId, pageQuery.getAssignedUploaderId());
+            queryWrapper.eqIfPresent(AiProjectFile::getAssignedUploaderName, pageQuery.getAssignedUploaderName());
+            queryWrapper.eqIfPresent(AiProjectFile::getAssignedUploadTime, pageQuery.getAssignedUploadTime());
+            queryWrapper.eqIfPresent(AiProjectFile::getRecognitionContent, pageQuery.getRecognitionContent());
+            queryWrapper.eqIfPresent(AiProjectFile::getNotes, pageQuery.getNotes());
+
+
+            PageResult<AiProjectFile> selectPageResult = baseMapper.selectPage(pageQuery, queryWrapper);
+
+
+            PageResult<AiProjectFileRespDTO> pageResult = new PageResult<>();
+            pageResult.setList(BeanUtil.copyToList(selectPageResult.getList(), AiProjectFileRespDTO.class));
+            pageResult.setTotal(selectPageResult.getTotal());
+            pageResult.setPageNo(selectPageResult.getPageNo());
+            pageResult.setPageSize(selectPageResult.getPageSize());
+            return pageResult;
+        }
+
+}
