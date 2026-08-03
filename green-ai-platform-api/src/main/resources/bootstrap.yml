@@ -3,7 +3,7 @@ spring:
     name: green-ai-platform-api
 
   profiles:
-    active: qa
+    active: test
 
 server:
   port: 10100
