@@ -331,7 +331,7 @@ public class CalculationTaskServiceImpl extends ServiceImpl<CalculationTaskMappe
                     requestEntity,
                     String.class
             );
-
+            log.info("第三方取消接口调用结果，responseBody: {}", response.getBody());
             if (response.getStatusCode() != HttpStatus.OK) {
                 log.warn("第三方取消接口返回非200状态码: {}, TaskId: {}", response.getStatusCode(), taskId);
                 // 根据业务需求，可以决定是否抛出异常回滚本地状态，或者仅记录日志
