@@ -46,6 +46,15 @@ public class AiProjectCreateReqVO {
     @Schema(description = "资本金财务内部收益率%", example = "6.5")
     private BigDecimal capitalFinancialRate;
 
+    @Schema(description = "推荐机型", example = "WTG5000-156")
+    private String recommendedModel;
+
+    @Schema(description = "项目中心点经度", example = "113.4090550")
+    private BigDecimal longitude;
+
+    @Schema(description = "项目中心点纬度", example = "36.4172120")
+    private BigDecimal latitude;
+
     @Schema(description = "场区范围JSON")
     private List<RegionPointDTO> coordinate;
 
