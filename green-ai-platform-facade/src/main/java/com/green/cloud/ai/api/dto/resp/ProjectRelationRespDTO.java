@@ -8,25 +8,25 @@ import lombok.Data;
 @ApiModel("项目关联关系表：用于AI项目与外部可研项目的关联绑定响应 Response DTO")
 public class ProjectRelationRespDTO {
 
-            @ApiModelProperty("主键ID")
-        private Long id;
+    @ApiModelProperty("主键ID")
+    private Long id;
 
-        @ApiModelProperty("AI项目主键ID")
-        private Long aiProjectId;
+    @ApiModelProperty("AI项目主键ID")
+    private Long aiProjectId;
 
-        @ApiModelProperty("可研项目在原系统中的ID")
-        private Long reportProjectId;
+    @ApiModelProperty("可研项目在原系统中的ID")
+    private Long reportProjectId;
 
-        @ApiModelProperty("可研项目项目编号")
-        private String reportProjectCode;
+    @ApiModelProperty("可研项目项目编号")
+    private String reportProjectCode;
 
-        @ApiModelProperty("可研项目项目名称（冗余存储）")
-        private String reportProjectName;
+    @ApiModelProperty("可研项目项目名称（冗余存储）")
+    private String reportProjectName;
 
-        @ApiModelProperty("创建的项目类型对应reporti.item_type：1-光伏，2-风电等")
-        private Short reportItemType;
+    @ApiModelProperty("创建的项目类型对应reporti.item_type：1-光伏，2-风电等")
+    private Short reportItemType;
 
-        @ApiModelProperty("创建源：0-系统自动创建，1-人工关联")
-        private Short createType;
+    @ApiModelProperty("创建源：0-系统自动创建，1-人工关联")
+    private Short createType;
 
 }
