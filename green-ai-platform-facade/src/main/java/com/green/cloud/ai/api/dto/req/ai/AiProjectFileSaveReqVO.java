@@ -1,0 +1,69 @@
+package com.green.cloud.ai.api.dto.req.ai;
+
+import io.swagger.v3.oas.annotations.media.Schema;
+import lombok.Data;
+
+import javax.validation.constraints.NotNull;
+import java.time.LocalDateTime;
+
+@Data
+@Schema(description = "AI项目文件 - 创建/更新/分配请求 VO")
+public class AiProjectFileSaveReqVO {
+
+    @Schema(description = "文件ID（修改时必填，新增时为空）", example = "1")
+    private Long id;
+
+    // ================= 必填字段 =================
+
+    @NotNull(message = "关联项目ID不能为空")
+    @Schema(description = "关联项目ID",required = true, example = "100")
+    private Long aiProjectId;
+
+    @Schema(description = "业务阶段",required = true, example = "PROJECT_INITIATION")
+    private String projectStage;
+
+    @Schema(description = "二级业务标题", required = true,example = "必要支持性文件")
+    private String secondaryBusinessTitle;
+
+    @Schema(description = "文件类型标签", required = true,example = "国土意见")
+    private String fileTypeTag;
+
+    @Schema(description = "是否必上传",required = true, example = "true")
+    private Boolean isRequiredUpload;
+
+    // ================= 非必填字段 (新增上传) =================
+
+    @Schema(description = "上传文件名称", example = "项目用地批复.pdf")
+    private String uploadFileName;
+
+    @Schema(description = "文件地址", example = "/uploads/2023/08/03/file.pdf")
+    private String fileUrl;
+
+    @Schema(description = "上传人名字", example = "张三")
+    private String uploaderName;
+
+    // ================= 分配相关 (接口3) =================
+
+    @Schema(description = "分配可上传人ID", example = "1001")
+    private Long assignedUploaderId;
+
+    @Schema(description = "分配可上传人名字", example = "李四")
+    private String assignedUploaderName;
+
+    @Schema(description = "分配上传时间", example = "2023-08-03T10:00:00")
+    private LocalDateTime assignedUploadTime;
+
+    @Schema(description = "分配可上传人公司ID", example = "10")
+    private Long assignedUploaderCompanyId;
+
+    @Schema(description = "分配可上传人公司名字", example = "陕西新能源公司")
+    private String assignedUploaderCompanyName;
+
+    // ================= 其他字段 =================
+
+    @Schema(description = "文件识别内容（结构化数据）")
+    private FileContent recognitionContent;
+
+    @Schema(description = "备注", example = "文件清晰度一般")
+    private String notes;
+}

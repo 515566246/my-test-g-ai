@@ -26,7 +26,7 @@ public class AiProjectFileRespDTO {
     private String fileTypeTag;
 
     @Schema(description = "是否必上传", example = "true")
-    private Boolean isRequiredUpload;
+    private byte isRequiredUpload;
 
     @Schema(description = "上传文件名称", example = "项目用地批复.pdf")
     private String uploadFileName;

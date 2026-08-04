@@ -2,9 +2,13 @@ package com.green.cloud.ai.service;
 
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.green.cloud.ai.api.dto.req.ai.AiProjectFilePageReqVO;
+import com.green.cloud.ai.api.dto.req.ai.AiProjectFileSaveReqVO;
 import com.green.cloud.ai.api.dto.resp.ai.AiProjectFileRespDTO;
 import com.green.cloud.ai.entity.AiProjectFile;
 import com.green.cloud.framework.common.pojo.PageResult;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
 
 /**
  *  服务接口
@@ -20,4 +24,11 @@ public interface AiProjectFileService extends IService<AiProjectFile>{
         AiProjectFile getAiProjectFile(Long id);
 
         PageResult<AiProjectFileRespDTO> getAiProjectFilePage(AiProjectFilePageReqVO pageQuery);
+
+    @Transactional(rollbackFor = Exception.class)
+    Long createAiProjectFile(AiProjectFileSaveReqVO createReqVO);
+
+    void updateAiProjectFile(AiProjectFileSaveReqVO updateReqVO);
+
+    List<AiProjectFileRespDTO> getListByProjectIdAndStage(Long aiProjectId, String projectStage);
 }
