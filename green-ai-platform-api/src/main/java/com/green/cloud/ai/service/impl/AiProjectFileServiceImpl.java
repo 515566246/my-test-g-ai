@@ -102,8 +102,8 @@ public class AiProjectFileServiceImpl extends ServiceImpl<AiProjectFileMapper, A
         LambdaQueryWrapperX<AiProjectFile> wrapper = new LambdaQueryWrapperX<>();
         wrapper.eq(AiProjectFile::getAiProjectId, aiProjectId);
         wrapper.eqIfPresent(AiProjectFile::getProjectStage, projectStage);
-        // 可以根据需要按 is_visible 过滤
-//         wrapper.eqIfPresent(AiProjectFile::getIsVisible, true);
+        // 可以根据需要按 is_visible 过滤 / 用户移除文件类型，不删除文件，只隐藏
+         wrapper.eqIfPresent(AiProjectFile::getIsVisible, true);
         wrapper.orderByDesc(AiProjectFile::getCreateTime);
 
         List<AiProjectFile> list = baseMapper.selectList(wrapper);
