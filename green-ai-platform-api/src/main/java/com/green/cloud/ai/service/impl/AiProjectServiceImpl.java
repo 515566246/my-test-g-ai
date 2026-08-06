@@ -6,24 +6,28 @@ import cn.hutool.core.util.IdUtil;
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.green.cloud.ai.api.dto.req.ai.*;
 import com.green.cloud.ai.api.dto.resp.ai.OverviewStatisticsRespVO;
 import com.green.cloud.ai.api.dto.resp.ai.ProjectOverlapRespVO;
 import com.green.cloud.ai.api.dto.resp.ai.ProvinceStatisticsRespVO;
 import com.green.cloud.ai.entity.AiProject;
+import com.green.cloud.ai.entity.AiProjectFile;
 import com.green.cloud.ai.entity.CalculationTask;
 import com.green.cloud.ai.enums.ApprovalStatusEnum;
 import com.green.cloud.ai.enums.CreateFromEnum;
 import com.green.cloud.ai.enums.ProjectStageEnum;
 import com.green.cloud.ai.enums.UserShowEnum;
 import com.green.cloud.ai.mapper.AiProjectMapper;
+import com.green.cloud.ai.service.AiProjectFileService;
 import com.green.cloud.ai.service.AiProjectService;
 import com.green.cloud.framework.common.exception.ServiceException;
 import com.green.cloud.framework.common.pojo.PageResult;
 import com.green.cloud.framework.mybatis.core.query.LambdaQueryWrapperX;
 import jodd.util.StringUtil;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -42,6 +46,8 @@ import java.util.stream.Collectors;
 @Service
 public class AiProjectServiceImpl extends ServiceImpl<AiProjectMapper, AiProject> implements AiProjectService {
 
+    @Autowired
+    private  AiProjectFileService aiProjectFileService;
 
     @Transactional(rollbackFor = Exception.class)
     @Override
@@ -714,6 +720,34 @@ public class AiProjectServiceImpl extends ServiceImpl<AiProjectMapper, AiProject
         handleStageTimeUpdate(project, reqVO.getNewStage());
         // 5. 执行更新
         baseMapper.update(null, updateWrapper);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void checkRequiredFilesAndProceed(AiProjectStageUpdateReqVO reqVO) {
+        Long aiProjectId=reqVO.getId();
+        String currentStage=reqVO.getNewStage();
+        // 1. 查询当前阶段下，标记为必传 的文件记录
+        List<AiProjectFile> requiredFiles = aiProjectFileService.list(Wrappers.lambdaQuery(AiProjectFile.class)
+                .eq(AiProjectFile::getAiProjectId, aiProjectId)
+                .eq(AiProjectFile::getProjectStage, currentStage)
+                .eq(AiProjectFile::getIsRequiredUpload, true)
+        );
+
+        // 2. 遍历检查是否有未上传的文件 (这里假设 fileUrl 或 uploadFileName 不为空代表已上传)
+        for (AiProjectFile file : requiredFiles) {
+            if (file.getFileUrl() == null || file.getFileUrl().trim().isEmpty()) {
+                // 抛出异常，拦截接口，提示具体缺失的文件类型
+                throw new ServiceException(400,String.format("当前阶段 [%s] 存在必传文件 [%s] 尚未上传，无法进行下一阶段操作",
+                        currentStage, file.getFileTypeTag()));
+            }
+        }
+
+        // 3. 如果校验通过，调用变更阶段状态的方法
+        AiProjectStageUpdateReqVO updateReqVO = new AiProjectStageUpdateReqVO();
+        updateReqVO.setId(aiProjectId);
+        updateReqVO.setNewStage(currentStage);
+        updateProjectStage(updateReqVO);
     }
 
     /**

@@ -34,63 +34,63 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class AiProjectController {
 
-        private final AiProjectService service;
+    private final AiProjectService service;
 
-        @ApiOperation("创建")
-        @PostMapping("/create")
-        @PermitAll
-        public CommonResult<Long> create(@RequestBody AiProjectCreateByUserReqVO createReqDTO) {
-            Long id = service.createByUser(createReqDTO);
-            return CommonResult.success(id);
-        }
+    @ApiOperation("创建")
+    @PostMapping("/create")
+    @PermitAll
+    public CommonResult<Long> create(@RequestBody AiProjectCreateByUserReqVO createReqDTO) {
+        Long id = service.createByUser(createReqDTO);
+        return CommonResult.success(id);
+    }
 
-        @ApiOperation("code查重")
-        @PostMapping("/getAiProjectByCode")
-        @PermitAll
-        public CommonResult<Long> getAiProjectByCode(String code) {
-            AiProject aiProjectByCode = service.getAiProjectByCode(code);
-            Long id = aiProjectByCode.getId();
-            if (id == null) {
-                return CommonResult.success(null);
-            }
-            return CommonResult.error(400,"项目编号已存在");
+    @ApiOperation("code查重")
+    @PostMapping("/getAiProjectByCode")
+    @PermitAll
+    public CommonResult<Long> getAiProjectByCode(String code) {
+        AiProject aiProjectByCode = service.getAiProjectByCode(code);
+        Long id = aiProjectByCode.getId();
+        if (id == null) {
+            return CommonResult.success(null);
         }
+        return CommonResult.error(400, "项目编号已存在");
+    }
 
-        @ApiOperation("更新")
-        @PutMapping("/update/{projectId}")
-        @PermitAll
-        public CommonResult<Boolean> update(@PathVariable("projectId") Long projectId,@RequestBody AiProjectUpdateByUserReqVO updateReqDTO) {
-            AiProject aiProject = service.getAiProject(projectId);
-            if (aiProject == null) {
-                return CommonResult.error(400,"项目不存在");
-            }
-            BeanUtil.copyProperties(updateReqDTO, aiProject, true);
-            service.updateAiProject(aiProject);
-            return CommonResult.success(true);
+    @ApiOperation("更新")
+    @PutMapping("/update/{projectId}")
+    @PermitAll
+    public CommonResult<Boolean> update(@PathVariable("projectId") Long projectId, @RequestBody AiProjectUpdateByUserReqVO updateReqDTO) {
+        AiProject aiProject = service.getAiProject(projectId);
+        if (aiProject == null) {
+            return CommonResult.error(400, "项目不存在");
         }
+        BeanUtil.copyProperties(updateReqDTO, aiProject, true);
+        service.updateAiProject(aiProject);
+        return CommonResult.success(true);
+    }
 
-        @ApiOperation("删除")
-        @DeleteMapping("/delete")
-        public CommonResult<Boolean> delete(@RequestParam("id") Long id) {
-            service.deleteAiProject(id);
-            return CommonResult.success(true);
-        }
+    @ApiOperation("删除")
+    @DeleteMapping("/delete")
+    public CommonResult<Boolean> delete(@RequestParam("id") Long id) {
+        service.deleteAiProject(id);
+        return CommonResult.success(true);
+    }
 
-        @ApiOperation("获取详情")
-        @GetMapping("/get")
-        @PermitAll
-        public CommonResult<AiProject> get(@RequestParam("id") Long id) {
-                AiProject respDTO = service.getAiProject(id);
-            return CommonResult.success(respDTO);
-        }
+    @ApiOperation("获取详情")
+    @GetMapping("/get")
+    @PermitAll
+    public CommonResult<AiProject> get(@RequestParam("id") Long id) {
+        AiProject respDTO = service.getAiProject(id);
+        return CommonResult.success(respDTO);
+    }
 
-        @ApiOperation("分页查询")
-        @GetMapping("/page")
-        @PermitAll
-        public CommonResult<PageResult<AiProjectRespDTO>> page(AiProjectPageReqVO pageReqDTO) {
-            PageResult<AiProjectRespDTO> pageResult = service.getAiProjectPage(pageReqDTO);
-            return CommonResult.success(pageResult);
-        }
+    @ApiOperation("分页查询")
+    @GetMapping("/page")
+    @PermitAll
+    public CommonResult<PageResult<AiProjectRespDTO>> page(AiProjectPageReqVO pageReqDTO) {
+        PageResult<AiProjectRespDTO> pageResult = service.getAiProjectPage(pageReqDTO);
+        return CommonResult.success(pageResult);
+    }
 
     @ApiOperation("获取项目阶段枚举列表")
     @GetMapping("/stage-list")
@@ -120,6 +120,7 @@ public class AiProjectController {
     public CommonResult<OverviewStatisticsRespVO> getOverviewStatistics(@RequestBody OverviewStatisticsReqVO reqVO) {
         return CommonResult.success(service.getOverviewStatistics(reqVO));
     }
+
     @ApiOperation("更新厂区范围、风机、升压站")
     @PutMapping("/updateCoordinate/{projectId}")
     @PermitAll
@@ -192,5 +193,17 @@ public class AiProjectController {
         return CommonResult.success(true);
     }
 
+    @ApiOperation("5. 开始立项/进入下一阶段")
+    @PostMapping("/start-stage")
+    @PermitAll
+    public CommonResult<Boolean> startStage(@RequestBody AiProjectStageUpdateReqVO reqVO) {
+        // 校验参数
+        if (reqVO.getId() == null || reqVO.getNewStage() == null) {
+            return CommonResult.error(400, "项目ID和当前阶段不能为空");
+        }
+        // 调用 Service 层进行校验和状态更新
+        service.checkRequiredFilesAndProceed(reqVO);
+        return CommonResult.success(true);
+    }
 
 }

@@ -1,6 +1,7 @@
 package com.green.cloud.ai.service.impl;
 
 import cn.hutool.core.bean.BeanUtil;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.green.cloud.ai.api.dto.req.ai.AiProjectFilePageReqVO;
 import com.green.cloud.ai.api.dto.req.ai.AiProjectFileSaveReqVO;
@@ -8,9 +9,11 @@ import com.green.cloud.ai.api.dto.resp.ai.AiProjectFileRespDTO;
 import com.green.cloud.ai.entity.AiProjectFile;
 import com.green.cloud.ai.mapper.AiProjectFileMapper;
 import com.green.cloud.ai.service.AiProjectFileService;
+import com.green.cloud.ai.service.AiProjectService;
 import com.green.cloud.framework.common.pojo.PageResult;
 import com.green.cloud.framework.mybatis.core.query.LambdaQueryWrapperX;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -24,6 +27,8 @@ import java.util.List;
 public class AiProjectFileServiceImpl extends ServiceImpl<AiProjectFileMapper, AiProjectFile> implements AiProjectFileService {
 
 
+    @Autowired
+    private AiProjectService aiProjectService;
     @Override
     @Transactional(rollbackFor = Exception.class)
     public Long createAiProjectFile(AiProjectFile entity) {
@@ -82,6 +87,8 @@ public class AiProjectFileServiceImpl extends ServiceImpl<AiProjectFileMapper, A
     @Transactional(rollbackFor = Exception.class)
     @Override
     public Long createAiProjectFile(AiProjectFileSaveReqVO createReqVO) {
+        validateFileTypeTagUnique(createReqVO.getAiProjectId(), createReqVO.getProjectStage(), createReqVO.getFileTypeTag(), null);
+
         AiProjectFile entity = BeanUtil.copyProperties(createReqVO, AiProjectFile.class);
         // 默认值设置
         if (entity.getIsVisible() == null) {
@@ -93,6 +100,8 @@ public class AiProjectFileServiceImpl extends ServiceImpl<AiProjectFileMapper, A
 
     @Override
     public void updateAiProjectFile(AiProjectFileSaveReqVO updateReqVO) {
+        validateFileTypeTagUnique(updateReqVO.getAiProjectId(), updateReqVO.getProjectStage(), updateReqVO.getFileTypeTag(), updateReqVO.getId());
+
         AiProjectFile entity = BeanUtil.copyProperties(updateReqVO, AiProjectFile.class);
         baseMapper.updateById(entity);
     }
@@ -108,6 +117,23 @@ public class AiProjectFileServiceImpl extends ServiceImpl<AiProjectFileMapper, A
 
         List<AiProjectFile> list = baseMapper.selectList(wrapper);
         return BeanUtil.copyToList(list, AiProjectFileRespDTO.class);
+    }
+
+
+    /**
+     * 校验文件类型标签在指定项目和阶段下的唯一性
+     */
+    private void validateFileTypeTagUnique(Long aiProjectId, String projectStage, String fileTypeTag, Long currentId) {
+        Long count = baseMapper.selectCount(Wrappers.lambdaQuery(AiProjectFile.class)
+                .eq(AiProjectFile::getAiProjectId, aiProjectId)
+                .eq(AiProjectFile::getProjectStage, projectStage)
+                .eq(AiProjectFile::getFileTypeTag, fileTypeTag)
+                // 如果是修改操作，排除掉当前正在修改的记录本身
+                .ne(currentId != null, AiProjectFile::getId, currentId)
+        );
+        if (count > 0) {
+            throw new IllegalStateException(String.format("项目ID[%s]下的阶段[%s]已存在文件类型[%s]，请勿重复添加", aiProjectId, projectStage, fileTypeTag));
+        }
     }
 
 }

@@ -26,46 +26,46 @@ import java.util.List;
 @RequiredArgsConstructor
 public class AiProjectFileController {
 
-        private final AiProjectFileService service;
+    private final AiProjectFileService service;
 
-        @ApiOperation("创建")
-        @PostMapping("/create")
-        @PermitAll
-        public CommonResult<Long> create(@RequestBody AiProjectFile createReqDTO) {
-            Long id = service.createAiProjectFile(createReqDTO);
-            return CommonResult.success(id);
-        }
+//        @ApiOperation("创建")
+//        @PostMapping("/create")
+//        @PermitAll
+//        public CommonResult<Long> create(@RequestBody AiProjectFile createReqDTO) {
+//            Long id = service.createAiProjectFile(createReqDTO);
+//            return CommonResult.success(id);
+//        }
+//
+//        @ApiOperation("更新")
+//        @PutMapping("/updateEntity")
+//        @PermitAll
+//        public CommonResult<Boolean> updateEntity(@RequestBody AiProjectFile updateReqDTO) {
+//            service.updateAiProjectFile(updateReqDTO);
+//            return CommonResult.success(true);
+//        }
 
-        @ApiOperation("更新")
-        @PutMapping("/updateEntity")
-        @PermitAll
-        public CommonResult<Boolean> updateEntity(@RequestBody AiProjectFile updateReqDTO) {
-            service.updateAiProjectFile(updateReqDTO);
-            return CommonResult.success(true);
-        }
+    @ApiOperation("删除")
+    @DeleteMapping("/delete")
+    public CommonResult<Boolean> delete(@RequestParam("id") Long id) {
+        service.deleteAiProjectFile(id);
+        return CommonResult.success(true);
+    }
 
-        @ApiOperation("删除")
-        @DeleteMapping("/delete")
-        public CommonResult<Boolean> delete(@RequestParam("id") Long id) {
-            service.deleteAiProjectFile(id);
-            return CommonResult.success(true);
-        }
+    @ApiOperation("获取详情")
+    @GetMapping("/get")
+    @PermitAll
+    public CommonResult<AiProjectFile> get(@RequestParam("id") Long id) {
+        AiProjectFile respDTO = service.getAiProjectFile(id);
+        return CommonResult.success(respDTO);
+    }
 
-        @ApiOperation("获取详情")
-        @GetMapping("/get")
-        @PermitAll
-        public CommonResult<AiProjectFile> get(@RequestParam("id") Long id) {
-                AiProjectFile respDTO = service.getAiProjectFile(id);
-            return CommonResult.success(respDTO);
-        }
-
-        @ApiOperation("分页查询")
-        @GetMapping("/page")
-        @PermitAll
-        public CommonResult<PageResult<AiProjectFileRespDTO>> page(AiProjectFilePageReqVO pageReqDTO) {
-            PageResult<AiProjectFileRespDTO> pageResult = service.getAiProjectFilePage(pageReqDTO);
-            return CommonResult.success(pageResult);
-        }
+    @ApiOperation("分页查询")
+    @GetMapping("/page")
+    @PermitAll
+    public CommonResult<PageResult<AiProjectFileRespDTO>> page(AiProjectFilePageReqVO pageReqDTO) {
+        PageResult<AiProjectFileRespDTO> pageResult = service.getAiProjectFilePage(pageReqDTO);
+        return CommonResult.success(pageResult);
+    }
 
 
     @ApiOperation("1. 新增上传文件")

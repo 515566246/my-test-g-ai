@@ -58,4 +58,6 @@ public interface AiProjectService extends IService<AiProject> {
     ProjectOverlapRespVO checkProjectOverlap(Long projectId);
 
     void updateProjectStage(AiProjectStageUpdateReqVO updateReqVO);
+
+    void checkRequiredFilesAndProceed(AiProjectStageUpdateReqVO reqVO);
 }
