@@ -1,15 +1,20 @@
 package com.green.cloud.ai.entity;
 
 import com.baomidou.mybatisplus.annotation.IdType;
+import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
+import com.baomidou.mybatisplus.extension.handlers.JacksonTypeHandler;
 import com.green.cloud.ai.api.dto.req.ai.FileContent;
+import com.green.cloud.ai.api.dto.req.ai.FileInfoDTO;
 import com.green.cloud.framework.mybatis.core.dataobject.BaseEntity;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.experimental.Accessors;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 /**
  * <p>
@@ -21,7 +26,7 @@ import java.time.LocalDateTime;
 @Getter
 @Setter
 @Accessors(chain = true)
-@TableName("ai_project_file")
+@TableName(value = "ai_project_file",autoResultMap = true)
 public class AiProjectFile extends BaseEntity {
 
     private static final long serialVersionUID = 1L;
@@ -59,15 +64,10 @@ public class AiProjectFile extends BaseEntity {
      */
     private Boolean isRequiredUpload;
 
-    /**
-     * 上传文件名称
-     */
-    private String uploadFileName;
+    @Schema(description = "上传文件信息，json集合", example = "[{\"fileName\":\"项目用地批复.pdf\",\"filePath\":\"fd/uploads/2023/08/03/land_approval.pdf\",\"fileSuffix\":\"pdf\",\"fileBusinessType\":\"行政审批\"},{\"fileName\":\"红线图.dwg\",\"filePath\":\"fd/uploads/2023/08/03/redline_map.dwg\",\"fileSuffix\":\"dwg\",\"fileBusinessType\":\"设计图纸\"}]")
+    @TableField(typeHandler = JacksonTypeHandler.class)
+    private List<FileInfoDTO> fileUrlList;
 
-    /**
-     * 文件地址
-     */
-    private String fileUrl;
 
     /**
      * 上传人名字
@@ -102,6 +102,7 @@ public class AiProjectFile extends BaseEntity {
     /**
      * 文件识别内容
      */
+    @TableField(typeHandler = JacksonTypeHandler.class)
     private FileContent recognitionContent;
 
     /**

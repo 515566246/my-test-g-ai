@@ -17,13 +17,13 @@ import java.time.LocalDate;
 public class FileContent implements java.io.Serializable {
 
     @Schema(description = "批准单位", example = "陕西公司", required = false)
-    private String fileName;
+    private String approvalUnit;
 
     @Schema(description = "发文号", example = "123j234234ll", required = false)
-    private String filePath;
+    private String dispatchNo;
 
     @Schema(description = "取得日期", example = "", required = false)
-    private LocalDate getDate;
+    private LocalDate obtainDate;
 
     @Schema(description = "备注", example = "可选填写", required = false)
     private String remark;

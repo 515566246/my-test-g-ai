@@ -63,8 +63,6 @@ public class AiProjectFileServiceImpl extends ServiceImpl<AiProjectFileMapper, A
         queryWrapper.eqIfPresent(AiProjectFile::getSecondaryBusinessTitle, pageQuery.getSecondaryBusinessTitle());
         queryWrapper.eqIfPresent(AiProjectFile::getFileTypeTag, pageQuery.getFileTypeTag());
         queryWrapper.eqIfPresent(AiProjectFile::getIsRequiredUpload, pageQuery.getIsRequiredUpload());
-        queryWrapper.eqIfPresent(AiProjectFile::getUploadFileName, pageQuery.getUploadFileName());
-        queryWrapper.eqIfPresent(AiProjectFile::getFileUrl, pageQuery.getFileUrl());
         queryWrapper.eqIfPresent(AiProjectFile::getUploaderName, pageQuery.getUploaderName());
         queryWrapper.eqIfPresent(AiProjectFile::getAssignedUploaderId, pageQuery.getAssignedUploaderId());
         queryWrapper.eqIfPresent(AiProjectFile::getAssignedUploaderName, pageQuery.getAssignedUploaderName());

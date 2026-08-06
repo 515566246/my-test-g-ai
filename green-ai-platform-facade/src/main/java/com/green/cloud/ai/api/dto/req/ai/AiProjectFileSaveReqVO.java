@@ -5,6 +5,7 @@ import lombok.Data;
 
 import javax.validation.constraints.NotNull;
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Data
 @Schema(description = "AI项目文件 - 创建/更新/分配请求 VO")
@@ -33,11 +34,10 @@ public class AiProjectFileSaveReqVO {
 
     // ================= 非必填字段 (新增上传) =================
 
-    @Schema(description = "上传文件名称", example = "项目用地批复.pdf")
-    private String uploadFileName;
 
-    @Schema(description = "文件地址", example = "/uploads/2023/08/03/file.pdf")
-    private String fileUrl;
+    @Schema(description = "上传文件信息，json集合", example = "[{\"fileName\":\"项目用地批复.pdf\",\"filePath\":\"fd/uploads/2023/08/03/land_approval.pdf\",\"fileSuffix\":\"pdf\",\"fileBusinessType\":\"行政审批\"},{\"fileName\":\"红线图.dwg\",\"filePath\":\"fd/uploads/2023/08/03/redline_map.dwg\",\"fileSuffix\":\"dwg\",\"fileBusinessType\":\"设计图纸\"}]")
+    private List<FileInfoDTO> fileUrlList;
+
 
     @Schema(description = "上传人名字", example = "张三")
     private String uploaderName;

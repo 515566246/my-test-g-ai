@@ -736,7 +736,7 @@ public class AiProjectServiceImpl extends ServiceImpl<AiProjectMapper, AiProject
 
         // 2. 遍历检查是否有未上传的文件 (这里假设 fileUrl 或 uploadFileName 不为空代表已上传)
         for (AiProjectFile file : requiredFiles) {
-            if (file.getFileUrl() == null || file.getFileUrl().trim().isEmpty()) {
+            if (CollUtil.isEmpty(file.getFileUrlList())) {
                 // 抛出异常，拦截接口，提示具体缺失的文件类型
                 throw new ServiceException(400,String.format("当前阶段 [%s] 存在必传文件 [%s] 尚未上传，无法进行下一阶段操作",
                         currentStage, file.getFileTypeTag()));

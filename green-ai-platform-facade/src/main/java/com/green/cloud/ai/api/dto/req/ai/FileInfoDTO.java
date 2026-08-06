@@ -22,6 +22,9 @@ public class FileInfoDTO implements java.io.Serializable {
     @Schema(description = "文件后缀", example = "kml", required = true)
     private String fileSuffix;
 
+    @Schema(description = "文件识别后内容", example = "{\"approvalUnit\": \"自然资源局\", \"dispatchNo\": \"陕自然资预〔2023〕12号\", \"obtainDate\": \"2023-09-20\", \"remark\": \"有效期一年\"}", required = false)
+    private FileContent recognitionContent;
+
     @Schema(description = "文件业务类型", example = "可自定义", required = false)
     private String fileBusinessType;
 }
