@@ -5,7 +5,7 @@ import lombok.Getter;
 import lombok.Setter;
 import lombok.experimental.Accessors;
 
-import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 /**
  * 文件信息 DTO
@@ -23,7 +23,10 @@ public class FileContent implements java.io.Serializable {
     private String dispatchNo;
 
     @Schema(description = "取得日期", example = "", required = false)
-    private LocalDate obtainDate;
+    private LocalDateTime obtainDate;
+
+    @Schema(description = "识别时间", example = "", required = false)
+    private LocalDateTime recognizeDate;
 
     @Schema(description = "备注", example = "可选填写", required = false)
     private String remark;

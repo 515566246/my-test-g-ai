@@ -193,7 +193,7 @@ public class AiProjectController {
         return CommonResult.success(true);
     }
 
-    @ApiOperation("5. 开始立项/进入下一阶段")
+    @ApiOperation("5. 进入下一阶段")
     @PostMapping("/start-stage")
     @PermitAll
     public CommonResult<Boolean> startStage(@RequestBody AiProjectStageUpdateReqVO reqVO) {

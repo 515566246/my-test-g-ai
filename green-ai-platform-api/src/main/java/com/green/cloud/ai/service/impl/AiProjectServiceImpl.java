@@ -734,6 +734,10 @@ public class AiProjectServiceImpl extends ServiceImpl<AiProjectMapper, AiProject
                 .eq(AiProjectFile::getIsRequiredUpload, true)
         );
 
+        if(CollUtil.isEmpty(requiredFiles)){
+            throw new ServiceException(400, "当前阶段缺少必传文件");
+        }
+
         // 2. 遍历检查是否有未上传的文件 (这里假设 fileUrl 或 uploadFileName 不为空代表已上传)
         for (AiProjectFile file : requiredFiles) {
             if (CollUtil.isEmpty(file.getFileUrlList())) {
