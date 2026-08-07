@@ -44,6 +44,17 @@ public class AiProjectFileController {
 //            return CommonResult.success(true);
 //        }
 
+    @ApiOperation("1. 根据项目ID和阶段查询文件列表")
+    @GetMapping("/list-by-project")
+    @PermitAll
+    public CommonResult<List<AiProjectFileRespDTO>> listByProject(
+            @RequestParam("aiProjectId") Long aiProjectId,
+            @RequestParam(value = "projectStage", required = false) String firstBusinessTitle) {
+        List<AiProjectFileRespDTO> list = service.getListByProjectIdAndStage(aiProjectId, firstBusinessTitle);
+        return CommonResult.success(list);
+    }
+
+
     @ApiOperation("删除")
     @DeleteMapping("/delete")
     public CommonResult<Boolean> delete(@RequestParam("id") Long id) {
@@ -95,13 +106,4 @@ public class AiProjectFileController {
         return CommonResult.success(true);
     }
 
-    @ApiOperation("4. 根据项目ID和阶段查询文件列表")
-    @GetMapping("/list-by-project")
-    @PermitAll
-    public CommonResult<List<AiProjectFileRespDTO>> listByProject(
-            @RequestParam("aiProjectId") Long aiProjectId,
-            @RequestParam(value = "projectStage", required = false) String projectStage) {
-        List<AiProjectFileRespDTO> list = service.getListByProjectIdAndStage(aiProjectId, projectStage);
-        return CommonResult.success(list);
-    }
 }

@@ -59,7 +59,7 @@ public class AiProjectFileServiceImpl extends ServiceImpl<AiProjectFileMapper, A
 
 
         queryWrapper.eqIfPresent(AiProjectFile::getId, pageQuery.getId());
-        queryWrapper.eqIfPresent(AiProjectFile::getProjectStage, pageQuery.getProjectStage());
+        queryWrapper.eqIfPresent(AiProjectFile::getFirstBusinessTitle, pageQuery.getProjectStage());
         queryWrapper.eqIfPresent(AiProjectFile::getSecondaryBusinessTitle, pageQuery.getSecondaryBusinessTitle());
         queryWrapper.eqIfPresent(AiProjectFile::getFileTypeTag, pageQuery.getFileTypeTag());
         queryWrapper.eqIfPresent(AiProjectFile::getIsRequiredUpload, pageQuery.getIsRequiredUpload());
@@ -85,7 +85,7 @@ public class AiProjectFileServiceImpl extends ServiceImpl<AiProjectFileMapper, A
     @Transactional(rollbackFor = Exception.class)
     @Override
     public Long createAiProjectFile(AiProjectFileSaveReqVO createReqVO) {
-        validateFileTypeTagUnique(createReqVO.getAiProjectId(), createReqVO.getProjectStage(), createReqVO.getFileTypeTag(), null);
+        validateFileTypeTagUnique(createReqVO.getAiProjectId(), createReqVO.getFirstBusinessTitle(), createReqVO.getFileTypeTag(), null);
 
         AiProjectFile entity = BeanUtil.copyProperties(createReqVO, AiProjectFile.class);
         // 默认值设置
@@ -98,7 +98,7 @@ public class AiProjectFileServiceImpl extends ServiceImpl<AiProjectFileMapper, A
 
     @Override
     public void updateAiProjectFile(AiProjectFileSaveReqVO updateReqVO) {
-        validateFileTypeTagUnique(updateReqVO.getAiProjectId(), updateReqVO.getProjectStage(), updateReqVO.getFileTypeTag(), updateReqVO.getId());
+        validateFileTypeTagUnique(updateReqVO.getAiProjectId(), updateReqVO.getFirstBusinessTitle(), updateReqVO.getFileTypeTag(), updateReqVO.getId());
 
         AiProjectFile entity = BeanUtil.copyProperties(updateReqVO, AiProjectFile.class);
         baseMapper.updateById(entity);
@@ -108,7 +108,7 @@ public class AiProjectFileServiceImpl extends ServiceImpl<AiProjectFileMapper, A
     public List<AiProjectFileRespDTO> getListByProjectIdAndStage(Long aiProjectId, String projectStage) {
         LambdaQueryWrapperX<AiProjectFile> wrapper = new LambdaQueryWrapperX<>();
         wrapper.eq(AiProjectFile::getAiProjectId, aiProjectId);
-        wrapper.eqIfPresent(AiProjectFile::getProjectStage, projectStage);
+        wrapper.eqIfPresent(AiProjectFile::getFirstBusinessTitle, projectStage);
         // 可以根据需要按 is_visible 过滤 / 用户移除文件类型，不删除文件，只隐藏
          wrapper.eqIfPresent(AiProjectFile::getIsVisible, true);
         wrapper.orderByDesc(AiProjectFile::getCreateTime);
@@ -124,7 +124,7 @@ public class AiProjectFileServiceImpl extends ServiceImpl<AiProjectFileMapper, A
     private void validateFileTypeTagUnique(Long aiProjectId, String projectStage, String fileTypeTag, Long currentId) {
         Long count = baseMapper.selectCount(Wrappers.lambdaQuery(AiProjectFile.class)
                 .eq(AiProjectFile::getAiProjectId, aiProjectId)
-                .eq(AiProjectFile::getProjectStage, projectStage)
+                .eq(AiProjectFile::getFirstBusinessTitle, projectStage)
                 .eq(AiProjectFile::getFileTypeTag, fileTypeTag)
                 // 如果是修改操作，排除掉当前正在修改的记录本身
                 .ne(currentId != null, AiProjectFile::getId, currentId)

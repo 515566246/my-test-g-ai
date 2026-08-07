@@ -45,9 +45,9 @@ public class AiProjectFile extends BaseEntity {
     private Boolean isVisible;
 
     /**
-     * 业务阶段
+     * 一级业务标题：例如：立项材料、立项上会、可研材料、可研审查、投决材料、投决上会
      */
-    private String projectStage;
+    private String firstBusinessTitle;
 
     /**
      * 二级业务标题

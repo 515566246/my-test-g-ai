@@ -20,13 +20,13 @@ public class AiProjectFileSaveReqVO {
     @Schema(description = "关联项目ID",required = true, example = "100")
     private Long aiProjectId;
 
-    @Schema(description = "业务阶段",required = true, example = "PROJECT_INITIATION")
-    private String projectStage;
+    @Schema(description = "一级业务标题",required = true, example = "一级业务标题：例如：立项材料、立项上会、可研材料、可研审查、投决材料、投决上会")
+    private String firstBusinessTitle;
 
     @Schema(description = "二级业务标题", required = true,example = "必要支持性文件")
     private String secondaryBusinessTitle;
 
-    @Schema(description = "文件类型标签", required = true,example = "国土意见")
+    @Schema(description = "文件类型标签", required = true,example = "国土意见、林业意见、可研审查、水保报告等等")
     private String fileTypeTag;
 
     @Schema(description = "是否必上传",required = true, example = "true")

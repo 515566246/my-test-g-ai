@@ -18,8 +18,8 @@ public class AiProjectFileRespDTO {
     @Schema(description = "文件ID", example = "1")
     private Long id;
 
-    @Schema(description = "业务阶段", example = "PROJECT_INITIATION")
-    private String projectStage;
+    @Schema(description = "一级业务标题", example = "一级业务标题：例如：立项材料、立项上会、可研材料、可研审查、投决材料、投决上会")
+    private String firstBusinessTitle;
 
     @Schema(description = "二级业务标题", example = "必要支持性文件")
     private String secondaryBusinessTitle;

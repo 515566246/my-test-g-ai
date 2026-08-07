@@ -10,7 +10,7 @@
         <result column="create_time" property="createTime" />
         <result column="updater" property="updater" />
         <result column="update_time" property="updateTime" />
-        <result column="project_stage" property="projectStage" />
+        <result column="project_stage" property="firstBusinessTitle" />
         <result column="secondary_business_title" property="secondaryBusinessTitle" />
         <result column="file_type_tag" property="fileTypeTag" />
         <result column="is_required_upload" property="isRequiredUpload" />
