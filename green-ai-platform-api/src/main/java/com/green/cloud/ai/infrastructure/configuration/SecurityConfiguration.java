@@ -33,6 +33,7 @@ public class SecurityConfiguration {
                 registry.antMatchers("/actuator").anonymous()
                         .antMatchers("/actuator/**").anonymous();
                 // RPC 服务的安全配置
+                registry.antMatchers("/api/calculationTask" + "/**").permitAll();
                 registry.antMatchers(ApiConstants.PREFIX + "/**").permitAll();
             }
 
