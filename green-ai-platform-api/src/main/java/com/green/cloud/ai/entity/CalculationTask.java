@@ -5,6 +5,7 @@ import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.baomidou.mybatisplus.extension.handlers.JacksonTypeHandler;
+import com.green.cloud.ai.api.dto.req.ai.AiProjectCreateReqVO;
 import com.green.cloud.ai.controller.dto.CalculationTaskRequestDTO;
 import com.green.cloud.framework.mybatis.core.dataobject.BaseEntity;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -68,7 +69,8 @@ public class CalculationTask extends BaseEntity {
     private String thirdPartyApiResponse;
 
     @Schema(description = "三方回调数据（JSON格式）", example = "{\"result\": \"success\", \"data\": {}}")
-    private Object callbackData;
+    @TableField(typeHandler = JacksonTypeHandler.class)
+    private List<AiProjectCreateReqVO> callbackData;
 
     @Schema(description = "回调时间")
     private LocalDateTime callbackTime;
