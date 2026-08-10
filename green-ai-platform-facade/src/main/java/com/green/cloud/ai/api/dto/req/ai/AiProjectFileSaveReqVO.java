@@ -35,7 +35,27 @@ public class AiProjectFileSaveReqVO {
     // ================= 非必填字段 (新增上传) =================
 
 
-    @Schema(description = "上传文件信息，json集合", example = "[{\"fileName\":\"项目用地批复.pdf\",\"filePath\":\"fd/uploads/2023/08/03/land_approval.pdf\",\"fileSuffix\":\"pdf\",\"fileBusinessType\":\"行政审批\"},{\"fileName\":\"红线图.dwg\",\"filePath\":\"fd/uploads/2023/08/03/redline_map.dwg\",\"fileSuffix\":\"dwg\",\"fileBusinessType\":\"设计图纸\"}]")
+    @Schema(description = "上传文件信息，json集合", example = "[\n" +
+            "    {\n" +
+            "        \"fileName\": \"项目用地批复.pdf\",\n" +
+            "        \"filePath\": \"fd/uploads/2023/08/03/land_approval.pdf\",\n" +
+            "        \"fileSuffix\": \"pdf\",\n" +
+            "        \"recognitionContent\": {\n" +
+            "            \"approvalUnit\": \"自然资源局\",\n" +
+            "            \"dispatchNo\": \"陕自然资预〔2023〕12号\",\n" +
+            "            \"obtainDate\": \"1696125600000\",\n" +
+            "            \"recognizeDate\": \"1696125600000\",\n" +
+            "            \"remark\": \"有效期一年\"\n" +
+            "        },\n" +
+            "        \"fileBusinessType\": \"行政审批\"\n" +
+            "    },\n" +
+            "    {\n" +
+            "        \"fileName\": \"红线图.dwg\",\n" +
+            "        \"filePath\": \"fd/uploads/2023/08/03/redline_map.dwg\",\n" +
+            "        \"fileSuffix\": \"dwg\",\n" +
+            "        \"fileBusinessType\": \"设计图纸\"\n" +
+            "    }\n" +
+            "]\n")
     private List<FileInfoDTO> fileUrlList;
 
 

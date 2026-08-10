@@ -1,6 +1,7 @@
 package com.green.cloud.ai.service.impl;
 
 import cn.hutool.core.bean.BeanUtil;
+import cn.hutool.core.collection.CollUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.green.cloud.ai.api.dto.req.ai.AiProjectCreateReqVO;
@@ -403,11 +404,16 @@ public class CalculationTaskServiceImpl extends ServiceImpl<CalculationTaskMappe
     }
 
     // 辅助方法：从回调对象中提取状态，具体实现依赖回调数据结构
-    private String extractStatusFromCallback(Object callbackData) {
-        if (callbackData instanceof Map) {
-            return (String) ((Map<?, ?>) callbackData).get("status");
+    private String extractStatusFromCallback(List<AiProjectCreateReqVO> callbackData) {
+        if (CollUtil.isNotEmpty(callbackData)) {
+            return "SUCCESS";
+        } else {
+            log.warn("回调数据为空");
+            return "FAILED";
         }
+//        if (callbackData instanceof Map) {
+//            return (String) ((Map<?, ?>) callbackData).get("status");
+//        }
         // 如果是JSON字符串，可以用 JsonUtils 解析
-        return null;
     }
 }
