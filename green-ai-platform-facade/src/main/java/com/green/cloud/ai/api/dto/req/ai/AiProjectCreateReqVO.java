@@ -70,7 +70,7 @@ public class AiProjectCreateReqVO {
     private List<AccessSubstationPointDTO> accessSubstationPoints;
 
     @Schema(description = "送出工程接入方式", example = "1架空线路 2电缆铺设")
-    private int sendOutType;
+    private Integer sendOutType;
 
     @Schema(description = "文件集合JSON")
     private List<FileInfoDTO> fileCollection;
