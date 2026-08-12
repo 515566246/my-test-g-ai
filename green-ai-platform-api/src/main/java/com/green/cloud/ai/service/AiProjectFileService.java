@@ -31,4 +31,16 @@ public interface AiProjectFileService extends IService<AiProjectFile>{
     void updateAiProjectFile(AiProjectFileSaveReqVO updateReqVO);
 
     List<AiProjectFileRespDTO> getListByProjectIdAndStage(Long aiProjectId, String projectStage);
+
+    /**
+     * 批量新增项目文件
+     */
+    @Transactional(rollbackFor = Exception.class)
+    List<Long> createAiProjectFileBatch(List<AiProjectFileSaveReqVO> createReqList);
+
+    /**
+     * 批量修改项目文件
+     */
+    @Transactional(rollbackFor = Exception.class)
+    void updateAiProjectFileBatch(List<AiProjectFileSaveReqVO> updateReqList);
 }

@@ -55,7 +55,39 @@ public class AiProjectFileController {
     }
 
 
-    @ApiOperation("删除")
+    @ApiOperation("5. 批量新增上传文件")
+    @PostMapping("/upload-batch")
+    @PermitAll
+    public CommonResult<List<Long>> uploadFileBatch(@RequestBody List<AiProjectFileSaveReqVO> createReqList) {
+        return CommonResult.success(service.createAiProjectFileBatch(createReqList));
+    }
+
+    @ApiOperation("6. 批量修改文件信息")
+    @PutMapping("/update-batch")
+    @PermitAll
+    public CommonResult<Boolean> updateFileBatch(@RequestBody List<AiProjectFileSaveReqVO> updateReqList) {
+        service.updateAiProjectFileBatch(updateReqList);
+        return CommonResult.success(true);
+    }
+
+
+    @ApiOperation("2. 新增上传文件")
+    @PostMapping("/upload")
+    @PermitAll
+    public CommonResult<Long> uploadFile(@RequestBody AiProjectFileSaveReqVO createReqVO) {
+        return CommonResult.success(service.createAiProjectFile(createReqVO));
+    }
+
+    @ApiOperation("3. 修改文件信息")
+    @PutMapping("/update")
+    @PermitAll
+    public CommonResult<Boolean> updateFile(@RequestBody AiProjectFileSaveReqVO updateReqVO) {
+        service.updateAiProjectFile(updateReqVO);
+        return CommonResult.success(true);
+    }
+
+
+    @ApiOperation("4 删除数据-删除文件类型以及类型下没有文件时调用！！")
     @DeleteMapping("/delete")
     public CommonResult<Boolean> delete(@RequestParam("id") Long id) {
         service.deleteAiProjectFile(id);
@@ -79,20 +111,6 @@ public class AiProjectFileController {
     }
 
 
-    @ApiOperation("1. 新增上传文件")
-    @PostMapping("/upload")
-    @PermitAll
-    public CommonResult<Long> uploadFile(@RequestBody AiProjectFileSaveReqVO createReqVO) {
-        return CommonResult.success(service.createAiProjectFile(createReqVO));
-    }
-
-    @ApiOperation("2. 修改文件信息")
-    @PutMapping("/update")
-    @PermitAll
-    public CommonResult<Boolean> updateFile(@RequestBody AiProjectFileSaveReqVO updateReqVO) {
-        service.updateAiProjectFile(updateReqVO);
-        return CommonResult.success(true);
-    }
 
     @ApiOperation("3. 分配任务人")
     @PutMapping("/assign")

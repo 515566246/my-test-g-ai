@@ -10,6 +10,7 @@ import com.green.cloud.ai.entity.AiProjectFile;
 import com.green.cloud.ai.mapper.AiProjectFileMapper;
 import com.green.cloud.ai.service.AiProjectFileService;
 import com.green.cloud.ai.service.AiProjectService;
+import com.green.cloud.framework.common.exception.ServiceException;
 import com.green.cloud.framework.common.pojo.PageResult;
 import com.green.cloud.framework.mybatis.core.query.LambdaQueryWrapperX;
 import lombok.extern.slf4j.Slf4j;
@@ -131,6 +132,57 @@ public class AiProjectFileServiceImpl extends ServiceImpl<AiProjectFileMapper, A
         );
         if (count > 0) {
             throw new IllegalStateException(String.format("项目ID[%s]下的阶段[%s]已存在文件类型[%s]，请勿重复添加", aiProjectId, projectStage, fileTypeTag));
+        }
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public List<Long> createAiProjectFileBatch(List<AiProjectFileSaveReqVO> createReqList) {
+        if (createReqList == null || createReqList.isEmpty()) {
+            return new java.util.ArrayList<>();
+        }
+
+        List<Long> ids = new java.util.ArrayList<>();
+        for (AiProjectFileSaveReqVO createReqVO : createReqList) {
+            // 1. 唯一性校验
+            validateFileTypeTagUnique(createReqVO.getAiProjectId(), createReqVO.getFirstBusinessTitle(), createReqVO.getFileTypeTag(), null);
+
+            // 2. 对象转换
+            AiProjectFile entity = BeanUtil.copyProperties(createReqVO, AiProjectFile.class);
+
+            // 3. 默认值设置
+            if (entity.getIsVisible() == null) {
+                entity.setIsVisible(true);
+            }
+
+            // 4. 插入数据库
+            baseMapper.insert(entity);
+            ids.add(entity.getId());
+        }
+        return ids;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void updateAiProjectFileBatch(List<AiProjectFileSaveReqVO> updateReqList) {
+        if (updateReqList == null || updateReqList.isEmpty()) {
+            return;
+        }
+
+        for (AiProjectFileSaveReqVO updateReqVO : updateReqList) {
+            // 0. 基础校验：修改必须包含ID
+            if (updateReqVO.getId() == null) {
+                throw new ServiceException(400,"批量修改失败：数据 ID 不能为空");
+            }
+
+            // 1. 唯一性校验 (排除当前ID)
+            validateFileTypeTagUnique(updateReqVO.getAiProjectId(), updateReqVO.getFirstBusinessTitle(), updateReqVO.getFileTypeTag(), updateReqVO.getId());
+
+            // 2. 对象转换
+            AiProjectFile entity = BeanUtil.copyProperties(updateReqVO, AiProjectFile.class);
+
+            // 3. 更新数据库
+            baseMapper.updateById(entity);
         }
     }
 

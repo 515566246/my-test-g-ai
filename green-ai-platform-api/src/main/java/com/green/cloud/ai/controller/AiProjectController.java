@@ -56,6 +56,7 @@ public class AiProjectController {
         return CommonResult.error(400, "项目编号已存在");
     }
 
+
     @ApiOperation("更新")
     @PutMapping("/update/{projectId}")
     @PermitAll
@@ -106,7 +107,6 @@ public class AiProjectController {
                 .collect(Collectors.toList());
         return CommonResult.success(list);
     }
-
     @ApiOperation("统计接口1：省-市容量下钻统计")
     @PostMapping("/statistics/province-view")
     @PermitAll
@@ -205,5 +205,6 @@ public class AiProjectController {
         service.checkRequiredFilesAndProceed(reqVO);
         return CommonResult.success(true);
     }
+
 
 }
