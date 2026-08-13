@@ -21,7 +21,7 @@ public class AiProjectFilePageReqVO extends PageParam {
     private Long id;
 
     @ApiModelProperty("业务阶段：PRELIMINARY_SELECTION(初步遴选), PROJECT_RESERVE(项目储备), PROJECT_INITIATION(项目立项), FEASIBILITY_REVIEW(可研审查), INVESTMENT_DECISION(投资决策), PROJECT_CONSTRUCTION(项目施工), PROJECT_OPERATION(项目运营)")
-    private String projectStage;
+    private String firstBusinessTitle;
 
     @ApiModelProperty("二级业务标题：例如：必要支持性文件，其他材料，to新能源公司")
     private String secondaryBusinessTitle;

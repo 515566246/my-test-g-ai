@@ -51,4 +51,6 @@ public interface AiProjectFileService extends IService<AiProjectFile>{
 
     @Transactional(rollbackFor = Exception.class)
     boolean processNotification(AiProjectFile file);
+
+    List<AiProjectFileRespDTO> initByConfigDataParentId(Long aiProjectId, String firstBusinessTitle, String secondaryBusinessTitle, Long configDataParentId);
 }

@@ -7,11 +7,14 @@ import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.green.cloud.ai.api.dto.req.ai.AiProjectFileBatchSetReqVO;
 import com.green.cloud.ai.api.dto.req.ai.AiProjectFilePageReqVO;
 import com.green.cloud.ai.api.dto.req.ai.AiProjectFileSaveReqVO;
+import com.green.cloud.ai.api.dto.req.ai.ConfigDataDto;
 import com.green.cloud.ai.api.dto.resp.ai.AiProjectFileRespDTO;
 import com.green.cloud.ai.entity.AiProjectFile;
+import com.green.cloud.ai.entity.ConfigData;
 import com.green.cloud.ai.mapper.AiProjectFileMapper;
 import com.green.cloud.ai.service.AiProjectFileService;
 import com.green.cloud.ai.service.AiProjectService;
+import com.green.cloud.ai.service.ConfigDataService;
 import com.green.cloud.framework.common.exception.ServiceException;
 import com.green.cloud.framework.common.pojo.PageResult;
 import com.green.cloud.framework.mybatis.core.query.LambdaQueryWrapperX;
@@ -21,6 +24,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -33,6 +37,8 @@ public class AiProjectFileServiceImpl extends ServiceImpl<AiProjectFileMapper, A
 
     @Autowired
     private AiProjectService aiProjectService;
+    @Autowired
+    private ConfigDataService configDataService;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -64,7 +70,7 @@ public class AiProjectFileServiceImpl extends ServiceImpl<AiProjectFileMapper, A
 
 
         queryWrapper.eqIfPresent(AiProjectFile::getId, pageQuery.getId());
-        queryWrapper.eqIfPresent(AiProjectFile::getFirstBusinessTitle, pageQuery.getProjectStage());
+        queryWrapper.eqIfPresent(AiProjectFile::getFirstBusinessTitle, pageQuery.getFirstBusinessTitle());
         queryWrapper.eqIfPresent(AiProjectFile::getSecondaryBusinessTitle, pageQuery.getSecondaryBusinessTitle());
         queryWrapper.eqIfPresent(AiProjectFile::getFileTypeTag, pageQuery.getFileTypeTag());
         queryWrapper.eqIfPresent(AiProjectFile::getIsRequiredUpload, pageQuery.getIsRequiredUpload());
@@ -110,10 +116,10 @@ public class AiProjectFileServiceImpl extends ServiceImpl<AiProjectFileMapper, A
     }
 
     @Override
-    public List<AiProjectFileRespDTO> getListByProjectIdAndStage(Long aiProjectId, String projectStage) {
+    public List<AiProjectFileRespDTO> getListByProjectIdAndStage(Long aiProjectId, String firstBusinessTitle) {
         LambdaQueryWrapperX<AiProjectFile> wrapper = new LambdaQueryWrapperX<>();
         wrapper.eq(AiProjectFile::getAiProjectId, aiProjectId);
-        wrapper.eqIfPresent(AiProjectFile::getFirstBusinessTitle, projectStage);
+        wrapper.eqIfPresent(AiProjectFile::getFirstBusinessTitle, firstBusinessTitle);
         // 可以根据需要按 is_visible 过滤 / 用户移除文件类型，不删除文件，只隐藏
         wrapper.eqIfPresent(AiProjectFile::getIsVisible, true);
         wrapper.orderByDesc(AiProjectFile::getCreateTime);
@@ -261,5 +267,30 @@ public class AiProjectFileServiceImpl extends ServiceImpl<AiProjectFileMapper, A
             );
             return false;
         }
+    }
+
+    @Transactional(rollbackFor = Exception.class)
+    @Override
+    public List<AiProjectFileRespDTO> initByConfigDataParentId(Long aiProjectId, String firstBusinessTitle, String secondaryBusinessTitle, Long configDataParentId) {
+        ConfigDataDto configData = new ConfigDataDto();
+        configData.setParentId(configDataParentId);
+        List<ConfigData> configDataList = configDataService.listConfigData(configData);
+        log.info("[初始化项目文件] 配置项数量: {}, 项目ID: {}, 一级业务标题: {}, 配置项父ID: {}", configDataList.size(), aiProjectId, firstBusinessTitle, configDataParentId);
+        if (CollUtil.isEmpty(configDataList)) {
+            return List.of();
+        }
+        List<AiProjectFileSaveReqVO> createReqList = new ArrayList<>();
+        configDataList.forEach(configDataItem -> {
+            AiProjectFileSaveReqVO reqVO = new AiProjectFileSaveReqVO();
+            reqVO.setAiProjectId(aiProjectId);
+            reqVO.setFirstBusinessTitle(firstBusinessTitle);
+            reqVO.setSecondaryBusinessTitle(secondaryBusinessTitle);
+            reqVO.setFileTypeTag(configDataItem.getName());
+            reqVO.setIsRequiredUpload(true);
+            reqVO.setNotes("通过字典初始化");
+            createReqList.add(reqVO);
+        });
+        createAiProjectFileBatch(createReqList);
+        return getListByProjectIdAndStage(aiProjectId, firstBusinessTitle);
     }
 }

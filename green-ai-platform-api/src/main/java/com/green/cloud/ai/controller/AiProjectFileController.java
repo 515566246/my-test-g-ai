@@ -50,8 +50,20 @@ public class AiProjectFileController {
     @PermitAll
     public CommonResult<List<AiProjectFileRespDTO>> listByProject(
             @RequestParam("aiProjectId") Long aiProjectId,
-            @RequestParam(value = "projectStage", required = false) String firstBusinessTitle) {
+            @RequestParam(value = "firstBusinessTitle", required = false) String firstBusinessTitle) {
         List<AiProjectFileRespDTO> list = service.getListByProjectIdAndStage(aiProjectId, firstBusinessTitle);
+        return CommonResult.success(list);
+    }
+
+    @ApiOperation("1.1 根据项目ID,一级文件类型,二级业务标题，configDataParentId初始化数据")
+    @GetMapping("/init-by-configDataParentId")
+    @PermitAll
+    public CommonResult<List<AiProjectFileRespDTO>> initByConfigDataParentId(
+            @RequestParam("aiProjectId") Long aiProjectId,
+            @RequestParam("firstBusinessTitle") String firstBusinessTitle,
+            @RequestParam("secondaryBusinessTitle") String secondaryBusinessTitle,
+            @RequestParam("configDataParentId") Long configDataParentId) {
+        List<AiProjectFileRespDTO> list = service.initByConfigDataParentId(aiProjectId, firstBusinessTitle,secondaryBusinessTitle,configDataParentId);
         return CommonResult.success(list);
     }
 
