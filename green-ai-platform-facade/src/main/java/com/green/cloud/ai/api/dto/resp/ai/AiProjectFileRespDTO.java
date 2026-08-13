@@ -46,6 +46,15 @@ public class AiProjectFileRespDTO {
     @Schema(description = "分配上传时间", example = "2023-08-03T10:00:00")
     private LocalDateTime assignedUploadTime;
 
+    @Schema(description = "是否已通知 (0:未通知, 1:已通知)", example = "0")
+    private Integer isNotified;
+
+    @Schema(description = "通知时间 (系统计算的触发通知时间点)")
+    private LocalDateTime notificationTime;
+
+    @Schema(description = "通知状态 (0:待通知, 1:成功, 2:失败)", example = "0")
+    private Integer notificationStatus;
+
     @Schema(description = "文件识别内容（结构化数据）")
     private FileContent recognitionContent;
 
