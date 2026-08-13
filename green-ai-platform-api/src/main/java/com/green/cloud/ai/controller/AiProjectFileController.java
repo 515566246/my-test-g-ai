@@ -1,5 +1,6 @@
 package com.green.cloud.ai.controller;
 
+import com.green.cloud.ai.api.dto.req.ai.AiProjectFileBatchSetReqVO;
 import com.green.cloud.ai.api.dto.req.ai.AiProjectFilePageReqVO;
 import com.green.cloud.ai.api.dto.req.ai.AiProjectFileSaveReqVO;
 import com.green.cloud.ai.api.dto.resp.ai.AiProjectFileRespDTO;
@@ -124,4 +125,11 @@ public class AiProjectFileController {
         return CommonResult.success(true);
     }
 
+    @ApiOperation("批量设置任务及通知时间")
+    @PutMapping("/batch-set-task")
+    @PermitAll
+    public CommonResult<Boolean> batchSetTask(@RequestBody AiProjectFileBatchSetReqVO reqVO) {
+        service.batchSetTaskAndNotification(reqVO);
+        return CommonResult.success(true);
+    }
 }

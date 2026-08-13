@@ -109,4 +109,15 @@ public class AiProjectFile extends BaseEntity {
      * 备注
      */
     private String notes;
+
+    // ================= 新增通知相关字段 =================
+
+    @Schema(description = "是否已通知 (0:未通知, 1:已通知)", example = "0")
+    private Integer isNotified;
+
+    @Schema(description = "通知时间 (系统计算的触发通知时间点)")
+    private LocalDateTime notificationTime;
+
+    @Schema(description = "通知状态 (0:待通知, 1:成功, 2:失败)", example = "0")
+    private Integer notificationStatus;
 }

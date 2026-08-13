@@ -1,6 +1,7 @@
 package com.green.cloud.ai.service;
 
 import com.baomidou.mybatisplus.extension.service.IService;
+import com.green.cloud.ai.api.dto.req.ai.AiProjectFileBatchSetReqVO;
 import com.green.cloud.ai.api.dto.req.ai.AiProjectFilePageReqVO;
 import com.green.cloud.ai.api.dto.req.ai.AiProjectFileSaveReqVO;
 import com.green.cloud.ai.api.dto.resp.ai.AiProjectFileRespDTO;
@@ -13,6 +14,7 @@ import java.util.List;
 /**
  *  服务接口
  */
+
 public interface AiProjectFileService extends IService<AiProjectFile>{
 
         Long createAiProjectFile(AiProjectFile entity);
@@ -43,4 +45,10 @@ public interface AiProjectFileService extends IService<AiProjectFile>{
      */
     @Transactional(rollbackFor = Exception.class)
     void updateAiProjectFileBatch(List<AiProjectFileSaveReqVO> updateReqList);
+
+    @Transactional(rollbackFor = Exception.class)
+    void batchSetTaskAndNotification(AiProjectFileBatchSetReqVO reqVO);
+
+    @Transactional(rollbackFor = Exception.class)
+    boolean processNotification(AiProjectFile file);
 }
