@@ -53,4 +53,6 @@ public interface AiProjectFileService extends IService<AiProjectFile>{
     boolean processNotification(AiProjectFile file);
 
     List<AiProjectFileRespDTO> initByConfigDataParentId(Long aiProjectId, String firstBusinessTitle, String secondaryBusinessTitle, Long configDataParentId);
+
+    void triggerFileGenerate(Long id);
 }

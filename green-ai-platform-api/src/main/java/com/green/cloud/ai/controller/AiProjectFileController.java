@@ -144,4 +144,28 @@ public class AiProjectFileController {
         service.batchSetTaskAndNotification(reqVO);
         return CommonResult.success(true);
     }
+    @ApiOperation("7. 触发文件自动生成")
+    @PutMapping("/trigger-generate")
+    @PermitAll
+    public CommonResult<Boolean> triggerGenerate(@RequestParam("id") Long id) {
+        service.triggerFileGenerate(id);
+        return CommonResult.success(true);
+    }
+
+    @ApiOperation("8. 重新生成文件 (用于失败后重试)")
+    @PutMapping("/retry-generate")
+    @PermitAll
+    public CommonResult<Boolean> retryGenerate(@RequestParam("id") Long id) {
+        service.triggerFileGenerate(id); // 逻辑通用，复用方法
+        return CommonResult.success(true);
+    }
+
+//    @ApiOperation("【内部接口】接收计算引擎的生成结果回调")
+//    @PostMapping("/callback")
+//    @PermitAll // 或者做签名校验，防止恶意调用
+//    public CommonResult<String> handleGenerateCallback(@RequestBody GenerateCallbackReqVO reqVO) {
+//        // reqVO 包含: taskId, fileUrlList, errorMsg
+//        service.handleGenerateCallback(reqVO.getTaskId(), reqVO.getFileUrlList(), reqVO.getErrorMsg());
+//        return CommonResult.success("ok");
+//    }
 }
