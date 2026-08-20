@@ -28,12 +28,13 @@
         <dependency>
             <groupId>com.green.cloud</groupId>
             <artifactId>green-product-facade</artifactId>
-            <version>4.8.0</version>
+            <version>${green-product-facade.version}</version>
         </dependency>
+
         <dependency>
             <groupId>com.green.cloud</groupId>
             <artifactId>green-report-facade</artifactId>
-            <version>4.8.3</version>
+            <version>${green-report-facade.version}</version>
         </dependency>
 
         <dependency>
