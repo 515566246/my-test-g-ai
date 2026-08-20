@@ -27,6 +27,8 @@
         <green-framework.version>2.0.1</green-framework.version>
 
         <green-common.version>2.1.3</green-common.version>
+        <green-report-facade.version>4.8.3</green-report-facade.version>
+        <green-product-facade.version>4.0.0</green-product-facade.version>
     </properties>
 
     <repositories>

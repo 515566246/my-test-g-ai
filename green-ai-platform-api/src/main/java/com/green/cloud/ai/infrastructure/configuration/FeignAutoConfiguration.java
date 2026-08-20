@@ -7,6 +7,6 @@ import org.springframework.cloud.openfeign.EnableFeignClients;
  * Feign 的配置项
  */
 @AutoConfiguration
-@EnableFeignClients(basePackages = {"com.green.cloud"})
+@EnableFeignClients(basePackages = {"com.green.cloud", "com.green.cloud.product", "com.green.cloud.report"})
 public class FeignAutoConfiguration {
 }
