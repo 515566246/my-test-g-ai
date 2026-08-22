@@ -29,6 +29,7 @@ public class ReportProjectServiceImpl implements ReportProjectService {
 
     @Override
     public void updatePowerRunWayById(Long projectId, Integer powerRunWay) {
+        log.info("updatePowerRunWayById projectId:{}, powerRunWay:{}", projectId, powerRunWay);
         // 仅更新 power_run_way 字段，不影响其他字段
         reportProjectMapper.update(null,
                 new LambdaUpdateWrapper<ReportProjectPO>()
