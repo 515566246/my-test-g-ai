@@ -1,7 +1,9 @@
 package com.green.cloud.ai.service.impl;
 
+import com.baomidou.dynamic.datasource.annotation.DS;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.green.cloud.ai.entity.ReportProjectPO;
+import com.green.cloud.ai.infrastructure.constant.DataSourceConstant;
 import com.green.cloud.ai.mapper.ReportProjectMapper;
 import com.green.cloud.ai.service.ReportProjectService;
 import lombok.extern.slf4j.Slf4j;
@@ -10,6 +12,7 @@ import org.springframework.stereotype.Service;
 
 @Service
 @Slf4j
+@DS(DataSourceConstant.DS_GREEN)
 public class ReportProjectServiceImpl implements ReportProjectService {
 
     @Autowired
