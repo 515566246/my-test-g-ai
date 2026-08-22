@@ -363,6 +363,7 @@ public class ShanxiProjectIntegrationServiceImpl {
             ProjectBaseRespDTO projectInfo = projectApi.getById(projectId).getCheckedData();
             if (projectInfo != null) {
                 projectCode = projectInfo.getProjectCode();
+                relation.setReportProjectName(projectInfo.getProjectName());
             }
         } catch (Exception e) {
             log.warn("获取可研项目编号失败，projectId: {}", projectId, e);
