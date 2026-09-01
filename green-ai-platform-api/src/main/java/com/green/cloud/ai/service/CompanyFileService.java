@@ -21,6 +21,11 @@ public interface CompanyFileService{
      */
     Long saveCompanyFile(CompanyFileReqDTO companyFileReqDTO);
 
+    void saveCompanyFileBatch(List<CompanyFileReqDTO> companyFileReqDTOList);
+
+    void syncCompanyFileBatch(Long companyId, Long businessId, String fileCategoryCode,
+                         List<CompanyFileReqDTO> fileList);
+
     void updateCompanyFile(CompanyFileReqDTO companyFileReqDTO);
 
     void deleteFileByBusinessId(Long companyId, Long id,String fileCategoryCode);
@@ -32,4 +37,6 @@ public interface CompanyFileService{
     FileRespDTO getCompanyFileById(Long id);
 
     List<FileRespDTO> getFilesByBusinessIdsAndCategory(List<Long> businessIds, String fileCategoryCode);
+
+
 }

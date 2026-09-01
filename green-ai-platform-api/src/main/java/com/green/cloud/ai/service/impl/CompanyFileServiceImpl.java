@@ -8,16 +8,17 @@ import com.green.cloud.ai.infrastructure.enums.CompanyFileCategoryEnum;
 import com.green.cloud.ai.mapper.CompanyFileMapper;
 import com.green.cloud.ai.service.CompanyFileService;
 import com.green.cloud.framework.common.exception.ServiceException;
+import com.green.cloud.framework.mybatis.core.mapper.BaseMapperX;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.CollectionUtils;
 import org.springframework.util.StringUtils;
 
-import java.util.Collections;
-import java.util.List;
-import java.util.Objects;
+import java.time.LocalDateTime;
+import java.util.*;
 import java.util.stream.Collectors;
 
 /**
@@ -80,6 +81,83 @@ public class CompanyFileServiceImpl implements CompanyFileService {
         BeanUtils.copyProperties(companyFileReqDTO,companyFile);
         companyFileMapper.insert(companyFile);
         return companyFile.getId();
+    }
+
+    @Override
+    public void saveCompanyFileBatch(List<CompanyFileReqDTO> companyFileReqDTOList) {
+        if (CollectionUtils.isEmpty(companyFileReqDTOList)) {
+            return ;
+        }
+
+        List<CompanyFile> companyFileList = new ArrayList<>();
+        for (CompanyFileReqDTO dto : companyFileReqDTOList) {
+            CompanyFile companyFile = new CompanyFile();
+            BeanUtils.copyProperties(dto, companyFile);
+            companyFileList.add(companyFile);
+        }
+        companyFileMapper.insertBatch(companyFileList);
+    }
+
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void syncCompanyFileBatch(Long companyId, Long businessId, String fileCategoryCode,
+                                     List<CompanyFileReqDTO> fileList) {
+        if (companyId == null || businessId == null) {
+            return;
+        }
+
+        // 1. 查询数据库中现有的文件列表
+        List<CompanyFile> dbFileList = companyFileMapper.selectList(
+                new LambdaQueryWrapper<CompanyFile>()
+                        .eq(CompanyFile::getCompanyId, companyId)
+                        .eq(CompanyFile::getBusinessId, businessId)
+                        .eq(CompanyFile::getFileCategoryCode, fileCategoryCode)
+        );
+
+        // 2. 数据库现有文件的ID集合
+        Set<Long> dbFileIds = dbFileList.stream()
+                .map(CompanyFile::getId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+
+        // 3. 请求中传入的文件ID集合（只收集有ID的）
+        Set<Long> requestFileIds = new HashSet<>();
+        List<CompanyFile> toInsertList = new ArrayList<>();
+
+        if (!CollectionUtils.isEmpty(fileList)) {
+            for (CompanyFileReqDTO dto : fileList) {
+                if (dto.getFileId() != null && dto.getFileId() > 0) {
+                    // 有ID：记录到集合中，不做更新
+                    requestFileIds.add(dto.getFileId());
+                } else {
+                    // 无ID：需要新增
+                    CompanyFile file = new CompanyFile();
+                    BeanUtils.copyProperties(dto, file);
+                    file.setCompanyId(companyId);
+                    file.setBusinessId(businessId);
+                    file.setFileCategoryCode(fileCategoryCode);
+                    toInsertList.add(file);
+                }
+            }
+        }
+
+        // 4. 计算需要删除的ID：数据库有，但请求中没有的
+        Set<Long> toDeleteIds = new HashSet<>(dbFileIds);
+        toDeleteIds.removeAll(requestFileIds);
+
+        // 5. 批量删除
+        if (!toDeleteIds.isEmpty()) {
+            companyFileMapper.deleteBatchIds(toDeleteIds);
+            log.info("批量删除文件, businessId={}, 删除数量={}, 删除ID={}",
+                    businessId, toDeleteIds.size(), toDeleteIds);
+        }
+
+        // 6. 批量新增（分批处理）
+        if (!toInsertList.isEmpty()) {
+            companyFileMapper.insertBatch(toInsertList);
+            log.info("批量新增文件, businessId={}, 新增数量={}", businessId, toInsertList.size());
+        }
     }
 
     @Override
