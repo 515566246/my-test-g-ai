@@ -46,6 +46,24 @@ public class CompanyProjectPerformanceServiceImpl implements CompanyProjectPerfo
     @Override
     @Transactional
     public Long saveProjectPerformance(ProjectPerformanceAddReqDTO addReqDTO) {
+        //参数校验
+        if (addReqDTO == null) {
+            throw new ServiceException(500,"新增参数不能为空");
+        }
+        if (StringUtils.isBlank(addReqDTO.getProjectName())) {
+            throw new ServiceException(500,"项目名称不能为空");
+        }
+
+        // 校验项目名称是否重复
+        Long count = projectPerformanceMapper.selectCount(
+                new LambdaQueryWrapper<CompanyProjectPerformance>()
+                        .eq(CompanyProjectPerformance::getCompanyId, addReqDTO.getCompanyId())
+                        .eq(CompanyProjectPerformance::getProjectName, addReqDTO.getProjectName())
+        );
+        if (count > 0) {
+            throw new ServiceException(500,"项目名称已存在，请勿重复添加");
+        }
+
         CompanyProjectPerformance entity = new CompanyProjectPerformance();
         BeanUtils.copyProperties(addReqDTO, entity);
         projectPerformanceMapper.insert(entity);
@@ -78,6 +96,21 @@ public class CompanyProjectPerformanceServiceImpl implements CompanyProjectPerfo
         if (Objects.isNull(entity)) {
             throw new ServiceException(500, "项目业绩数据不存在");
         }
+
+        //  校验项目名称是否重复（排除自身）
+        if (StringUtils.isNotBlank(updateReqDTO.getProjectName())) {
+            // 查询是否存在同名项目
+            Long count = projectPerformanceMapper.selectCount(
+                    new LambdaQueryWrapper<CompanyProjectPerformance>()
+                            .eq(CompanyProjectPerformance::getCompanyId, entity.getCompanyId())
+                            .eq(CompanyProjectPerformance::getProjectName, updateReqDTO.getProjectName())
+                            .ne(CompanyProjectPerformance::getId, id)  // 排除自身
+            );
+            if (count > 0) {
+                throw new ServiceException(500, "项目名称已存在，请修改后重试");
+            }
+        }
+
 
         // 更新基本信息
         BeanUtils.copyProperties(updateReqDTO, entity, "id", "createTime", "updateTime", "deleted");
