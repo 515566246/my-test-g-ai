@@ -1,6 +1,5 @@
 package com.green.cloud.ai.infrastructure.enums;
 
-import com.green.cloud.product.wind.enums.project.ProjectTypeEnum;
 
 public enum TechProjectTypeEnum {
 
