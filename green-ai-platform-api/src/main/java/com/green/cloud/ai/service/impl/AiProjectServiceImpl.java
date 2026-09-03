@@ -603,12 +603,15 @@ public class AiProjectServiceImpl extends ServiceImpl<AiProjectMapper, AiProject
         }
 
         // 3. 构建更新条件
-        LambdaUpdateWrapper<AiProject> updateWrapper = new LambdaUpdateWrapper<>();
-        updateWrapper.eq(AiProject::getId, reqVO.getId())
-                .set(AiProject::getIsVerified, finalIsVerified) // 使用处理后的值
+        LambdaUpdateWrapper<AiProject> updateWrapper = Wrappers.lambdaUpdate(AiProject.class)
+                .eq(AiProject::getId, reqVO.getId())
+                .set(AiProject::getIsVerified, finalIsVerified)
                 .set(AiProject::getVerificationConclusion, reqVO.getVerificationConclusion())
-                .set(AiProject::getVerificationAttachments, reqVO.getVerificationAttachments());
-
+                .set(AiProject::getVerificationAttachments, reqVO.getVerificationAttachments())
+                // ===== 新增字段 =====
+                .set(AiProject::getLandformFeature, reqVO.getLandformFeature())
+                .set(AiProject::getHorstType, reqVO.getHorstType())
+                .set(AiProject::getIsSensitive, reqVO.getIsSensitive());
         // 4. 执行更新
         baseMapper.update(null, updateWrapper);
     }

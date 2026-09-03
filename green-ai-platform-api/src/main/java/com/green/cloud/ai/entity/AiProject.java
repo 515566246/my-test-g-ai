@@ -7,6 +7,7 @@ import com.baomidou.mybatisplus.annotation.TableName;
 import com.baomidou.mybatisplus.extension.handlers.JacksonTypeHandler;
 import com.green.cloud.ai.api.dto.req.ai.*;
 import com.green.cloud.framework.mybatis.core.dataobject.BaseEntity;
+import io.swagger.annotations.ApiModelProperty;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Getter;
 import lombok.Setter;
@@ -148,6 +149,15 @@ public class AiProject extends BaseEntity {
 
     @Schema(description = "是否核查(0-否 1-是)", example = "1")
     private Byte isVerified;
+
+    @ApiModelProperty(value = "地貌特征")
+    private String landformFeature;
+
+    @ApiModelProperty(value = "地垒类型")
+    private String horstType;
+
+    @ApiModelProperty(value = "是否涉敏：1-是 0-否")
+    private Byte isSensitive;
 
     @Schema(description = "核查结论", example = "通过")
     private String verificationConclusion;
