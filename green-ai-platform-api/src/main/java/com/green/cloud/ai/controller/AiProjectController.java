@@ -211,7 +211,9 @@ public class AiProjectController {
     /**
      * 更新项目各阶段审查状态（公共接口）
      */
+    @ApiOperation("更新项目各阶段审查状态接口")
     @PostMapping("/updateReviewStatus")
+    @PermitAll
     public CommonResult<Boolean> updateReviewStatus(@Valid @RequestBody AiProjectReviewStatusUpdateReqVO reqVO) {
         service.updateReviewStatus(reqVO);
         return CommonResult.success(true);
