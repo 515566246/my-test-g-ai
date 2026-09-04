@@ -733,7 +733,7 @@ public class AiProjectServiceImpl extends ServiceImpl<AiProjectMapper, AiProject
         // 1. 查询当前阶段下，标记为必传 的文件记录
         List<AiProjectFile> requiredFiles = aiProjectFileService.list(Wrappers.lambdaQuery(AiProjectFile.class)
                 .eq(AiProjectFile::getAiProjectId, aiProjectId)
-                .eq(AiProjectFile::getFirstBusinessTitle, currentStage)
+                .eq(AiProjectFile::getFirstBusinessTitle, reqVO.getFirstBusinessTitle())
                 .eq(AiProjectFile::getIsRequiredUpload, true)
         );
 
