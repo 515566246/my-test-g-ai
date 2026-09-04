@@ -2,6 +2,7 @@ package com.green.cloud.ai.controller;
 
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollUtil;
+import com.green.cloud.ai.api.dto.req.AiProjectReviewStatusUpdateReqVO;
 import com.green.cloud.ai.api.dto.req.ai.*;
 import com.green.cloud.ai.api.dto.resp.ai.OverviewStatisticsRespVO;
 import com.green.cloud.ai.api.dto.resp.ai.ProjectOverlapRespVO;
@@ -18,6 +19,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.*;
 
 import javax.annotation.security.PermitAll;
+import javax.validation.Valid;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
@@ -203,6 +205,15 @@ public class AiProjectController {
         }
         // 调用 Service 层进行校验和状态更新
         service.checkRequiredFilesAndProceed(reqVO);
+        return CommonResult.success(true);
+    }
+
+    /**
+     * 更新项目各阶段审查状态（公共接口）
+     */
+    @PostMapping("/updateReviewStatus")
+    public CommonResult<Boolean> updateReviewStatus(@Valid @RequestBody AiProjectReviewStatusUpdateReqVO reqVO) {
+        service.updateReviewStatus(reqVO);
         return CommonResult.success(true);
     }
 

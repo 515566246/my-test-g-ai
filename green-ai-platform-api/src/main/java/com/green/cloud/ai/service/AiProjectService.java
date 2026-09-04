@@ -1,6 +1,7 @@
 package com.green.cloud.ai.service;
 
 import com.baomidou.mybatisplus.extension.service.IService;
+import com.green.cloud.ai.api.dto.req.AiProjectReviewStatusUpdateReqVO;
 import com.green.cloud.ai.api.dto.req.ai.*;
 import com.green.cloud.ai.api.dto.resp.ai.OverviewStatisticsRespVO;
 import com.green.cloud.ai.api.dto.resp.ai.ProjectOverlapRespVO;
@@ -60,4 +61,6 @@ public interface AiProjectService extends IService<AiProject> {
     void updateProjectStage(AiProjectStageUpdateReqVO updateReqVO);
 
     void checkRequiredFilesAndProceed(AiProjectStageUpdateReqVO reqVO);
+
+    void updateReviewStatus(AiProjectReviewStatusUpdateReqVO reqVO);
 }

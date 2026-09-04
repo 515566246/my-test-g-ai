@@ -8,6 +8,7 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.green.cloud.ai.api.dto.req.AiProjectReviewStatusUpdateReqVO;
 import com.green.cloud.ai.api.dto.req.ai.*;
 import com.green.cloud.ai.api.dto.resp.ai.OverviewStatisticsRespVO;
 import com.green.cloud.ai.api.dto.resp.ai.ProjectOverlapRespVO;
@@ -19,6 +20,8 @@ import com.green.cloud.ai.enums.ApprovalStatusEnum;
 import com.green.cloud.ai.enums.CreateFromEnum;
 import com.green.cloud.ai.enums.ProjectStageEnum;
 import com.green.cloud.ai.enums.UserShowEnum;
+import com.green.cloud.ai.infrastructure.enums.ProjectReviewStageEnum;
+import com.green.cloud.ai.infrastructure.enums.ReviewStatusEnum;
 import com.green.cloud.ai.mapper.AiProjectMapper;
 import com.green.cloud.ai.service.AiProjectFileService;
 import com.green.cloud.ai.service.AiProjectService;
@@ -33,10 +36,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.stream.Collectors;
 
 /**
@@ -134,6 +134,16 @@ public class AiProjectServiceImpl extends ServiceImpl<AiProjectMapper, AiProject
         if (entity.getIsEstablished() == null) {
             entity.setIsEstablished((byte) 0);
         }
+        if (entity.getInitiationReviewStatus() == null) {
+            entity.setInitiationReviewStatus(ReviewStatusEnum.PENDING.getCode());
+        }
+        if (entity.getFeasibilityReviewStatus() == null) {
+            entity.setFeasibilityReviewStatus(ReviewStatusEnum.PENDING.getCode());
+        }
+        if (entity.getInvestmentReviewStatus() == null) {
+            entity.setInvestmentReviewStatus(ReviewStatusEnum.PENDING.getCode());
+        }
+
 
         // 结论类：默认为 否 (空字符串或特定标识，这里设为 null 或空串，根据需求)
         if (StrUtil.isBlank(entity.getVerificationConclusion())) {
@@ -835,6 +845,38 @@ public class AiProjectServiceImpl extends ServiceImpl<AiProjectMapper, AiProject
         double distance = 2 * Math.asin(Math.sqrt(Math.pow(Math.sin(deltaLat / 2), 2) +
                 Math.cos(radLat1) * Math.cos(radLat2) * Math.pow(Math.sin(deltaLng / 2), 2)));
         return distance * EARTH_RADIUS;
+    }
+
+    @Override
+    public void updateReviewStatus(AiProjectReviewStatusUpdateReqVO reqVO) {
+        AiProject project = baseMapper.selectById(reqVO.getId());
+        if (Objects.isNull(project)) {
+            throw new ServiceException(400, "项目不存在");
+        }
+        ProjectReviewStageEnum stageEnum = ProjectReviewStageEnum.getByCode(reqVO.getReviewStage());
+        if (Objects.isNull(stageEnum)) {
+            throw new ServiceException(400, "审查阶段不合法");
+        }
+        ReviewStatusEnum statusEnum = ReviewStatusEnum.getByCode(reqVO.getReviewStatus());
+        if (Objects.isNull(statusEnum)) {
+            throw new ServiceException(400, "审查状态不合法");
+        }
+        LambdaUpdateWrapper<AiProject> updateWrapper = Wrappers.lambdaUpdate(AiProject.class)
+                .eq(AiProject::getId, reqVO.getId());
+        switch (stageEnum) {
+            case INITIATION:
+                updateWrapper.set(AiProject::getInitiationReviewStatus, reqVO.getReviewStatus());
+                break;
+            case FEASIBILITY:
+                updateWrapper.set(AiProject::getFeasibilityReviewStatus, reqVO.getReviewStatus());
+                break;
+            case INVESTMENT:
+                updateWrapper.set(AiProject::getInvestmentReviewStatus, reqVO.getReviewStatus());
+                break;
+            default:
+                throw new ServiceException(400, "暂不支持的审查阶段");
+        }
+        baseMapper.update(null, updateWrapper);
     }
 
 

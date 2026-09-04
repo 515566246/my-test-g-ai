@@ -202,6 +202,16 @@ public class AiProject extends BaseEntity {
     @Schema(description = "项目投产时间")
     private LocalDateTime projectOperationTime;
 
+    @ApiModelProperty(value = "立项审查状态：0-待审核 1-审核通过 2-审核不通过")
+    private Byte initiationReviewStatus;
+
+    @ApiModelProperty(value = "可研审查状态：0-待审核 1-审核通过 2-审核不通过")
+    private Byte feasibilityReviewStatus;
+
+    @ApiModelProperty(value = "投资决策审查状态：0-待审核 1-审核通过 2-审核不通过")
+    private Byte investmentReviewStatus;
+
+
     @Schema(description = "项目数据生成来源（0-智能选址 1-用户创建）", example = "0")
     private Byte createFrom;
 
