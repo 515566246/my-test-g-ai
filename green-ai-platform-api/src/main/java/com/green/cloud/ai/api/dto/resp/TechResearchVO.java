@@ -21,10 +21,7 @@ public class TechResearchVO {
     private String projectName;
 
     @ApiModelProperty("类型")
-    private Integer projectType;
-
-    @ApiModelProperty("类型名称")
-    private String projectTypeName;
+    private String projectType;
 
     @ApiModelProperty("研究单位")
     private String researchUnit;

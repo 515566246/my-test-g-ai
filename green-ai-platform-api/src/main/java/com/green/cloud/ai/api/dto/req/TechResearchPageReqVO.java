@@ -20,8 +20,8 @@ public class TechResearchPageReqVO extends PageParam {
     @ApiModelProperty("项目名称（模糊查询）")
     private String projectName;
 
-    @ApiModelProperty("类型（1国家重点研发计划/2省部级项目/3企业自主研发）")
-    private Integer projectType;
+    @ApiModelProperty("类型（国家重点研发计划/省部级项目/企业自主研发）")
+    private String projectType;
 
     @ApiModelProperty("研究单位")
     private String researchUnit;

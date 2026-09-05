@@ -193,7 +193,6 @@ public class CompanyTechResearchServiceImpl implements CompanyTechResearchServic
         TechResearchVO vo = new TechResearchVO();
         BeanUtils.copyProperties(entity, vo);
 
-        vo.setProjectTypeName(TechProjectTypeEnum.fromCode(entity.getProjectType()).getDescription());
         // 查询证明材料文件列表
         List<FileRespDTO> fileList = companyFileService.listByCondition(
                 entity.getCompanyId(), entity.getId(), FILE_CATEGORY_CODE, null);
@@ -223,7 +222,6 @@ public class CompanyTechResearchServiceImpl implements CompanyTechResearchServic
                 .map(record -> {
                     TechResearchVO vo = new TechResearchVO();
                     BeanUtils.copyProperties(record, vo);
-                    vo.setProjectTypeName(TechProjectTypeEnum.fromCode(record.getProjectType()).getDescription());
                     List<FileRespDTO> files = fileMap.getOrDefault(record.getId(), Collections.emptyList());
                     vo.setFileList(files);
                     return vo;

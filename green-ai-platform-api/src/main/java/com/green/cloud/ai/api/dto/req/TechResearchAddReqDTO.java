@@ -21,8 +21,8 @@ public class TechResearchAddReqDTO {
     @ApiModelProperty("项目名称")
     private String projectName;
 
-    @ApiModelProperty("类型（1国家重点研发计划/2省部级项目/3企业自主研发）")
-    private Integer projectType;
+    @ApiModelProperty("类型（国家重点研发计划/省部级项目/企业自主研发）")
+    private String projectType;
 
     @ApiModelProperty("研究单位")
     private String researchUnit;
