@@ -13,6 +13,10 @@ import lombok.experimental.Accessors;
 @Accessors(chain = true)
 @Schema(description = "文件信息")
 public class FileInfoDTO implements java.io.Serializable {
+
+    @Schema(description = "文件ID（手动上传=前端UUID；AI生成=任务taskNo）")
+    private String fileId;
+
     @Schema(description = "文件名称", example = "厂区.kml", required = true)
     private String fileName;
 

@@ -55,9 +55,6 @@ public interface AiProjectFileService extends IService<AiProjectFile>{
 
     List<AiProjectFileRespDTO> initByConfigDataParentId(Long aiProjectId, String firstBusinessTitle, String secondaryBusinessTitle, Long configDataParentId);
 
-    void triggerFileGenerate(Long id);
-
-
 
     /**
      * 生成任务回调（由 AiFileGenerateTaskService.writeBack 调用，impl 中已有实现）
@@ -67,4 +64,13 @@ public interface AiProjectFileService extends IService<AiProjectFile>{
      */
     void handleGenerateCallback(String taskId, boolean isSuccess, List<FileInfoDTO> fileList, String errorMsg);
 
+    /**
+     * 触发生成（幂等）
+     * 规则：generateStatus=GENERATING 拒绝重复触发；NULL(未生成)/DRAFT/FAILED/SUCCESS 允许（SUCCESS 重触发=替换生成）
+     * 流程：创建 PENDING 任务 -> CAS 行置 GENERATING+taskId（并发败者取消任务并报错）-> 立即异步抢占执行（调度器 30s 兜底）
+     *
+     * @param id 行表 ID
+     * @return 任务编号 taskNo（即生成文件的 fileId，前端可用于删除/替换定位）
+     */
+    String startGenerate(Long id);
 }

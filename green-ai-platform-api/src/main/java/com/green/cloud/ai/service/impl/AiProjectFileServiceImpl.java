@@ -2,27 +2,34 @@ package com.green.cloud.ai.service.impl;
 
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollUtil;
+import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.green.cloud.ai.api.dto.req.ai.*;
 import com.green.cloud.ai.api.dto.resp.ai.AiProjectFileRespDTO;
+import com.green.cloud.ai.entity.AiFileGenerateTask;
 import com.green.cloud.ai.entity.AiProjectFile;
 import com.green.cloud.ai.entity.ConfigData;
+import com.green.cloud.ai.enums.AiGenerateStatusEnum;
 import com.green.cloud.ai.mapper.AiProjectFileMapper;
+import com.green.cloud.ai.service.AiFileGenerateTaskService;
 import com.green.cloud.ai.service.AiProjectFileService;
 import com.green.cloud.ai.service.AiProjectService;
 import com.green.cloud.ai.service.ConfigDataService;
 import com.green.cloud.framework.common.exception.ServiceException;
 import com.green.cloud.framework.common.pojo.PageResult;
+import com.green.cloud.framework.common.util.json.JsonUtils;
 import com.green.cloud.framework.mybatis.core.query.LambdaQueryWrapperX;
 import lombok.extern.slf4j.Slf4j;
+import org.hibernate.validator.internal.util.stereotypes.Lazy;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import javax.annotation.Resource;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.List;
+import java.util.*;
+import java.util.concurrent.CompletableFuture;
 
 /**
  *  服务实现类
@@ -290,109 +297,107 @@ public class AiProjectFileServiceImpl extends ServiceImpl<AiProjectFileMapper, A
         createAiProjectFileBatch(createReqList);
         return getListByProjectIdAndStage(aiProjectId, firstBusinessTitle);
     }
-    @Override
-    public void triggerFileGenerate(Long id) {
-//        // 1. 校验记录是否存在
-//        AiProjectFile existFile = baseMapper.selectById(id);
-//        if (existFile == null) {
-//            throw new ServiceException(400, "文件记录不存在");
-//        }
-//
-//        // 2. (可选) 业务校验：检查是否允许生成
-//        // 例如：必须是指定的 fileTypeTag 才能生成，或者必须是 system 角色才能触发
-//        // if (!"能耗分析报告".equals(existFile.getFileTypeTag())) {
-//        //     throw new ServiceException(400, "该类型的文件不支持自动生成");
-//        // }
-//
-//        // 3. 使用 CAS 机制更新状态，防止并发重复提交
-//        // 意图：只有当状态是 DRAFT 或 FAILED 时，才更新为 GENERATING
-//        String taskId = "TASK-" + System.currentTimeMillis(); // 生成唯一任务ID
-//        boolean updateSuccess = this.update(Wrappers.<AiProjectFile>lambdaUpdate()
-//                .eq(AiProjectFile::getId, id)
-//                .and(w -> w.eq(AiProjectFile::getGenerateStatus, "DRAFT")
-//                        .or()
-//                        .eq(AiProjectFile::getGenerateStatus, "FAILED")) // 允许失败重试
-//                .set(AiProjectFile::getGenerateStatus, "GENERATING")
-//                .set(AiProjectFile::getTaskId, taskId)
-//                .set(AiProjectFile::setGenerateErrorMsg, "") // 清空旧错误信息
-//        );
-//
-//        if (!updateSuccess) {
-//            throw new ServiceException(400, "文件正在生成中或已完成，请勿重复提交");
-//        }
-
-        // 4. 提交异步任务 (模拟)
-        // 实际项目中，这里应该发送 MQ 消息，或者提交给线程池
-        // 这里为了演示，直接在当前线程启动一个新线程模拟异步
-//        new Thread(() -> {
-//            try {
-//                log.info("[异步任务] 开始生成文件，TaskId: {}, FileId: {}", taskId, id);
-//                // 模拟耗时操作 (调用 Python, 调用大模型等)
-//                Thread.sleep(5000);
-//
-//                // === 模拟生成结果 ===
-//                List<FileInfoDTO> mockResultFiles = new ArrayList<>();
-//                FileInfoDTO dto = new FileInfoDTO();
-//                dto.setFileName("系统生成_能耗分析报告_" + System.currentTimeMillis() + ".pdf");
-//                dto.setFilePath("fd/uploads/generated/" + dto.getFileName());
-//                dto.setFileSuffix("pdf");
-//                mockResultFiles.add(dto);
-//
-//
-//                // === 回调更新 ===
-//                handleGenerateCallback(id, true, mockResultFiles, null);
-//            } catch (Exception e) {
-//                log.error("[异步任务] 生成失败", e);
-//                handleGenerateCallback(id, false, null, e.getMessage());
-//            }
-//        }).start();
-    }
 
     /**
      * 回调处理逻辑（修改版：只接收 taskId）
      */
-    @Transactional(rollbackFor = Exception.class)
+    @Override
     public void handleGenerateCallback(String taskId, boolean isSuccess, List<FileInfoDTO> fileList, String errorMsg) {
-//        // 1. 根据 taskId 反查业务记录
-//        AiProjectFile targetFile = baseMapper.selectOne(
-//                Wrappers.<AiProjectFile>lambdaQuery()
-//                        .eq(AiProjectFile::getTaskId, taskId)
-//        );
-//
-//        if (targetFile == null) {
-//            log.error("[回调异常] 根据 TaskId {} 未找到对应的文件记录，可能已被删除", taskId);
-//            return; // 或者抛出异常
-//        }
-//
-//        // 2. 校验状态（防止旧的任务回调覆盖了新任务）
-//        // 只有状态是 GENERATING 的才允许更新结果
-//        if (!"GENERATING".equals(targetFile.getGenerateStatus())) {
-//            log.warn("[回调异常] TaskId {} 对应的文件当前状态为 {}，并非处理中，忽略回调", taskId, targetFile.getGenerateStatus());
-//            return;
-//        }
-//
-//        Long fileId = targetFile.getId();
-//
-//        // 3. 执行更新
-//        if (isSuccess) {
-//            this.update(Wrappers.<AiProjectFile>lambdaUpdate()
-//                            .eq(AiProjectFile::getId, fileId)
-//                            .set(AiProjectFile::getGenerateStatus, "SUCCESS")
-//                            .set(AiProjectFile::getFileUrlList, fileList)
-//                            .set(AiProjectFile::setGenerateErrorMsg, null)
-//                            .set(AiProjectFile::getGeneratedTime, LocalDateTime.now())
-//                    // 可选：回调成功后，清空 taskId，节省空间，或者保留用于审计
-//                    // .set(AiProjectFile::setTaskId, null)
-//            );
-//            log.info("[回调成功] 文件生成成功，FileId: {}, TaskId: {}", fileId, taskId);
-//        } else {
-//            this.update(Wrappers.<AiProjectFile>lambdaUpdate()
-//                    .eq(AiProjectFile::getId, fileId)
-//                    .set(AiProjectFile::getGenerateStatus, "FAILED")
-//                    .set(AiProjectFile::setGenerateErrorMsg, errorMsg)
-//            );
-//            log.error("[回调失败] 文件生成失败，FileId: {}, TaskId: {}, Error: {}", fileId, taskId, errorMsg);
-//        }
+        AiProjectFile file = baseMapper.selectOne(Wrappers.lambdaQuery(AiProjectFile.class)
+                .eq(AiProjectFile::getTaskId, taskId)
+                .last("LIMIT 1"));
+        if (file == null) {
+            // 行已被重新触发（task_id 已指向新任务）：本次回调结果只保留在任务表，不写行
+            log.warn("[文件生成] 回调未找到绑定行（可能已被重新触发）, taskId: {}", taskId);
+            return;
+        }
+        if (isSuccess) {
+            // 生成文件追加进 fileUrlList：先按 fileId=taskId 移除旧产物（替换定位统一），再追加新产物；手动上传文件不受影响
+            List<FileInfoDTO> urlList = new ArrayList<>(file.getFileUrlList() == null
+                    ? Collections.emptyList() : file.getFileUrlList());
+            urlList.removeIf(item -> taskId.equals(item.getFileId()));
+            urlList.addAll(fileList == null ? Collections.emptyList() : fileList);
+            baseMapper.update(null, Wrappers.lambdaUpdate(AiProjectFile.class)
+                    .eq(AiProjectFile::getId, file.getId())
+                    .eq(AiProjectFile::getGenerateStatus, AiGenerateStatusEnum.GENERATING.getStatus())
+                    // 若实体 fileUrlList 声明为 String(JSON)，此行改为 JsonUtils.toJsonString(urlList)
+                    .set(AiProjectFile::getFileUrlList, urlList)
+                    .set(AiProjectFile::getGenerateStatus, AiGenerateStatusEnum.SUCCESS.getStatus())
+                    .set(AiProjectFile::getGeneratedTime, LocalDateTime.now()));
+        } else {
+            baseMapper.update(null, Wrappers.lambdaUpdate(AiProjectFile.class)
+                    .eq(AiProjectFile::getId, file.getId())
+                    .eq(AiProjectFile::getGenerateStatus, AiGenerateStatusEnum.GENERATING.getStatus())
+                    .set(AiProjectFile::getGenerateStatus, AiGenerateStatusEnum.FAILED.getStatus())
+                    .set(AiProjectFile::getGenerateErrorMsg,
+                            errorMsg == null ? "生成失败" : StrUtil.sub(errorMsg, 0, 500)));
+        }
+        log.info("[文件生成] 行表回调完成, taskId: {}, fileId: {}, 结果: {}",
+                taskId, file.getId(), isSuccess ? "SUCCESS" : "FAILED");
     }
 
+
+
+    /**
+     * 生成任务服务；本类 triggerFileGenerate 链路反向依赖它，@Lazy 防循环依赖
+     */
+    @Resource
+    @Lazy
+    private AiFileGenerateTaskService aiFileGenerateTaskService;
+
+    @Override
+    public String startGenerate(Long id) {
+        AiProjectFile file = baseMapper.selectById(id);
+        if (file == null) {
+            throw new ServiceException(404, "文件记录不存在: " + id);
+        }
+        // 1. 创建 PENDING 任务（fileTypeTag 即路由键，与 Handler.supportGenerateType 约定一致）
+        AiFileGenerateTask task = new AiFileGenerateTask();
+        task.setGenerateType(file.getFileTypeTag());
+        task.setAiProjectId(file.getAiProjectId());
+        task.setProjectFileId(file.getId());
+        Map<String, Object> params = new HashMap<>();
+        params.put("aiProjectId", file.getAiProjectId());
+        params.put("firstBusinessTitle", file.getFirstBusinessTitle());
+        params.put("secondaryBusinessTitle", file.getSecondaryBusinessTitle());
+        params.put("fileTypeTag", file.getFileTypeTag());
+        params.put("notes", file.getNotes());
+        task.setParams(JsonUtils.toJsonString(params));
+        String taskNo = aiFileGenerateTaskService.createTask(task);
+
+        // 2. CAS 行置 GENERATING + 记录 taskId（SQL 三值逻辑：NULL 行需显式 isNull 分支，否则 ne 会漏掉 NULL 行）
+        int rows = baseMapper.update(null, Wrappers.lambdaUpdate(AiProjectFile.class)
+                .eq(AiProjectFile::getId, id)
+                .and(w -> w.isNull(AiProjectFile::getGenerateStatus)
+                        .or()
+                        .ne(AiProjectFile::getGenerateStatus, AiGenerateStatusEnum.GENERATING.getStatus()))
+                .set(AiProjectFile::getGenerateStatus, AiGenerateStatusEnum.GENERATING.getStatus())
+                .set(AiProjectFile::getTaskId, taskNo)
+                .set(AiProjectFile::getGenerateErrorMsg, null));
+        if (rows == 0) {
+            // 并发触发败者：取消刚创建的任务，保持任务表与行表状态机一致
+            aiFileGenerateTaskService.update(Wrappers.lambdaUpdate(AiFileGenerateTask.class)
+                    .eq(AiFileGenerateTask::getTaskNo, taskNo)
+                    .eq(AiFileGenerateTask::getStatus, AiGenerateStatusEnum.PENDING.getStatus())
+                    .set(AiFileGenerateTask::getStatus, AiGenerateStatusEnum.FAILED.getStatus())
+                    .set(AiFileGenerateTask::getErrorMsg, "并发触发，该任务已被取消"));
+            throw new ServiceException(400, "该文件正在生成中，请勿重复触发");
+        }
+
+        // 3. 立即异步抢占执行（降低延迟；CAS 保证与调度器互斥；失败由调度器兜底重试）
+        Long taskId = task.getId();
+        CompletableFuture.runAsync(() -> {
+            try {
+                AiFileGenerateTask loaded = aiFileGenerateTaskService.getById(taskId);
+                if (loaded != null && aiFileGenerateTaskService.claimTask(loaded.getId())) {
+                    aiFileGenerateTaskService.executeTask(loaded);
+                }
+            } catch (Exception e) {
+                log.warn("[文件生成] 触发后立即执行失败, 等待调度器兜底, taskNo: {}", taskNo, e);
+            }
+        });
+        log.info("[文件生成] 触发生成成功, fileId: {}, taskNo: {}, generateType: {}",
+                id, taskNo, file.getFileTypeTag());
+        return taskNo;
+    }
 }

@@ -148,7 +148,7 @@ public class AiProjectFileController {
     @PutMapping("/trigger-generate")
     @PermitAll
     public CommonResult<Boolean> triggerGenerate(@RequestParam("id") Long id) {
-        service.triggerFileGenerate(id);
+        service.startGenerate(id);
         return CommonResult.success(true);
     }
 
@@ -156,7 +156,7 @@ public class AiProjectFileController {
     @PutMapping("/retry-generate")
     @PermitAll
     public CommonResult<Boolean> retryGenerate(@RequestParam("id") Long id) {
-        service.triggerFileGenerate(id); // 逻辑通用，复用方法
+        service.startGenerate(id); // 逻辑通用，复用方法
         return CommonResult.success(true);
     }
 

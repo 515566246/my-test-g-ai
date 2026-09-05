@@ -104,11 +104,15 @@ public class AiFileGenerateTaskServiceImpl extends ServiceImpl<AiFileGenerateTas
 
     @Override
     public List<AiFileGenerateTask> listPendingTasks(int limit) {
+        // 5 秒缓冲：规避"触发流程(createTask→行CAS)未完成即被调度器抢跑"的毫秒级竞态，
+        // 避免行表 task_id 尚未写入时回调落空导致行卡 GENERATING
         return baseMapper.selectList(Wrappers.lambdaQuery(AiFileGenerateTask.class)
                 .eq(AiFileGenerateTask::getStatus, AiGenerateStatusEnum.PENDING.getStatus())
+                .le(AiFileGenerateTask::getCreateTime, LocalDateTime.now().minusSeconds(5))
                 .orderByAsc(AiFileGenerateTask::getCreateTime)
                 .last("LIMIT " + limit));
     }
+
 
     @Override
     public boolean claimTask(Long id) {

@@ -119,27 +119,15 @@ public class AiProjectFile extends BaseEntity {
     @Schema(description = "通知状态 (0:待通知, 1:成功, 2:失败)", example = "0")
     private Integer notificationStatus;
 
-/* todo 生成文件使用    *//**
-     * 生成状态: DRAFT(草稿/未生成), GENERATING(生成中), SUCCESS(成功), FAILED(失败)
-     *//*
-    @Schema(description = "生成状态", example = "DRAFT")
+    @Schema(description = "生成状态:DRAFT-未生成 GENERATING-生成中 SUCCESS-成功 FAILED-失败;NULL表示上传类型")
     private String generateStatus;
 
-    *//**
-     * 异步任务ID (用于关联生成任务)
-     *//*
-    @Schema(description = "异步任务ID")
+    @Schema(description = "最近一次生成任务编号(=生成文件fileId)")
     private String taskId;
 
-    *//**
-     * 生成失败时的错误信息
-     *//*
     @Schema(description = "生成失败原因")
     private String generateErrorMsg;
 
-    *//**
-     * 实际生成完成的时间
-     *//*
     @Schema(description = "生成完成时间")
-    private LocalDateTime generatedTime;*/
+    private LocalDateTime generatedTime;
 }
