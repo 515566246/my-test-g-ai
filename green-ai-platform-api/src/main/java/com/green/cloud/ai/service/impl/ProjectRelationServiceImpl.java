@@ -1,6 +1,7 @@
 package com.green.cloud.ai.service.impl;
 
 import cn.hutool.core.bean.BeanUtil;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.green.cloud.ai.api.dto.req.ProjectRelationPageReqVO;
 import com.green.cloud.ai.api.dto.resp.ProjectRelationRespDTO;
@@ -68,4 +69,18 @@ public class ProjectRelationServiceImpl extends ServiceImpl<ProjectRelationMappe
             return pageResult;
         }
 
+    @Override
+    public ProjectRelationRespDTO getByReportProjectId(Long reportProjectId) {
+        if (reportProjectId == null) {
+            return null;
+        }
+        ProjectRelation relation = baseMapper.selectOne(Wrappers.lambdaQuery(ProjectRelation.class)
+                .eq(ProjectRelation::getReportProjectId, reportProjectId)
+                .orderByDesc(ProjectRelation::getCreateTime)
+                .last("LIMIT 1"));
+        if (relation == null) {
+            return null;
+        }
+        return BeanUtil.copyProperties(relation, ProjectRelationRespDTO.class);
+    }
 }

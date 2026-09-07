@@ -16,10 +16,13 @@ import com.green.cloud.product.wind.api.project.ProjectDetailApi;
 import com.green.cloud.product.wind.api.project.dto.req.EditProjectWindReqDTO;
 import com.green.cloud.product.wind.api.project.dto.req.ProjectDetailSaveReqDTO;
 import com.green.cloud.product.wind.api.project.dto.resp.ProjectBaseRespDTO;
+import io.swagger.annotations.ApiOperation;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.util.Assert;
+import org.springframework.web.bind.annotation.GetMapping;
 
 import java.math.BigDecimal;
 import java.util.UUID;
@@ -45,6 +48,8 @@ public class ShanxiProjectIntegrationServiceImpl {
     @Autowired
     private ReportProjectService reportProjectService;
 
+    @Value("${green.ai.default-report-user-id:1}")
+    private Long defaultReportUserId;
 
     /**
      * 根据 ai_project 记录创建可研项目
@@ -68,7 +73,7 @@ public class ShanxiProjectIntegrationServiceImpl {
         request.setCurrentProjectCapacity(aiProject.getCurrentProjectCapacity());
         request.setAiProjectId(aiProjectId);
         // 公司ID可从 aiProject 中获取，若没有则使用默认
-        request.setCompanyId(ShanxiProjectConstant.DEFAULT_COMPANY_ID);
+        request.setCompanyId(defaultReportUserId);
 
         // 3. 调用原有创建方法
         return createProject(request);
@@ -373,5 +378,10 @@ public class ShanxiProjectIntegrationServiceImpl {
         projectRelationService.createProjectRelation(relation);
         log.info("项目关联关系保存成功，陕西项目ID: {}, 可研项目ID: {}, 可研项目编号: {}",
                 aiProjectId, projectId, projectCode);
+    }
+    @GetMapping("/defaultReportUserId")
+    @ApiOperation("查询默认可研项目创建用户ID(配置项: green.ai.default-report-user-id)")
+    public CommonResult<Long> getDefaultReportUserId() {
+        return CommonResult.success(defaultReportUserId);
     }
 }

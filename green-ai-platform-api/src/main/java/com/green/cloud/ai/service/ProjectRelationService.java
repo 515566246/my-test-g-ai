@@ -20,4 +20,6 @@ public interface ProjectRelationService extends IService<ProjectRelation>{
         ProjectRelation getProjectRelation(Long id);
 
         PageResult<ProjectRelationRespDTO> getProjectRelationPage(ProjectRelationPageReqVO pageQuery);
+
+    ProjectRelationRespDTO getByReportProjectId(Long reportProjectId);
 }

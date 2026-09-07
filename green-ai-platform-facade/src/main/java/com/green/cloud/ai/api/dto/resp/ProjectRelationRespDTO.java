@@ -29,4 +29,12 @@ public class ProjectRelationRespDTO {
     @ApiModelProperty("创建源：0-系统自动创建，1-人工关联")
     private Short createType;
 
+    @ApiModelProperty("可研项目状态快照;9=计算完成终态")
+    private String reportProjectStatus;
+
+    @ApiModelProperty("参数同步标记:0-未同步 1-已同步")
+    private Integer isSynCompleted;
+
+    @ApiModelProperty("可研计算结果参数JSON(SxProjectResultDTO)")
+    private String reportParamResult;
 }
