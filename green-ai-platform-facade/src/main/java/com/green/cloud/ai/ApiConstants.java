@@ -12,7 +12,7 @@ public class ApiConstants {
      * 注意，需要保证和 spring.application.name 保持一致
      */
     public static final String NAME = "green-ai-platform-api";
-    public static final String PREFIX = RPC_API_PREFIX + "/det";
+    public static final String PREFIX = RPC_API_PREFIX + "/ai";
     public static final String VERSION = "0.0.1";
 
 }

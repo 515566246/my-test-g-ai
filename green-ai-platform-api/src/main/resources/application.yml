@@ -68,17 +68,12 @@ green:
     description: 项目骨架
     version: 1.0.0-SNAPSHOT
     base-package: com.green.cloud.ai
+  ai:
+    default-report-user-id: 1               # 默认可研项目创建用户ID
+report:
+  rpc:
+    base-url: http://green-report-service   # report服务基础地址(到根路径,不带/rpc-api)
 
-reverse:
-  algorithm:
-    api:
-      url: "https://spatial.wh-ge.com/whln-gis-api/las"
-    earthwork:
-      api:
-        path: /earthwork/execute     # 土石方的量
-    steel_bar:
-      api:
-        path: /steel_bar/math # 钢筋使用量 -暂定风机基础使用
 
 
 rustfs:
@@ -93,12 +88,3 @@ rustfs:
     public-name: yunnan-public
   token:
     expire: 3600
-
-# SFTP 配置 云南本地服务器
-app:
-  sftp:
-    host: 124.193.179.242
-    port: 22022
-    username: root
-    password: wuhuanGE6688
-    timeout: 30000
