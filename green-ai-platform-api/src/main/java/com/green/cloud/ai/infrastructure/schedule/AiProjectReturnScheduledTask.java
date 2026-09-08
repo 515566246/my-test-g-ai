@@ -24,7 +24,7 @@ import java.util.List;
 public class AiProjectReturnScheduledTask {
 
     /** 可研项目终态状态值（report_project.project_status=9 计算完成） */
-    private static final String REPORT_STATUS_COMPLETED = "9";
+    public static final String REPORT_STATUS_COMPLETED = "9";
 
     /** 单轮同步 relation 最大条数 */
     private static final int SYNC_BATCH_SIZE = 100;
@@ -116,7 +116,8 @@ public class AiProjectReturnScheduledTask {
         Long reportProjectId = relation.getReportProjectId();
         ReportProjectPO reportProject = reportProjectService.getById(reportProjectId);
         if (reportProject == null) {
-            log.warn("[关联同步] 可研项目不存在, relationId={}, reportProjectId={}", relation.getId(), reportProjectId);
+            log.warn("[关联同步] 可研项目不存在,关系表记录将被删除, relationId={}, reportProjectId={}", relation.getId(), reportProjectId);
+            projectRelationService.deleteProjectRelation(relation.getId());
             return;
         }
         // 兼容 projectStatus 为 Integer 或 String
@@ -136,7 +137,4 @@ public class AiProjectReturnScheduledTask {
             }
         }
     }
-
-
-
 }

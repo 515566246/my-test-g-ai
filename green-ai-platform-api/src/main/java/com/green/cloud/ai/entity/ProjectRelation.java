@@ -69,4 +69,8 @@ public class ProjectRelation extends BaseEntity {
      * 创建源：0-系统自动创建，1-人工关联
      */
     private Short createType;
+    /**
+     *  是否定稿  0 - 未定稿 1 - 已定稿
+     */
+    private Integer isSelected;
 }
