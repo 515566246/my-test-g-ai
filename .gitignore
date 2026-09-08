@@ -40,4 +40,4 @@ build/
 .DS_Store
 /logs/
 test.md
-.idea/uiDesigner.xml
+.idea/
