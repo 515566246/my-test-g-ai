@@ -37,10 +37,6 @@ import java.util.concurrent.CompletableFuture;
 @Slf4j
 @Service
 public class AiProjectFileServiceImpl extends ServiceImpl<AiProjectFileMapper, AiProjectFile> implements AiProjectFileService {
-
-
-    @Autowired
-    private AiProjectService aiProjectService;
     @Autowired
     private ConfigDataService configDataService;
 

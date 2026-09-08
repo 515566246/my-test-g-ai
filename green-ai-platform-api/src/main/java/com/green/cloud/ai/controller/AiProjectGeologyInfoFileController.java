@@ -30,7 +30,7 @@ public class AiProjectGeologyInfoFileController {
     private AiProjectGeologyInfoFileService geologyInfoFileService;
 
     @GetMapping("/listFileTypeTags")
-    @ApiOperation("查询文件类型标签枚举(供前端选择; 可按板块过滤, 不传返回全部), 后续新增标签同步扩展")
+    @ApiOperation("查询文件类型标签列表(5个固定标签)")
     public CommonResult<List<GeologyFileTypeTagVO>> listFileTypeTags(
             @RequestParam(value = "dataCategory", required = false) String dataCategory) {
         List<GeologyFileTypeTagVO> result = Arrays.stream(GeologyFileTypeTagEnum.values())
