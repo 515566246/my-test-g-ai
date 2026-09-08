@@ -37,7 +37,7 @@ public class AiProjectGeologyInfoFile extends BaseEntity {
     private Long refLibraryId;
 
     @Schema(description = "外部库数据Code(该文件解析后在外部库生成的数据code), 未生成为NULL")
-    private Long refLibraryCode;
+    private String refLibraryCode;
 
     @Schema(description = "文件类型标签: 地勘报告/场区地形图/测风塔/ERA5数据等")
     private String fileTypeTag;

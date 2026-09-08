@@ -79,4 +79,12 @@ public class AiProjectGeologyInfoFileController {
         geologyInfoFileService.startParse(id);
         return CommonResult.success(true);
     }
+
+    @PostMapping("/updateFilePath")
+    @ApiOperation("根据条目ID更新文件存储路径")
+    public CommonResult<Boolean> updateFilePath(@RequestParam("id") Long id,
+                                                @RequestParam("filePath") String filePath) {
+        geologyInfoFileService.updateFilePath(id, filePath);
+        return CommonResult.success(true);
+    }
 }

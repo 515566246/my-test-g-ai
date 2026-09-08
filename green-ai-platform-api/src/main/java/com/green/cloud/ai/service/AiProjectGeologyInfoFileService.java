@@ -45,6 +45,11 @@ public interface AiProjectGeologyInfoFileService extends IService<AiProjectGeolo
     void startParse(Long id);
 
     /**
+     * 根据条目ID更新文件存储路径
+     */
+    void updateFilePath(Long id, String filePath);
+
+    /**
      * 解析结果写回（外部服务回调）：SUCCESS / FAILED
      * 解析成功且外部库生成了对应数据时，同时回填 refLibraryId
      */

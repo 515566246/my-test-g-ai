@@ -2,24 +2,32 @@ package com.green.cloud.ai.service.impl;
 
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.StrUtil;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.green.cloud.ai.api.dto.req.GeologyInfoFileAddReqDTO;
 import com.green.cloud.ai.api.dto.req.GeologyTowerImageDTO;
 import com.green.cloud.ai.api.dto.resp.GeologyInfoGroupRespDTO;
+import com.green.cloud.ai.entity.AiProject;
 import com.green.cloud.ai.entity.AiProjectGeologyInfoFile;
 import com.green.cloud.ai.enums.GeologyDataCategoryEnum;
 import com.green.cloud.ai.enums.GeologyFileTypeTagEnum;
 import com.green.cloud.ai.enums.GeologyParseStatusEnum;
 import com.green.cloud.ai.mapper.AiProjectGeologyInfoFileMapper;
 import com.green.cloud.ai.service.AiProjectGeologyInfoFileService;
+import com.green.cloud.ai.service.AiProjectService;
 import com.green.cloud.framework.common.exception.ServiceException;
+import com.green.cloud.framework.common.pojo.CommonResult;
+import com.green.cloud.framework.common.util.json.JsonUtils;
+import com.green.cloud.product.shanxi.AiProjectGeologyInfoFileFeign;
+import com.green.cloud.product.shanxi.dto.SXCreateGeologyReqVO;
+import com.green.cloud.product.shanxi.dto.SXCreateGeologyRespDTO;
+import lombok.AllArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.List;
-import java.util.Map;
+import javax.annotation.Resource;
+import java.util.*;
 import java.util.stream.Collectors;
 
 /**
@@ -28,8 +36,17 @@ import java.util.stream.Collectors;
  * </p>
  */
 @Service
+@Slf4j
 public class AiProjectGeologyInfoFileServiceImpl extends ServiceImpl<AiProjectGeologyInfoFileMapper, AiProjectGeologyInfoFile>
         implements AiProjectGeologyInfoFileService {
+
+    @Resource
+    private AiProjectGeologyInfoFileMapper aiProjectGeologyInfoFileMapper;
+    @Resource
+    private AiProjectGeologyInfoFileFeign aiProjectGeologyInfoFileFeign;
+    @Resource
+    private AiProjectService aiProjectService;
+
 
     @Override
     public Long addItem(GeologyInfoFileAddReqDTO reqDTO) {
@@ -40,6 +57,17 @@ public class AiProjectGeologyInfoFileServiceImpl extends ServiceImpl<AiProjectGe
         if (StrUtil.isBlank(reqDTO.getFilePath())) {
             throw new ServiceException(400, "文件条目必须填写存储路径");
         }
+
+        if (isGeologyOrTerrain(reqDTO.getFileTypeTag())) {
+            LambdaQueryWrapper<AiProjectGeologyInfoFile> wrapper = new LambdaQueryWrapper<>();
+            wrapper.eq(AiProjectGeologyInfoFile::getAiProjectId, reqDTO.getAiProjectId());
+            wrapper.eq(AiProjectGeologyInfoFile::getFileTypeTag, reqDTO.getFileTypeTag());
+            List<AiProjectGeologyInfoFile> aiProjectGeologyInfoFiles = aiProjectGeologyInfoFileMapper.selectList(wrapper);
+            if (!CollUtil.isEmpty(aiProjectGeologyInfoFiles)) {
+                throw new ServiceException(400, "地勘报告或者地形图需要保持唯一");
+            }
+        }
+
 
         AiProjectGeologyInfoFile entity = new AiProjectGeologyInfoFile()
                 .setAiProjectId(reqDTO.getAiProjectId())
@@ -68,6 +96,15 @@ public class AiProjectGeologyInfoFileServiceImpl extends ServiceImpl<AiProjectGe
                     .collect(Collectors.toList());
             saveBatch(images);
         }
+        if (isGeologyOrTerrain(reqDTO.getFileTypeTag())) {
+            SXCreateGeologyRespDTO checkedData = syncToSx(reqDTO.getAiProjectId(), reqDTO.getFileTypeTag(), reqDTO.getFilePath());
+            if (Objects.nonNull(checkedData)) {
+                entity.setRefLibraryId(checkedData.getGeologyId());
+                entity.setRefLibraryCode(checkedData.getGeologyCode());
+            }
+        }
+        updateById(entity);
+
         return entity.getId();
     }
 
@@ -151,6 +188,22 @@ public class AiProjectGeologyInfoFileServiceImpl extends ServiceImpl<AiProjectGe
     }
 
     @Override
+    public void updateFilePath(Long id, String filePath) {
+        if (StrUtil.isBlank(filePath)) {
+            throw new ServiceException(400, "存储路径不能为空");
+        }
+        AiProjectGeologyInfoFile entity = getById(id);
+        if (entity == null) {
+            throw new ServiceException(400, "条目不存在: " + id);
+        }
+        updateById(new AiProjectGeologyInfoFile().setId(id).setFilePath(filePath));
+
+        if (isGeologyOrTerrain(entity.getFileTypeTag())) {
+            syncToSx(entity.getAiProjectId(), entity.getFileTypeTag(), filePath);
+        }
+    }
+
+    @Override
     public void handleParseResult(Long id, String parseStatus, Long refLibraryId) {
         GeologyParseStatusEnum status = GeologyParseStatusEnum.of(parseStatus);
         if (status == null || status == GeologyParseStatusEnum.UPLOADED || status == GeologyParseStatusEnum.PARSING) {
@@ -166,5 +219,32 @@ public class AiProjectGeologyInfoFileServiceImpl extends ServiceImpl<AiProjectGe
         if (!updated) {
             throw new ServiceException(400, "状态流转失败，条目不存在或不在解析中: " + id);
         }
+    }
+
+    /**
+     * 是否地勘报告/场区地形图（这两类项目内唯一，且需要同步到陕西外部库）
+     */
+    private boolean isGeologyOrTerrain(String fileTypeTag) {
+        return GeologyFileTypeTagEnum.SITE_TERRAIN_MAP.getTag().equals(fileTypeTag)
+                || GeologyFileTypeTagEnum.GEOLOGY_REPORT.getTag().equals(fileTypeTag);
+    }
+
+    /**
+     * 同步地勘/地形文件到陕西外部库，返回外部库生成的数据（未生成则为 null）
+     */
+    private SXCreateGeologyRespDTO syncToSx(Long aiProjectId, String fileTypeTag, String filePath) {
+        SXCreateGeologyReqVO reqVO = new SXCreateGeologyReqVO();
+        if (GeologyFileTypeTagEnum.GEOLOGY_REPORT.getTag().equals(fileTypeTag)) {
+            reqVO.setGeologyFilePath(filePath);
+        }
+        if (GeologyFileTypeTagEnum.SITE_TERRAIN_MAP.getTag().equals(fileTypeTag)) {
+            reqVO.setTerrainFilePath(filePath);
+        }
+        reqVO.setSxProjectId(aiProjectId);
+        AiProject aiProject = aiProjectService.getAiProject(aiProjectId);
+        reqVO.setCoordinate(JsonUtils.toJsonString(aiProject.getCoordinate()));
+        CommonResult<SXCreateGeologyRespDTO> result = aiProjectGeologyInfoFileFeign.saveSxGeology(reqVO);
+        log.info("陕西项目保存地质地形数据:{}", result);
+        return result.getCheckedData();
     }
 }
