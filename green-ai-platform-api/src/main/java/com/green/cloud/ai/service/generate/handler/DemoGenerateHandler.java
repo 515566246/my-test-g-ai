@@ -1,17 +1,10 @@
 package com.green.cloud.ai.service.generate.handler;
 
-import cn.hutool.core.util.StrUtil;
-import cn.hutool.json.JSONObject;
-import cn.hutool.json.JSONUtil;
 import com.green.cloud.ai.api.dto.req.ai.FileInfoDTO;
 import com.green.cloud.ai.entity.AiFileGenerateTask;
-import com.green.cloud.ai.entity.AiProject;
-import com.green.cloud.ai.service.AiProjectService;
 import com.green.cloud.ai.service.generate.AiFileGenerateHandler;
 import org.springframework.stereotype.Component;
 
-import javax.annotation.Resource;
-import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -25,9 +18,9 @@ public class DemoGenerateHandler implements AiFileGenerateHandler {
 
     /** 路由键 = 行表 fileTypeTag 文案，逐字一致（含空格标点）；此处为示范占位值 */
     private static final String GENERATE_TYPE = "DEMO示例-复制本类后替换";
-
-    @Resource
-    private AiProjectService aiProjectService;
+//
+//    @Resource
+//    private AiProjectService aiProjectService;
 
     @Override
     public String supportGenerateType() {
@@ -48,7 +41,7 @@ public class DemoGenerateHandler implements AiFileGenerateHandler {
 
     @Override
     public List<FileInfoDTO> doGenerate(AiFileGenerateTask task) {
-        // ===== 1. 取参 =====
+/*        // ===== 1. 取参 =====
         JSONObject params = StrUtil.isBlank(task.getParams())
                 ? new JSONObject() : JSONUtil.parseObj(task.getParams());
         Long aiProjectId = task.getAiProjectId();
@@ -74,6 +67,7 @@ public class DemoGenerateHandler implements AiFileGenerateHandler {
         List<FileInfoDTO> result = new ArrayList<>();
         result.add(file);
         // ★ 必须返回非空列表：返回空会被判定为生成失败（"生成完成但未返回任何文件"）
-        return result;
+        return result;*/
+        return null;
     }
 }
