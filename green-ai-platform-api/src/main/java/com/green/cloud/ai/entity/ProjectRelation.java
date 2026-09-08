@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.green.cloud.framework.mybatis.core.dataobject.BaseEntity;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.experimental.Accessors;
@@ -54,6 +55,15 @@ public class ProjectRelation extends BaseEntity {
      * 创建的项目类型对应reporti.item_type：1-光伏，2-风电等
      */
     private Short reportItemType;
+
+    @Schema(description = "可研项目状态快照(来自report_project.project_status);9=计算完成终态")
+    private String reportProjectStatus;
+
+    @Schema(description = "参数同步标记:0-未同步 1-已同步")
+    private Integer isSynCompleted;
+
+    @Schema(description = "可研计算结果参数JSON(SxProjectResultDTO)")
+    private String reportParamResult;
 
     /**
      * 创建源：0-系统自动创建，1-人工关联
