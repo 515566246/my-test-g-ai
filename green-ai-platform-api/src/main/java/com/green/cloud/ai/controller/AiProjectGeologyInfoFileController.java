@@ -47,7 +47,7 @@ public class AiProjectGeologyInfoFileController {
     }
 
     @PostMapping("/addItem")
-    @ApiOperation("添加条目(文件/外部库引用); 地勘、地形类文件传needParse=true, 落库后进入待解析状态")
+    @ApiOperation("添加条目 地勘、地形类文件传needParse=true, 落库后进入待解析状态")
     public CommonResult<Long> addItem(@Valid @RequestBody GeologyInfoFileAddReqDTO reqDTO) {
         return CommonResult.success(geologyInfoFileService.addItem(reqDTO));
     }
