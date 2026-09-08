@@ -2,6 +2,7 @@ package com.green.cloud.ai.controller;
 
 import com.green.cloud.ai.api.dto.req.ProjectRelationPageReqVO;
 import com.green.cloud.ai.api.dto.resp.ProjectRelationRespDTO;
+import com.green.cloud.ai.api.dto.resp.SxProjectResultDTO;
 import com.green.cloud.ai.entity.ProjectRelation;
 import com.green.cloud.ai.service.ProjectRelationService;
 import com.green.cloud.framework.common.pojo.CommonResult;
@@ -64,4 +65,13 @@ public class ProjectRelationController {
             PageResult<ProjectRelationRespDTO> pageResult = service.getProjectRelationPage(pageReqDTO);
             return CommonResult.success(pageResult);
         }
+
+    @ApiOperation("手动同步可研主要数据")
+    @GetMapping("/synAiProjectRelation")
+    @PermitAll
+    public CommonResult<SxProjectResultDTO> synAiProjectRelationId(Long projectRelationId) {
+        ProjectRelation byId = service.getById(projectRelationId);
+        SxProjectResultDTO sxProjectResultDTO = service.fetchReportResult(byId);
+        return CommonResult.success(sxProjectResultDTO);
+    }
 }

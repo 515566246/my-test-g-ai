@@ -5,14 +5,19 @@ import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.green.cloud.ai.api.dto.req.ProjectRelationPageReqVO;
 import com.green.cloud.ai.api.dto.resp.ProjectRelationRespDTO;
+import com.green.cloud.ai.api.dto.resp.SxProjectResultDTO;
+import com.green.cloud.ai.domain.rpc.ReportSxResultApi;
 import com.green.cloud.ai.entity.ProjectRelation;
 import com.green.cloud.ai.mapper.ProjectRelationMapper;
 import com.green.cloud.ai.service.ProjectRelationService;
 import com.green.cloud.framework.common.pojo.PageResult;
+import com.green.cloud.framework.common.util.json.JsonUtils;
 import com.green.cloud.framework.mybatis.core.query.LambdaQueryWrapperX;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import javax.annotation.Resource;
 
 /**
  * 项目关联关系表：用于AI项目与外部可研项目的关联绑定 服务实现类
@@ -22,6 +27,8 @@ import org.springframework.transaction.annotation.Transactional;
 public class ProjectRelationServiceImpl extends ServiceImpl<ProjectRelationMapper, ProjectRelation> implements ProjectRelationService {
 
 
+        @Resource
+        private ReportSxResultApi reportSxResultApi;
         @Override
         @Transactional(rollbackFor = Exception.class)
         public Long createProjectRelation(ProjectRelation entity) {
@@ -82,5 +89,23 @@ public class ProjectRelationServiceImpl extends ServiceImpl<ProjectRelationMappe
             return null;
         }
         return BeanUtil.copyProperties(relation, ProjectRelationRespDTO.class);
+    }
+
+    @Override
+    public SxProjectResultDTO fetchReportResult(ProjectRelation relation) {
+        Long reportProjectId = relation.getReportProjectId();
+        log.info("[关联同步] 调用结果接口(Feign), reportProjectId={}", reportProjectId);
+        SxProjectResultDTO result = reportSxResultApi.getSxProjectResult(reportProjectId).getCheckedData();
+        log.info("[关联同步] 调用结果接口(Feign), result={}", result);
+        if (result == null) {
+            throw new IllegalStateException("结果接口返回data为空, reportProjectId=" + reportProjectId);
+        }
+
+        this.update(Wrappers.lambdaUpdate(ProjectRelation.class)
+                .eq(ProjectRelation::getId, relation.getId())
+                .set(ProjectRelation::getReportProjectStatus, 9)
+                .set(ProjectRelation::getIsSynCompleted, 1)
+                .set(ProjectRelation::getReportParamResult, JsonUtils.toJsonString(result)));
+        return result;
     }
 }

@@ -1,28 +1,26 @@
 package com.green.cloud.ai.infrastructure.schedule;
 
-import cn.hutool.json.JSONObject;
-import cn.hutool.json.JSONUtil;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.green.cloud.ai.api.dto.resp.SxProjectResultDTO;
 import com.green.cloud.ai.entity.AiProject;
 import com.green.cloud.ai.entity.ProjectRelation;
 import com.green.cloud.ai.entity.ReportProjectPO;
-import com.green.cloud.ai.infrastructure.configuration.ReportRpcConfig;
 import com.green.cloud.ai.service.AiProjectService;
 import com.green.cloud.ai.service.ProjectRelationService;
 import com.green.cloud.ai.service.ReportProjectService;
 import com.green.cloud.ai.service.impl.ShanxiProjectIntegrationServiceImpl;
 import com.green.cloud.framework.common.util.json.JsonUtils;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
-import org.springframework.web.client.RestTemplate;
 
 import javax.annotation.Resource;
 import java.util.List;
 
+/**
+ *
+ * 同步 隐式跑项目的 主要信息参数
+ */
 @Slf4j
 @Component
 public class AiProjectReturnScheduledTask {
@@ -45,11 +43,7 @@ public class AiProjectReturnScheduledTask {
     @Resource
     private ReportProjectService reportProjectService;
 
-    @Resource
-    private ReportRpcConfig reportRpcConfig;
 
-    @Resource
-    private RestTemplate restTemplate;
 
     // ==================== 任务1：重跑项目创建 ====================
 
@@ -128,11 +122,10 @@ public class AiProjectReturnScheduledTask {
             return;
         }
         // 兼容 projectStatus 为 Integer 或 String
-        Object statusObj = reportProject.getProjectStatus();
-        String projectStatus = statusObj == null ? null : String.valueOf(statusObj);
-        if (REPORT_STATUS_COMPLETED.equals(projectStatus)) {
+        Integer projectStatus = reportProject.getProjectStatus();
+        if (REPORT_STATUS_COMPLETED.equals(String.valueOf(projectStatus))) {
             // 先拉结果,成功才写终态;拉取失败抛异常走外层catch,保持非终态下轮重试
-            SxProjectResultDTO result = fetchReportResult(reportProjectId);
+            SxProjectResultDTO result = projectRelationService.fetchReportResult(relation);
             projectRelationService.update(Wrappers.lambdaUpdate(ProjectRelation.class)
                     .eq(ProjectRelation::getId, relation.getId())
                     .set(ProjectRelation::getReportProjectStatus, REPORT_STATUS_COMPLETED)
@@ -151,23 +144,6 @@ public class AiProjectReturnScheduledTask {
         }
     }
 
-    private SxProjectResultDTO fetchReportResult(Long reportProjectId) {
-        String url = reportRpcConfig.getBaseUrl() + "/rpc-api/report/sx/project/" + reportProjectId + "/result";
-        log.info("[关联同步] 调用结果接口, url={}", url);
-        ResponseEntity<String> response = restTemplate.getForEntity(url, String.class);
-        String body = response.getBody();
-        if (response.getStatusCode() != HttpStatus.OK || body == null) {
-            throw new IllegalStateException("结果接口响应异常, httpStatus=" + response.getStatusCode());
-        }
-        JSONObject json = JSONUtil.parseObj(body);
-        Integer code = json.getInt("code");
-        if (code == null || code != 200) {
-            throw new IllegalStateException("结果接口返回失败, code=" + code + ", msg=" + json.getStr("msg"));
-        }
-        JSONObject data = json.getJSONObject("data");
-        if (data == null) {
-            throw new IllegalStateException("结果接口返回data为空");
-        }
-        return data.toBean(SxProjectResultDTO.class);
-    }
+
+
 }

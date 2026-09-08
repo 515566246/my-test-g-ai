@@ -57,7 +57,7 @@ public class ProjectRelation extends BaseEntity {
     private Short reportItemType;
 
     @Schema(description = "可研项目状态快照(来自report_project.project_status);9=计算完成终态")
-    private String reportProjectStatus;
+    private Integer reportProjectStatus;
 
     @Schema(description = "参数同步标记:0-未同步 1-已同步")
     private Integer isSynCompleted;

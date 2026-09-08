@@ -3,6 +3,7 @@ package com.green.cloud.ai.service;
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.green.cloud.ai.api.dto.req.ProjectRelationPageReqVO;
 import com.green.cloud.ai.api.dto.resp.ProjectRelationRespDTO;
+import com.green.cloud.ai.api.dto.resp.SxProjectResultDTO;
 import com.green.cloud.ai.entity.ProjectRelation;
 import com.green.cloud.framework.common.pojo.PageResult;
 
@@ -22,4 +23,6 @@ public interface ProjectRelationService extends IService<ProjectRelation>{
         PageResult<ProjectRelationRespDTO> getProjectRelationPage(ProjectRelationPageReqVO pageQuery);
 
     ProjectRelationRespDTO getByReportProjectId(Long reportProjectId);
+
+    SxProjectResultDTO fetchReportResult(ProjectRelation relation);
 }
