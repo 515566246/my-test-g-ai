@@ -25,7 +25,10 @@ public enum GeologyFileTypeTagEnum {
     EIA_REPORT("EIA_REPORT", "环评报告", GeologyDataCategoryEnum.ENVIRONMENT),
 
     // 水保数据
-    SOIL_WATER_REPORT("SOIL_WATER_REPORT", "水保报告", GeologyDataCategoryEnum.WATER_CONSERVANCY);
+    SOIL_WATER_REPORT("SOIL_WATER_REPORT", "水保报告", GeologyDataCategoryEnum.WATER_CONSERVANCY),
+    // 核查文件
+    VERIFICATION_FIlE("VERIFICATION_FIlE", "核查文件", GeologyDataCategoryEnum.VERIFICATION),
+    ;
 
     /** 标签编码(落库值) */
     private final String tag;
