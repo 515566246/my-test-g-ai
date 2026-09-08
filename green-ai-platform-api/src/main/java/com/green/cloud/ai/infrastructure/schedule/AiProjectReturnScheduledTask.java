@@ -1,7 +1,6 @@
 package com.green.cloud.ai.infrastructure.schedule;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
-import com.green.cloud.ai.api.dto.resp.SxProjectResultDTO;
 import com.green.cloud.ai.entity.AiProject;
 import com.green.cloud.ai.entity.ProjectRelation;
 import com.green.cloud.ai.entity.ReportProjectPO;
@@ -9,7 +8,6 @@ import com.green.cloud.ai.service.AiProjectService;
 import com.green.cloud.ai.service.ProjectRelationService;
 import com.green.cloud.ai.service.ReportProjectService;
 import com.green.cloud.ai.service.impl.ShanxiProjectIntegrationServiceImpl;
-import com.green.cloud.framework.common.util.json.JsonUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
@@ -125,12 +123,7 @@ public class AiProjectReturnScheduledTask {
         Integer projectStatus = reportProject.getProjectStatus();
         if (REPORT_STATUS_COMPLETED.equals(String.valueOf(projectStatus))) {
             // 先拉结果,成功才写终态;拉取失败抛异常走外层catch,保持非终态下轮重试
-            SxProjectResultDTO result = projectRelationService.fetchReportResult(relation);
-            projectRelationService.update(Wrappers.lambdaUpdate(ProjectRelation.class)
-                    .eq(ProjectRelation::getId, relation.getId())
-                    .set(ProjectRelation::getReportProjectStatus, REPORT_STATUS_COMPLETED)
-                    .set(ProjectRelation::getIsSynCompleted, 1)
-                    .set(ProjectRelation::getReportParamResult, JsonUtils.toJsonString(result)));
+            projectRelationService.fetchReportResult(relation);
             log.info("[关联同步] 状态=9参数同步成功, relationId={}, reportProjectId={}", relation.getId(), reportProjectId);
         } else {
             // 非终态:仅刷新状态快照(有变化才更新)
