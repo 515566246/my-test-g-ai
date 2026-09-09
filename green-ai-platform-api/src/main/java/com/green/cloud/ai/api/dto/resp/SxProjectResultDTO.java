@@ -4,6 +4,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
 import java.io.Serializable;
+import java.util.List;
 
 /**
  * 山西可研项目计算结果DTO（/rpc-api/report/sx/project/{projectId}/result 返回 data 结构）
@@ -75,6 +76,9 @@ public class SxProjectResultDTO implements Serializable {
     @Schema(description = "新建进站道路信息（对应 ${entry_road_information}）")
     private String entryRoadInfo;
 
-    @Schema(description = "风机信息（风电场发电量表 JSON，对应 ${projectWindPowerFarmTableData}）")
-    private String windFarmTable;
+    @Schema(description = "风机信息（风电场发电量表 JSON，对应 ${projectWindPowerFarmPowerTableData}）")
+    private String projectWindPowerFarmPowerTableData;
+
+    @Schema(description = "地理文件kml等等相关文件")
+    private List<GeoFile> geoFiles;
 }
