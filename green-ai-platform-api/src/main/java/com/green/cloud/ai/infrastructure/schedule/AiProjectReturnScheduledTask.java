@@ -129,7 +129,7 @@ public class AiProjectReturnScheduledTask {
             projectRelationService.fetchReportResult(relation);
             log.info("[关联同步] 计算完成参数同步成功(含资本金财务内部收益率), relationId={}, reportProjectId={}",
                     relation.getId(), reportProjectId);
-            syncCapitalFinancialRate(relation.getAiProjectId(), BigDecimal.valueOf(reportProject.getInternalRateReturnBeforeTax()));
+            syncCapitalFinancialRate(relation,reportProject);
             return;
         }
         log.info("[关联同步] 计算未完成, 仅同步装机容量, relationId={}, reportProjectId={}, itemType={}, projectStatus={}",
@@ -172,11 +172,19 @@ public class AiProjectReturnScheduledTask {
     /**
      * 计算完成时，将资本金财务内部收益率同步到 ai_project
      */
-    private void syncCapitalFinancialRate(Long aiProjectId, BigDecimal capitalFinancialRate) {
+    private void syncCapitalFinancialRate(ProjectRelation relation, ReportProjectPO reportProjectPO) {
+        BigDecimal internalRateReturnBeforeTax = new BigDecimal(reportProjectPO.getInternalRateReturnBeforeTax());
         aiProjectService.update(Wrappers.lambdaUpdate(AiProject.class)
-                .eq(AiProject::getId, aiProjectId)
-                .set(AiProject::getCapitalFinancialRate, capitalFinancialRate));
-        log.info("[关联同步] 资本金财务内部收益率同步完成, aiProjectId={}, capitalFinancialRate={}",
-                aiProjectId, capitalFinancialRate);
+                .eq(AiProject::getId, relation.getAiProjectId())
+                .set(AiProject::getCapitalFinancialRate, internalRateReturnBeforeTax));
+
+        projectRelationService.update(Wrappers.lambdaUpdate(ProjectRelation.class)
+                .eq(ProjectRelation::getId, relation.getId())
+                .set(ProjectRelation::getCurrentProjectCapacity, reportProjectPO.getCurrentProjectCapacity())
+                .set(ProjectRelation::getTotalProjectCapacity, reportProjectPO.getTotalProjectCapacity())
+                .set(ProjectRelation::getCapitalFinancialRate, internalRateReturnBeforeTax));
+
+        log.info("[关联同步] 资本金财务内部收益率，容量 同步完成, relationId={}, reportProjectId={}, capitalFinancialRate={}",
+                relation.getId(), relation.getReportProjectId(), internalRateReturnBeforeTax);
     }
 }
