@@ -140,10 +140,17 @@ public class ProjectRelationServiceImpl extends ServiceImpl<ProjectRelationMappe
     private AiProjectService aiProjectService;
 
     @Override
-    public ProjectMainInfoRespDTO getProjectMainInfo(Long projectRelationId) {
-        ProjectRelation relation = baseMapper.selectById(projectRelationId);
+    public ProjectMainInfoRespDTO getProjectMainInfo(Long aiProjectId) {
+        // 定稿(is_selected=1)优先，其次取最近创建，且要求可研参数结果不为空
+        ProjectRelation relation = baseMapper.selectOne(Wrappers.lambdaQuery(ProjectRelation.class)
+                .eq(ProjectRelation::getAiProjectId, aiProjectId)
+                .isNotNull(ProjectRelation::getReportParamResult)
+                .orderByDesc(ProjectRelation::getIsSelected)
+                .orderByDesc(ProjectRelation::getCreateTime)
+                .last("LIMIT 1"));
         if (Objects.isNull(relation)) {
-            throw new ServiceException(400, "项目关联记录不存在，ID: " + projectRelationId);
+            log.warn("[项目主要信息] AI项目未关联报告,或主要信息暂未生成，aiProjectId: {}", aiProjectId);
+            return null;
         }
         AiProject aiProject = aiProjectService.getAiProject(relation.getAiProjectId());
         if (Objects.isNull(aiProject)) {
@@ -151,11 +158,14 @@ public class ProjectRelationServiceImpl extends ServiceImpl<ProjectRelationMappe
         }
         ProjectMainInfoRespDTO respDTO = new ProjectMainInfoRespDTO();
         BeanUtil.copyProperties(relation, respDTO);
-        respDTO.setRelationId(projectRelationId);
+        respDTO.setRelationId(relation.getId());
         respDTO.setReportParamResult(relation.getReportParamResult());
         respDTO.setStageTimeList(buildStageTimeList(aiProject));
+        log.info("[项目主要信息] 查询完成, aiProjectId={}, relationId={}, reportProjectId={}, isSelected={}",
+                aiProjectId, relation.getId(), relation.getReportProjectId(), relation.getIsSelected());
         return respDTO;
     }
+
 
     @Transactional(rollbackFor = Exception.class)
     @Override

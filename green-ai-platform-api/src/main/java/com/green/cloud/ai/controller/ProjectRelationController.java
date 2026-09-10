@@ -80,11 +80,11 @@ public class ProjectRelationController {
 
 
     @Operation(summary = "查询项目主要信息", description = "根据AI项目ID查询项目主要信息，包含各阶段时间及最新定稿的可研参数结果")
-    @Parameter(name = "projectRelationId", description = "项目关系ID", required = true, example = "1024")
+    @Parameter(name = "aiProjectId", description = "aiProjectId", required = true, example = "1024")
     @PermitAll
     @GetMapping("/main-info")
-    public CommonResult<ProjectMainInfoRespDTO> getMainInfo(@RequestParam("projectRelationId") Long projectRelationId) {
-        return CommonResult.success(service.getProjectMainInfo(projectRelationId));
+    public CommonResult<ProjectMainInfoRespDTO> getMainInfo(@RequestParam("aiProjectId") Long aiProjectId) {
+        return CommonResult.success(service.getProjectMainInfo(aiProjectId));
     }
 
     @Operation(summary = "可研报告定稿", description = "手动设置定稿，将项目关联记录的is_selected置为1表示定稿")
