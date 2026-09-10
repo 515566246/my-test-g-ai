@@ -25,6 +25,7 @@ import org.springframework.util.Assert;
 import org.springframework.web.bind.annotation.GetMapping;
 
 import java.math.BigDecimal;
+import java.util.Objects;
 import java.util.UUID;
 
 @Service
@@ -360,7 +361,15 @@ public class ShanxiProjectIntegrationServiceImpl {
         relation.setAiProjectId(aiProjectId);
         relation.setReportProjectId(projectId);
         relation.setCreateType((short) 0); // 0 系统默认创建
-
+        // 装机容量：project_relation 的本期/总规划容量均取 ai_project.currentProjectCapacity
+        AiProject aiProject = aiProjectService.getAiProject(aiProjectId);
+        if (Objects.nonNull(aiProject) && Objects.nonNull(aiProject.getCurrentProjectCapacity())) {
+            BigDecimal capacity = aiProject.getCurrentProjectCapacity();
+            relation.setCurrentProjectCapacity(capacity);
+            relation.setTotalProjectCapacity(capacity);
+        } else {
+            log.warn("[项目关联] ai_project 容量为空，跳过容量字段写入, aiProjectId={}", aiProjectId);
+        }
         // 获取可研项目编号，通过 Feign 查询
         String projectCode = null;
         try {
