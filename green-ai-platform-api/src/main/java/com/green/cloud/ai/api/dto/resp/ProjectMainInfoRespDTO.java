@@ -1,5 +1,6 @@
 package com.green.cloud.ai.api.dto.resp;
 
+import com.green.cloud.sx.dto.SxProjectResultDTO;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 

@@ -4,9 +4,9 @@ import com.baomidou.mybatisplus.extension.service.IService;
 import com.green.cloud.ai.api.dto.req.ProjectRelationPageReqVO;
 import com.green.cloud.ai.api.dto.resp.ProjectMainInfoRespDTO;
 import com.green.cloud.ai.api.dto.resp.ProjectRelationRespDTO;
-import com.green.cloud.ai.api.dto.resp.SxProjectResultDTO;
 import com.green.cloud.ai.entity.ProjectRelation;
 import com.green.cloud.framework.common.pojo.PageResult;
+import com.green.cloud.sx.dto.SxProjectResultDTO;
 
 /**
  * 项目关联关系表：用于AI项目与外部可研项目的关联绑定 服务接口
@@ -25,6 +25,13 @@ public interface ProjectRelationService extends IService<ProjectRelation>{
 
     ProjectRelationRespDTO getByReportProjectId(Long reportProjectId);
 
+/**
+ * Fetches the result report for a specific project relation.
+ * This method retrieves the project result data based on the provided project relation.
+ *
+ * @param relation The project relation object containing necessary information to fetch the report
+ * @return SxProjectResultDTO containing the fetched project result data
+ */
     SxProjectResultDTO fetchReportResult(ProjectRelation relation);
 
 

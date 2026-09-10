@@ -1,8 +1,8 @@
 package com.green.cloud.ai.domain.rpc;
 
 import com.green.cloud.ai.api.dto.resp.ReportParamResultDTO;
-import com.green.cloud.ai.api.dto.resp.SxProjectResultDTO;
 import com.green.cloud.framework.common.pojo.CommonResult;
+import com.green.cloud.sx.dto.SxProjectResultDTO;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
