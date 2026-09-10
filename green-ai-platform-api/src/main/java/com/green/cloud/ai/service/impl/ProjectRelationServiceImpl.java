@@ -9,10 +9,12 @@ import com.green.cloud.ai.api.dto.resp.ProjectRelationRespDTO;
 import com.green.cloud.ai.domain.rpc.ReportSxResultApi;
 import com.green.cloud.ai.entity.AiProject;
 import com.green.cloud.ai.entity.ProjectRelation;
+import com.green.cloud.ai.entity.ReportProjectPO;
 import com.green.cloud.ai.enums.ProjectStageEnum;
 import com.green.cloud.ai.mapper.ProjectRelationMapper;
 import com.green.cloud.ai.service.AiProjectService;
 import com.green.cloud.ai.service.ProjectRelationService;
+import com.green.cloud.ai.service.ReportProjectService;
 import com.green.cloud.framework.common.exception.ServiceException;
 import com.green.cloud.framework.common.pojo.PageResult;
 import com.green.cloud.framework.common.util.json.JsonUtils;
@@ -23,6 +25,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import javax.annotation.Resource;
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.*;
 import java.util.function.Function;
@@ -37,6 +40,13 @@ public class ProjectRelationServiceImpl extends ServiceImpl<ProjectRelationMappe
 
     @Resource
     private ReportSxResultApi reportSxResultApi;
+
+
+    @Resource
+    private ReportProjectService reportProjectService;
+
+    @Resource
+    private AiProjectService aiProjectService;
 
     /**
      * 阶段 -> 时间字段映射，按 ProjectStageEnum 定义顺序展示
@@ -132,12 +142,16 @@ public class ProjectRelationServiceImpl extends ServiceImpl<ProjectRelationMappe
                 .set(ProjectRelation::getReportProjectStatus, 9)
                 .set(ProjectRelation::getIsSynCompleted, 1)
                 .set(ProjectRelation::getReportParamResult, JsonUtils.toJsonString(result)));
+
+        ReportProjectPO reportProject = reportProjectService.getById(reportProjectId);
+        if(reportProject != null) {
+            syncCapitalFinancialRate(relation, reportProject);
+        }
         return result;
     }
 
 
-    @Resource
-    private AiProjectService aiProjectService;
+
 
     @Override
     public ProjectMainInfoRespDTO getProjectMainInfo(Long aiProjectId) {
@@ -203,5 +217,24 @@ public class ProjectRelationServiceImpl extends ServiceImpl<ProjectRelationMappe
         stageTimeVO.setStageName(stageName);
         stageTimeVO.setStageTime(stageTime);
         return stageTimeVO;
+    }
+
+    /**
+     * 计算完成时，将资本金财务内部收益率同步到 ai_project
+     */
+    private void syncCapitalFinancialRate(ProjectRelation relation, ReportProjectPO reportProjectPO) {
+        BigDecimal internalRateReturnBeforeTax = new BigDecimal(reportProjectPO.getInternalRateReturnBeforeTax());
+        aiProjectService.update(Wrappers.lambdaUpdate(AiProject.class)
+                .eq(AiProject::getId, relation.getAiProjectId())
+                .set(AiProject::getCapitalFinancialRate, internalRateReturnBeforeTax));
+
+        update(Wrappers.lambdaUpdate(ProjectRelation.class)
+                .eq(ProjectRelation::getId, relation.getId())
+                .set(ProjectRelation::getCurrentProjectCapacity, reportProjectPO.getCurrentProjectCapacity())
+                .set(ProjectRelation::getTotalProjectCapacity, reportProjectPO.getTotalProjectCapacity())
+                .set(ProjectRelation::getCapitalFinancialRate, internalRateReturnBeforeTax));
+
+        log.info("[关联同步] 资本金财务内部收益率，容量 同步完成, relationId={}, reportProjectId={}, capitalFinancialRate={}",
+                relation.getId(), relation.getReportProjectId(), internalRateReturnBeforeTax);
     }
 }
