@@ -4,6 +4,8 @@ import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
 
+import java.math.BigDecimal;
+
 @Data
 @ApiModel("项目关联关系表：用于AI项目与外部可研项目的关联绑定响应 Response DTO")
 public class ProjectRelationRespDTO {
@@ -37,4 +39,13 @@ public class ProjectRelationRespDTO {
 
     @ApiModelProperty("可研计算结果参数JSON(SxProjectResultDTO)")
     private String reportParamResult;
+
+    @ApiModelProperty("本期项目装机容量")
+    private BigDecimal currentProjectCapacity;
+
+    @ApiModelProperty("项目总规划装机容量")
+    private BigDecimal totalProjectCapacity;
+
+    @ApiModelProperty("资本金财务内部收益率%")
+    private BigDecimal capitalFinancialRate;
 }

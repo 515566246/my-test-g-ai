@@ -12,6 +12,8 @@ import lombok.Getter;
 import lombok.Setter;
 import lombok.experimental.Accessors;
 
+import java.math.BigDecimal;
+
 /**
  * <p>
  * 项目关联关系表：用于AI项目与外部可研项目的关联绑定
@@ -77,4 +79,16 @@ public class ProjectRelation extends BaseEntity {
      *  是否定稿  0 - 未定稿 1 - 已定稿
      */
     private Integer isSelected;
+
+    private BigDecimal currentProjectCapacity;
+
+    /**
+     * 项目总规划装机容量
+     */
+    private BigDecimal totalProjectCapacity;
+
+    /**
+     * 资本金财务内部收益率%
+     */
+    private BigDecimal capitalFinancialRate;
 }
