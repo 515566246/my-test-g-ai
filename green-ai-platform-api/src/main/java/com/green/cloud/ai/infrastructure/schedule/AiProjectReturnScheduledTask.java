@@ -13,6 +13,7 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 import javax.annotation.Resource;
+import java.math.BigDecimal;
 import java.util.List;
 
 /**
@@ -120,21 +121,62 @@ public class AiProjectReturnScheduledTask {
             projectRelationService.deleteProjectRelation(relation.getId());
             return;
         }
-        // 兼容 projectStatus 为 Integer 或 String
         Integer projectStatus = reportProject.getProjectStatus();
-        if (REPORT_STATUS_COMPLETED.equals(String.valueOf(projectStatus))) {
-            // 先拉结果,成功才写终态;拉取失败抛异常走外层catch,保持非终态下轮重试
+        Integer itemType = reportProject.getItemType();
+        if (isCalculationCompleted(itemType, projectStatus)) {
+            log.info("[关联同步] 计算完成, itemType={}, projectStatus={}, relationId={}, reportProjectId={}",
+                    itemType, projectStatus, relation.getId(), reportProjectId);
             projectRelationService.fetchReportResult(relation);
-            log.info("[关联同步] 状态=9参数同步成功, relationId={}, reportProjectId={}", relation.getId(), reportProjectId);
-        } else {
-            // 非终态:仅刷新状态快照(有变化才更新)
-            if (!projectStatus.equals(relation.getReportProjectStatus())) {
-                projectRelationService.update(Wrappers.lambdaUpdate(ProjectRelation.class)
-                        .eq(ProjectRelation::getId, relation.getId())
-                        .set(ProjectRelation::getReportProjectStatus, projectStatus));
-                log.info("[关联同步] 状态刷新, relationId={}, reportProjectId={}, {} -> {}",
-                        relation.getId(), reportProjectId, relation.getReportProjectStatus(), projectStatus);
-            }
+            log.info("[关联同步] 计算完成参数同步成功(含资本金财务内部收益率), relationId={}, reportProjectId={}",
+                    relation.getId(), reportProjectId);
+            syncCapitalFinancialRate(relation.getAiProjectId(), BigDecimal.valueOf(reportProject.getInternalRateReturnBeforeTax()));
+            return;
         }
+        log.info("[关联同步] 计算未完成, 仅同步装机容量, relationId={}, reportProjectId={}, itemType={}, projectStatus={}",
+                relation.getId(), reportProjectId, itemType, projectStatus);
+        syncCapacityFromReportProject(relation.getAiProjectId(), reportProject);
+        if (projectStatus != null && !projectStatus.equals(relation.getReportProjectStatus())) {
+            projectRelationService.update(Wrappers.lambdaUpdate(ProjectRelation.class)
+                    .eq(ProjectRelation::getId, relation.getId())
+                    .set(ProjectRelation::getReportProjectStatus, projectStatus));
+            log.info("[关联同步] 状态刷新, relationId={}, reportProjectId={}, {} -> {}",
+                    relation.getId(), reportProjectId, relation.getReportProjectStatus(), projectStatus);
+        }
+    }
+
+
+    private boolean isCalculationCompleted(Integer itemType, Integer projectStatus) {
+        if (itemType == null || projectStatus == null) {
+            return false;
+        }
+        if (itemType == 3 || itemType == 5) {
+            return projectStatus == 7;
+        }
+        if (itemType == 1 || itemType == 4) {
+            return projectStatus == 9;
+        }
+        return false;
+    }
+
+    /**
+     * 计算未完成时，从 ReportProjectPO 同步本期项目装机容量、项目总规划装机容量到 ai_project
+     */
+    private void syncCapacityFromReportProject(Long aiProjectId, ReportProjectPO reportProject) {
+        aiProjectService.update(Wrappers.lambdaUpdate(AiProject.class)
+                .eq(AiProject::getId, aiProjectId)
+                .set(AiProject::getCurrentProjectCapacity, reportProject.getCurrentProjectCapacity()));
+        log.info("[关联同步] 装机容量同步完成, aiProjectId={}, currentProjectCapacity={}",
+                aiProjectId, reportProject.getCurrentProjectCapacity());
+    }
+
+    /**
+     * 计算完成时，将资本金财务内部收益率同步到 ai_project
+     */
+    private void syncCapitalFinancialRate(Long aiProjectId, BigDecimal capitalFinancialRate) {
+        aiProjectService.update(Wrappers.lambdaUpdate(AiProject.class)
+                .eq(AiProject::getId, aiProjectId)
+                .set(AiProject::getCapitalFinancialRate, capitalFinancialRate));
+        log.info("[关联同步] 资本金财务内部收益率同步完成, aiProjectId={}, capitalFinancialRate={}",
+                aiProjectId, capitalFinancialRate);
     }
 }
