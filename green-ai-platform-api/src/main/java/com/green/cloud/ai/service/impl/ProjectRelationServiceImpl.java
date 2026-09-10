@@ -151,6 +151,8 @@ public class ProjectRelationServiceImpl extends ServiceImpl<ProjectRelationMappe
         }
         ProjectMainInfoRespDTO respDTO = new ProjectMainInfoRespDTO();
         BeanUtil.copyProperties(relation, respDTO);
+        respDTO.setRelationId(projectRelationId);
+        respDTO.setReportParamResult(relation.getReportParamResult());
         respDTO.setStageTimeList(buildStageTimeList(aiProject));
         return respDTO;
     }

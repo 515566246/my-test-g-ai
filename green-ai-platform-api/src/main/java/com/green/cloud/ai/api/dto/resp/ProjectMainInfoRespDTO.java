@@ -29,8 +29,8 @@ public class ProjectMainInfoRespDTO implements Serializable {
     @Schema(description = "可研报告参数结果")
     private SxProjectResultDTO reportParamResult;
 
-    @Schema(description = "是否定稿（true-已定稿）")
-    private Boolean isSelected;
+    @Schema(description = "是否定稿（1-已定稿）")
+    private Integer isSelected;
 
     @Schema(description = "项目阶段时间列表")
     private List<StageTimeVO> stageTimeList;
