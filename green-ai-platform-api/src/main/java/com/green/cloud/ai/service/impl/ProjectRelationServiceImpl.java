@@ -183,12 +183,13 @@ public class ProjectRelationServiceImpl extends ServiceImpl<ProjectRelationMappe
         List<ProjectMainInfoRespDTO.StageTimeVO> stageTimeList = new ArrayList<>();
         // EnumMap 按枚举定义顺序迭代，保证阶段展示顺序与 ProjectStageEnum 一致
         STAGE_TIME_MAPPING.forEach((stage, timeGetter) ->
-                stageTimeList.add(buildStageTime(stage.getDesc(), timeGetter.apply(aiProject))));
+                stageTimeList.add(buildStageTime(stage.getCode(),stage.getDesc(), timeGetter.apply(aiProject))));
         return stageTimeList;
     }
 
-    private ProjectMainInfoRespDTO.StageTimeVO buildStageTime(String stageName, LocalDateTime stageTime) {
+    private ProjectMainInfoRespDTO.StageTimeVO buildStageTime(String code,String stageName, LocalDateTime stageTime) {
         ProjectMainInfoRespDTO.StageTimeVO stageTimeVO = new ProjectMainInfoRespDTO.StageTimeVO();
+        stageTimeVO.setStageCode(code);
         stageTimeVO.setStageName(stageName);
         stageTimeVO.setStageTime(stageTime);
         return stageTimeVO;

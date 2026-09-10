@@ -39,6 +39,9 @@ public class ProjectMainInfoRespDTO implements Serializable {
     @Data
     public static class StageTimeVO implements Serializable {
 
+        @Schema(description = "阶段code")
+        private String stageCode;
+
         @Schema(description = "阶段名称")
         private String stageName;
 
