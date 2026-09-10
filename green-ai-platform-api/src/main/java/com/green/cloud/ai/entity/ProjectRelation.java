@@ -23,7 +23,7 @@ import lombok.experimental.Accessors;
 @Getter
 @Setter
 @Accessors(chain = true)
-@TableName("project_relation")
+@TableName(value = "project_relation",autoResultMap = true)
 public class ProjectRelation extends BaseEntity {
 
     private static final long serialVersionUID = 1L;
