@@ -1,8 +1,11 @@
 package com.green.cloud.ai.entity;
 
 import com.baomidou.mybatisplus.annotation.IdType;
+import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
+import com.baomidou.mybatisplus.extension.handlers.JacksonTypeHandler;
+import com.green.cloud.ai.api.dto.resp.SxProjectResultDTO;
 import com.green.cloud.framework.mybatis.core.dataobject.BaseEntity;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Getter;
@@ -63,7 +66,8 @@ public class ProjectRelation extends BaseEntity {
     private Integer isSynCompleted;
 
     @Schema(description = "可研计算结果参数JSON(SxProjectResultDTO)")
-    private String reportParamResult;
+    @TableField(typeHandler = JacksonTypeHandler.class)
+    private SxProjectResultDTO reportParamResult;
 
     /**
      * 创建源：0-系统自动创建，1-人工关联
