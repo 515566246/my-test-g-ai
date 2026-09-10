@@ -140,33 +140,18 @@ public class ProjectRelationServiceImpl extends ServiceImpl<ProjectRelationMappe
     private AiProjectService aiProjectService;
 
     @Override
-    public ProjectMainInfoRespDTO getProjectMainInfo(Long aiProjectId) {
-        AiProject aiProject = aiProjectService.getAiProject(aiProjectId);
+    public ProjectMainInfoRespDTO getProjectMainInfo(Long projectRelationId) {
+        ProjectRelation relation = baseMapper.selectById(projectRelationId);
+        if (Objects.isNull(relation)) {
+            throw new ServiceException(400, "项目关联记录不存在，ID: " + projectRelationId);
+        }
+        AiProject aiProject = aiProjectService.getAiProject(relation.getReportProjectId());
         if (Objects.isNull(aiProject)) {
-            throw new ServiceException(400, "AI项目不存在，ID: " + aiProjectId);
+            throw new ServiceException(400, "AI项目不存在，ID: " + relation.getReportProjectId());
         }
-        ProjectRelation relation = baseMapper.selectOne(Wrappers.lambdaQuery(ProjectRelation.class)
-                .eq(ProjectRelation::getAiProjectId, aiProjectId)
-                .isNotNull(ProjectRelation::getReportParamResult)
-                .orderByDesc(ProjectRelation::getIsSelected)
-                .orderByDesc(ProjectRelation::getCreateTime)
-                .last("LIMIT 1"));
         ProjectMainInfoRespDTO respDTO = new ProjectMainInfoRespDTO();
-        respDTO.setAiProjectId(aiProjectId);
-        if (Objects.nonNull(relation)) {
-            respDTO.setRelationId(relation.getId());
-            respDTO.setReportProjectId(relation.getReportProjectId());
-            respDTO.setReportProjectCode(relation.getReportProjectCode());
-            respDTO.setReportProjectName(relation.getReportProjectName());
-            respDTO.setReportParamResult(relation.getReportParamResult());
-            respDTO.setIsSelected(Objects.equals(relation.getIsSelected(), 1));
-        } else {
-            respDTO.setIsSelected(false);
-            log.warn("[项目主要信息] 未查询到可研参数结果不为空的项目关联, aiProjectId={}", aiProjectId);
-        }
+        BeanUtil.copyProperties(relation, respDTO);
         respDTO.setStageTimeList(buildStageTimeList(aiProject));
-        log.info("[项目主要信息] 查询完成, aiProjectId={}, relationId={}", aiProjectId,
-                Objects.nonNull(relation) ? relation.getId() : null);
         return respDTO;
     }
 
