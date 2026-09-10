@@ -145,9 +145,9 @@ public class ProjectRelationServiceImpl extends ServiceImpl<ProjectRelationMappe
         if (Objects.isNull(relation)) {
             throw new ServiceException(400, "项目关联记录不存在，ID: " + projectRelationId);
         }
-        AiProject aiProject = aiProjectService.getAiProject(relation.getReportProjectId());
+        AiProject aiProject = aiProjectService.getAiProject(relation.getAiProjectId());
         if (Objects.isNull(aiProject)) {
-            throw new ServiceException(400, "AI项目不存在，ID: " + relation.getReportProjectId());
+            throw new ServiceException(400, "AI项目不存在，ID: " + relation.getAiProjectId());
         }
         ProjectMainInfoRespDTO respDTO = new ProjectMainInfoRespDTO();
         BeanUtil.copyProperties(relation, respDTO);
