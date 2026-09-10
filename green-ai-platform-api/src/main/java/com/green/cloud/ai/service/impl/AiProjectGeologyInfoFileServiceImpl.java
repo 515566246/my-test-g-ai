@@ -103,8 +103,15 @@ public class AiProjectGeologyInfoFileServiceImpl extends ServiceImpl<AiProjectGe
                 entity.setRefLibraryCode(checkedData.getGeologyCode());
             }
         }
-        updateById(entity);
+        //增加环评 解析数据
+        if (GeologyFileTypeTagEnum.EIA_REPORT.getTag().equals(reqDTO.getFileTypeTag())) {
 
+        }
+        // //增加 水保 解析数据
+        if (GeologyFileTypeTagEnum.SOIL_WATER_REPORT.getTag().equals(reqDTO.getFileTypeTag())) {
+
+        }
+        updateById(entity);
         return entity.getId();
     }
 
@@ -243,6 +250,8 @@ public class AiProjectGeologyInfoFileServiceImpl extends ServiceImpl<AiProjectGe
         reqVO.setSxProjectId(aiProjectId);
         AiProject aiProject = aiProjectService.getAiProject(aiProjectId);
         reqVO.setCoordinate(JsonUtils.toJsonString(aiProject.getCoordinate()));
+        reqVO.setAffiliationCode(aiProject.getDistrict());
+        reqVO.setDistrictCode(aiProject.getCity());
         CommonResult<SXCreateGeologyRespDTO> result = aiProjectGeologyInfoFileFeign.saveSxGeology(reqVO);
         log.info("陕西项目保存地质地形数据:{}", result);
         return result.getCheckedData();
