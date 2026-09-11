@@ -183,7 +183,11 @@ public class AiProjectController {
         if (projectId == null) {
             return CommonResult.error(400, "项目ID不能为空");
         }
-        ProjectOverlapRespVO result = service.checkProjectOverlap(projectId);
+        AiProject project = service.getAiProject(projectId);
+        if (project == null) {
+            return CommonResult.error(400, "项目不存在");
+        }
+        ProjectOverlapRespVO result = service.checkProjectOverlap(project);
         return CommonResult.success(result);
     }
 

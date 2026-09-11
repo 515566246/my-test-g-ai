@@ -55,8 +55,21 @@ public interface AiProjectService extends IService<AiProject> {
     @Transactional(rollbackFor = Exception.class)
     void updateManagerInfo(AiProjectManagerUpdateReqVO updateReqVO);
 
-    // 修改接口返回类型
+    /**
+     * 检测项目区域交叉（基于风机/升压站点位距离）。
+     *
+     * @param projectId 项目 ID
+     * @return 交叉检测结果
+     */
     ProjectOverlapRespVO checkProjectOverlap(Long projectId);
+
+    /**
+     * 检测项目区域交叉（基于场区多边形是否相交）。
+     *
+     * @param currentProject 当前项目，使用其 coordinate 场区范围
+     * @return 交叉检测结果
+     */
+    ProjectOverlapRespVO checkProjectOverlap(AiProject currentProject);
 
     void updateProjectStage(AiProjectStageUpdateReqVO updateReqVO);
 
