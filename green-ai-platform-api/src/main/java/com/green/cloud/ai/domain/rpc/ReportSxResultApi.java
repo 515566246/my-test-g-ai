@@ -6,6 +6,7 @@ import com.green.cloud.sx.dto.SxProjectResultDTO;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
 import java.util.List;
@@ -24,6 +25,9 @@ public interface ReportSxResultApi {
     CommonResult<List<ReportParamResultDTO>> listReportParamResult(@PathVariable("projectId") Long projectId);
 
     //通过可研项目iD和参数名称获取参数
-    @GetMapping("/rpc-api/report/sx/project/listReportParamResultByParamNames/{projectId}")
-    CommonResult<Map<String, String>> listReportParamResultByParamNames(@PathVariable Long projectId, @RequestParam List<String> paramNames);
+    @PostMapping("/rpc-api/report/sx/project/listReportParamResultByParamNames/{projectId}")
+    CommonResult<Map<String, String>> listReportParamResultByParamNames(
+            @PathVariable("projectId") Long projectId,
+            @RequestParam("paramNames") List<String> paramNames);
+
 }
