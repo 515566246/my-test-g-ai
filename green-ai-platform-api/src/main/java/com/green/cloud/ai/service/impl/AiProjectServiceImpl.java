@@ -24,6 +24,11 @@ import com.green.cloud.framework.common.pojo.PageResult;
 import com.green.cloud.framework.mybatis.core.query.LambdaQueryWrapperX;
 import jodd.util.StringUtil;
 import lombok.extern.slf4j.Slf4j;
+import org.locationtech.jts.geom.Coordinate;
+import org.locationtech.jts.geom.Geometry;
+import org.locationtech.jts.geom.GeometryFactory;
+import org.locationtech.jts.geom.Polygon;
+import org.locationtech.jts.geom.PrecisionModel;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -31,6 +36,7 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -41,6 +47,8 @@ import java.util.stream.Collectors;
 @Slf4j
 @Service
 public class AiProjectServiceImpl extends ServiceImpl<AiProjectMapper, AiProject> implements AiProjectService {
+
+    private static final GeometryFactory GEOMETRY_FACTORY = new GeometryFactory(new PrecisionModel(), 0);
 
 
     @Transactional(rollbackFor = Exception.class)
@@ -691,6 +699,145 @@ public class AiProjectServiceImpl extends ServiceImpl<AiProjectMapper, AiProject
         // 4. 无交叉
         return ProjectOverlapRespVO.builder().hasOverlap(false).build();
     }
+
+    /**
+     * 根据场区多边形检测项目区域交叉。
+     *
+     * @param currentProject 当前项目，使用其 coordinate 场区范围
+     * @return 交叉检测结果
+     */
+    @Override
+    public ProjectOverlapRespVO checkProjectOverlap(AiProject currentProject) {
+        if (currentProject == null) {
+            throw new ServiceException(400, "项目不存在");
+        }
+
+        List<Geometry> currentPolygons = buildPolygons(currentProject.getCoordinate());
+        if (CollUtil.isEmpty(currentPolygons)) {
+            return ProjectOverlapRespVO.builder().hasOverlap(false).build();
+        }
+
+        LambdaQueryWrapper<AiProject> wrapper = new LambdaQueryWrapper<>();
+        wrapper.ne(AiProject::getProjectStage, ProjectStageEnum.PRELIMINARY_SELECTION.getCode());
+        if (currentProject.getId() != null) {
+            wrapper.ne(AiProject::getId, currentProject.getId());
+        }
+        List<AiProject> otherProjects = baseMapper.selectList(wrapper);
+        if (CollUtil.isEmpty(otherProjects)) {
+            return ProjectOverlapRespVO.builder().hasOverlap(false).build();
+        }
+
+        for (AiProject other : otherProjects) {
+            List<Geometry> otherPolygons = buildPolygons(other.getCoordinate());
+            if (CollUtil.isEmpty(otherPolygons)) {
+                continue;
+            }
+            if (hasPolygonOverlap(currentPolygons, otherPolygons)) {
+                ProjectOverlapRespVO.OverlapItem item = ProjectOverlapRespVO.OverlapItem.builder()
+                        .conflictProjectId(other.getId())
+                        .conflictProjectCode(other.getProjectCode())
+                        .conflictProjectName(other.getProjectName())
+                        .build();
+                return ProjectOverlapRespVO.builder()
+                        .hasOverlap(true)
+                        .conflictList(new ArrayList<>(Collections.singletonList(item)))
+                        .build();
+            }
+        }
+
+        return ProjectOverlapRespVO.builder().hasOverlap(false).build();
+    }
+
+    /**
+     * 将场区坐标按 regionCode 分组并构建多边形列表。
+     *
+     * @param coordinates 场区范围坐标点
+     * @return 可参与相交判断的多边形列表，无效数据返回空列表
+     */
+    private List<Geometry> buildPolygons(List<RegionPointDTO> coordinates) {
+        if (CollUtil.isEmpty(coordinates)) {
+            return Collections.emptyList();
+        }
+
+        Map<Integer, List<RegionPointDTO>> grouped = new LinkedHashMap<>();
+        for (RegionPointDTO point : coordinates) {
+            if (point == null || StrUtil.isBlank(point.getLongitude()) || StrUtil.isBlank(point.getLatitude())) {
+                continue;
+            }
+            Integer regionCode = point.getRegionCode() == null ? 0 : point.getRegionCode();
+            grouped.computeIfAbsent(regionCode, key -> new ArrayList<>()).add(point);
+        }
+
+        List<Geometry> polygons = new ArrayList<>();
+        for (List<RegionPointDTO> ringPoints : grouped.values()) {
+            Geometry polygon = toPolygon(ringPoints);
+            if (polygon != null && !polygon.isEmpty()) {
+                polygons.add(polygon);
+            }
+        }
+        return polygons;
+    }
+
+    /**
+     * 将一组场区坐标点转换为 JTS 多边形。
+     *
+     * @param ringPoints 同一 regionCode 下的坐标点（按顺序构成闭合环）
+     * @return 多边形；点数不足或坐标非法时返回 null
+     */
+    private Geometry toPolygon(List<RegionPointDTO> ringPoints) {
+        if (CollUtil.isEmpty(ringPoints) || ringPoints.size() < 3) {
+            return null;
+        }
+
+        try {
+            List<Coordinate> coords = new ArrayList<>(ringPoints.size() + 1);
+            for (RegionPointDTO point : ringPoints) {
+                double lng = Double.parseDouble(point.getLongitude().trim());
+                double lat = Double.parseDouble(point.getLatitude().trim());
+                coords.add(new Coordinate(lng, lat));
+            }
+
+            Coordinate first = coords.get(0);
+            Coordinate last = coords.get(coords.size() - 1);
+            if (!first.equals2D(last)) {
+                coords.add(new Coordinate(first));
+            }
+            if (coords.size() < 4) {
+                return null;
+            }
+
+            Polygon polygon = GEOMETRY_FACTORY.createPolygon(coords.toArray(new Coordinate[0]));
+            if (!polygon.isValid()) {
+                return polygon.buffer(0);
+            }
+            return polygon;
+        } catch (Exception ex) {
+            log.warn("构建场区多边形失败: {}", ex.getMessage());
+            return null;
+        }
+    }
+
+    /**
+     * 判断两组多边形是否存在相交（先 bbox 粗筛，再精确相交）。
+     *
+     * @param polygons1 当前项目多边形列表
+     * @param polygons2 对比项目多边形列表
+     * @return true 表示存在相交
+     */
+    private boolean hasPolygonOverlap(List<Geometry> polygons1, List<Geometry> polygons2) {
+        for (Geometry g1 : polygons1) {
+            for (Geometry g2 : polygons2) {
+                if (!g1.getEnvelopeInternal().intersects(g2.getEnvelopeInternal())) {
+                    continue;
+                }
+                if (g1.intersects(g2)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void updateProjectStage(AiProjectStageUpdateReqVO reqVO) {
