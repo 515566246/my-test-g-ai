@@ -24,7 +24,6 @@ public interface ReportSxResultApi {
     CommonResult<List<ReportParamResultDTO>> listReportParamResult(@PathVariable("projectId") Long projectId);
 
     //通过可研项目iD和参数名称获取参数
-    @GetMapping("/rpc-api/report/sx/project/{projectId}/result")
+    @GetMapping("/rpc-api/report/sx/project/listReportParamResultByParamNames/{projectId}")
     CommonResult<Map<String, String>> listReportParamResultByParamNames(@PathVariable Long projectId, @RequestParam List<String> paramNames);
-
 }
