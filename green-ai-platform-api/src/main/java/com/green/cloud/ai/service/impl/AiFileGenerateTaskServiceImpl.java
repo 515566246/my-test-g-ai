@@ -8,7 +8,7 @@ import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.green.cloud.ai.api.dto.req.ai.FileInfoDTO;
 import com.green.cloud.ai.entity.AiFileGenerateTask;
-import com.green.cloud.ai.enums.AiGenerateStatusEnum;
+import com.green.cloud.ai.enums.geography.AiGenerateStatusEnum;
 import com.green.cloud.ai.mapper.AiFileGenerateTaskMapper;
 import com.green.cloud.ai.service.AiFileGenerateTaskService;
 import com.green.cloud.ai.service.AiProjectFileService;

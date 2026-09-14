@@ -10,9 +10,9 @@ import com.green.cloud.ai.api.dto.req.GeologyTowerImageDTO;
 import com.green.cloud.ai.api.dto.resp.GeologyInfoGroupRespDTO;
 import com.green.cloud.ai.entity.AiProject;
 import com.green.cloud.ai.entity.AiProjectGeologyInfoFile;
-import com.green.cloud.ai.enums.GeologyDataCategoryEnum;
-import com.green.cloud.ai.enums.GeologyFileTypeTagEnum;
-import com.green.cloud.ai.enums.GeologyParseStatusEnum;
+import com.green.cloud.ai.enums.geography.GeologyDataCategoryEnum;
+import com.green.cloud.ai.enums.geography.GeologyFileTypeTagEnum;
+import com.green.cloud.ai.enums.geography.GeologyParseStatusEnum;
 import com.green.cloud.ai.mapper.AiProjectGeologyInfoFileMapper;
 import com.green.cloud.ai.service.AiProjectGeologyInfoFileService;
 import com.green.cloud.ai.service.AiProjectService;
@@ -22,7 +22,6 @@ import com.green.cloud.framework.common.util.json.JsonUtils;
 import com.green.cloud.product.shanxi.AiProjectGeologyInfoFileFeign;
 import com.green.cloud.product.shanxi.dto.SXCreateGeologyReqVO;
 import com.green.cloud.product.shanxi.dto.SXCreateGeologyRespDTO;
-import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
@@ -107,8 +106,12 @@ public class AiProjectGeologyInfoFileServiceImpl extends ServiceImpl<AiProjectGe
         if (GeologyFileTypeTagEnum.EIA_REPORT.getTag().equals(reqDTO.getFileTypeTag())) {
 
         }
-        // //增加 水保 解析数据
+        //增加水保 解析数据
         if (GeologyFileTypeTagEnum.SOIL_WATER_REPORT.getTag().equals(reqDTO.getFileTypeTag())) {
+
+        }
+        //增加接入报告 解析数据
+        if (GeologyFileTypeTagEnum.ACCESS_REPORT.getTag().equals(reqDTO.getFileTypeTag())) {
 
         }
         updateById(entity);

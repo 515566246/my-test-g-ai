@@ -1,4 +1,4 @@
-package com.green.cloud.ai.enums;
+package com.green.cloud.ai.enums.geography;
 
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -28,6 +28,8 @@ public enum GeologyFileTypeTagEnum {
     SOIL_WATER_REPORT("SOIL_WATER_REPORT", "水保报告", GeologyDataCategoryEnum.WATER_CONSERVANCY),
     // 核查文件
     VERIFICATION_FIlE("VERIFICATION_FIlE", "核查文件", GeologyDataCategoryEnum.VERIFICATION),
+
+    ACCESS_REPORT("ACCESS_REPORT", "接入报告", GeologyDataCategoryEnum.VERIFICATION),
     ;
 
     /** 标签编码(落库值) */

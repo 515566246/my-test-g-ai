@@ -4,7 +4,7 @@ import com.green.cloud.ai.api.dto.req.GeologyInfoFileAddReqDTO;
 import com.green.cloud.ai.api.dto.req.GeologyTowerImageDTO;
 import com.green.cloud.ai.api.dto.resp.GeologyFileTypeTagVO;
 import com.green.cloud.ai.api.dto.resp.GeologyInfoGroupRespDTO;
-import com.green.cloud.ai.enums.GeologyFileTypeTagEnum;
+import com.green.cloud.ai.enums.geography.GeologyFileTypeTagEnum;
 import cn.hutool.core.util.StrUtil;
 import com.green.cloud.ai.service.AiProjectGeologyInfoFileService;
 import com.green.cloud.framework.common.pojo.CommonResult;

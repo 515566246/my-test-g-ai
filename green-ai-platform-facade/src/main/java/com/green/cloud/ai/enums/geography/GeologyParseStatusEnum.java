@@ -1,4 +1,4 @@
-package com.green.cloud.ai.enums;
+package com.green.cloud.ai.enums.geography;
 
 import lombok.AllArgsConstructor;
 import lombok.Getter;

@@ -1,4 +1,4 @@
-package com.green.cloud.ai.enums;
+package com.green.cloud.ai.enums.geography;
 
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -14,6 +14,7 @@ public enum GeologyDataCategoryEnum {
     WIND("WIND", "测风信息"),
     ENVIRONMENT("ENVIRONMENT", "环保数据"),
     WATER_CONSERVANCY("WATER_CONSERVANCY", "水保数据"),
+    ACCESS_REPORT_INFO("ACCESS_REPORT_INFO", "接入报告信息"),
     VERIFICATION("VERIFICATION", "核查信息");
 
     private final String category;
