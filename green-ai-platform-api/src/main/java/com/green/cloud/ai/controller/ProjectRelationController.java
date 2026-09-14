@@ -4,6 +4,7 @@ import com.green.cloud.ai.api.dto.req.ProjectRelationPageReqVO;
 import com.green.cloud.ai.api.dto.resp.ProjectMainInfoRespDTO;
 import com.green.cloud.ai.api.dto.resp.ProjectRelationRespDTO;
 import com.green.cloud.ai.entity.ProjectRelation;
+import com.green.cloud.ai.infrastructure.RouteConstant;
 import com.green.cloud.ai.service.ProjectRelationService;
 import com.green.cloud.ai.service.ReportProjectService;
 import com.green.cloud.framework.common.pojo.CommonResult;
@@ -26,7 +27,7 @@ import java.util.List;
  * 项目关联关系表：用于AI项目与外部可研项目的关联绑定 控制器
  */
 @RestController
-@RequestMapping("/api/projectRelation")
+@RequestMapping(RouteConstant.API_PREFIX + "/api/projectRelation")
 @Api(tags = "项目关联关系表：用于AI项目与外部可研项目的关联绑定")
 @Slf4j
 @RequiredArgsConstructor
