@@ -8,6 +8,8 @@ import com.green.cloud.ai.entity.ProjectRelation;
 import com.green.cloud.framework.common.pojo.PageResult;
 import com.green.cloud.sx.dto.SxProjectResultDTO;
 
+import java.util.List;
+
 /**
  * 项目关联关系表：用于AI项目与外部可研项目的关联绑定 服务接口
  */
@@ -49,4 +51,8 @@ public interface ProjectRelationService extends IService<ProjectRelation>{
      * @param id 项目关联ID
      */
     void finalizeRelation(Long id);
+
+    List<ProjectRelationRespDTO> listGeneratedRelations(ProjectRelationPageReqVO pageQuery);
+
+    void updateProjectStatusByProjectRelation(ProjectRelation projectRelation, Integer statusCode);
 }

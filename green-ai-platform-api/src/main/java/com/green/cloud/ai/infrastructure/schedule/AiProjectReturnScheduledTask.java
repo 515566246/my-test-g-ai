@@ -8,12 +8,15 @@ import com.green.cloud.ai.service.AiProjectService;
 import com.green.cloud.ai.service.ProjectRelationService;
 import com.green.cloud.ai.service.ReportProjectService;
 import com.green.cloud.ai.service.impl.ShanxiProjectIntegrationServiceImpl;
+import com.green.cloud.product.wind.enums.project.ProjectStatusEnum;
+import com.green.cloud.product.wind.enums.project.ProjectTypeEnum;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 import javax.annotation.Resource;
 import java.util.List;
+import java.util.Objects;
 
 /**
  *
@@ -88,12 +91,14 @@ public class AiProjectReturnScheduledTask {
     @Scheduled(fixedDelay = 60_000, initialDelay = 30_000)
     public void syncProjectRelationStatus() {
         log.info("========== [关联同步] 开始扫描 project_relation 状态 ==========");
+        // 前置条件：审核完成(COMPLETED=9) 或 计算终止(CALCULATION_TERMINATED=6) 的记录无需再同步
         List<ProjectRelation> pendingList = projectRelationService.list(
                 Wrappers.lambdaQuery(ProjectRelation.class)
-                        // SQL 三值逻辑:NULL 行需显式 isNull 分支,否则 ne 会漏掉从未同步过的记录
+                        // SQL 三值逻辑：NULL 行需显式 isNull 分支，否则 ne 会漏掉从未同步过的记录
                         .and(w -> w.isNull(ProjectRelation::getReportProjectStatus)
-                                .or()
-                                .ne(ProjectRelation::getReportProjectStatus, REPORT_STATUS_COMPLETED))
+                                // 嵌套括号：(status != 6 AND status != 9)，注意用带 Consumer 的 or() 重载包裹
+                                .or(w2 -> w2.ne(ProjectRelation::getReportProjectStatus, ProjectStatusEnum.CALCULATION_TERMINATED.getStatusCode())
+                                        .ne(ProjectRelation::getReportProjectStatus, ProjectStatusEnum.COMPLETED.getStatusCode())))
                         .last("LIMIT " + SYNC_BATCH_SIZE));
         if (pendingList.isEmpty()) {
             log.info("[关联同步] 无待同步记录，本轮结束");
@@ -115,7 +120,7 @@ public class AiProjectReturnScheduledTask {
     private void syncOneRelation(ProjectRelation relation) {
         Long reportProjectId = relation.getReportProjectId();
         ReportProjectPO reportProject = reportProjectService.getById(reportProjectId);
-        if (reportProject == null) {
+        if (Objects.isNull(reportProject)) {
             log.warn("[关联同步] 可研项目不存在,关系表记录将被删除, relationId={}, reportProjectId={}", relation.getId(), reportProjectId);
             projectRelationService.deleteProjectRelation(relation.getId());
             return;
@@ -128,33 +133,35 @@ public class AiProjectReturnScheduledTask {
             projectRelationService.fetchReportResult(relation);
             log.info("[关联同步] 计算完成参数同步成功(含资本金财务内部收益率), relationId={}, reportProjectId={}",
                     relation.getId(), reportProjectId);
-            return;
-        }
-        log.info("[关联同步] 计算未完成, 仅同步装机容量, relationId={}, reportProjectId={}, itemType={}, projectStatus={}",
-                relation.getId(), reportProjectId, itemType, projectStatus);
-        syncCapacityFromReportProject(relation.getAiProjectId(), reportProject);
-        if (projectStatus != null && !projectStatus.equals(relation.getReportProjectStatus())) {
-            projectRelationService.update(Wrappers.lambdaUpdate(ProjectRelation.class)
-                    .eq(ProjectRelation::getId, relation.getId())
-                    .set(ProjectRelation::getReportProjectStatus, projectStatus));
-            log.info("[关联同步] 状态刷新, relationId={}, reportProjectId={}, {} -> {}",
-                    relation.getId(), reportProjectId, relation.getReportProjectStatus(), projectStatus);
+        } else {
+            log.info("[关联同步] 计算未完成, 仅同步装机容量, relationId={}, reportProjectId={}, itemType={}, projectStatus={}",
+                    relation.getId(), reportProjectId, itemType, projectStatus);
+            syncCapacityFromReportProject(relation.getAiProjectId(), reportProject);
+            if (projectStatus != null && !projectStatus.equals(relation.getReportProjectStatus())) {
+                projectRelationService.update(Wrappers.lambdaUpdate(ProjectRelation.class)
+                        .eq(ProjectRelation::getId, relation.getId())
+                        .set(ProjectRelation::getReportProjectStatus, projectStatus));
+                log.info("[关联同步] 状态刷新, relationId={}, reportProjectId={}, {} -> {}",
+                        relation.getId(), reportProjectId, relation.getReportProjectStatus(), projectStatus);
+            }
         }
     }
+
 
 
     private boolean isCalculationCompleted(Integer itemType, Integer projectStatus) {
         if (itemType == null || projectStatus == null) {
             return false;
         }
-        if (itemType == 3 || itemType == 5) {
-            return projectStatus == 7;
+        if (itemType.equals(ProjectTypeEnum.PROPOSAL_PROJECT.getCode()) || itemType.equals(ProjectTypeEnum.WIND_POWER_PROJECT_5.getCode())) {
+            return projectStatus.equals(ProjectStatusEnum.CALCULATION_COMPLETED.getStatusCode());
         }
-        if (itemType == 1 || itemType == 4) {
-            return projectStatus == 9;
+        if (itemType.equals(ProjectTypeEnum.WIND_POWER_PROJECT.getCode()) || itemType.equals(ProjectTypeEnum.WIND_POWER_PROJECT_2.getCode())) {
+            return projectStatus.equals(ProjectStatusEnum.COMPLETED.getStatusCode());
         }
         return false;
     }
+
 
     /**
      * 计算未完成时，从 ReportProjectPO 同步本期项目装机容量、项目总规划装机容量到 ai_project

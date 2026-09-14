@@ -6,6 +6,7 @@ import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.green.cloud.ai.api.dto.req.ProjectRelationPageReqVO;
 import com.green.cloud.ai.api.dto.resp.ProjectMainInfoRespDTO;
 import com.green.cloud.ai.api.dto.resp.ProjectRelationRespDTO;
+import com.green.cloud.ai.domain.rpc.ProductProjectReportApi;
 import com.green.cloud.ai.domain.rpc.ReportSxResultApi;
 import com.green.cloud.ai.entity.AiProject;
 import com.green.cloud.ai.entity.ProjectRelation;
@@ -19,6 +20,8 @@ import com.green.cloud.framework.common.exception.ServiceException;
 import com.green.cloud.framework.common.pojo.PageResult;
 import com.green.cloud.framework.common.util.json.JsonUtils;
 import com.green.cloud.framework.mybatis.core.query.LambdaQueryWrapperX;
+import com.green.cloud.product.wind.api.project.dto.resp.ProjectReportRespDTO;
+import com.green.cloud.product.wind.enums.project.ProjectStatusEnum;
 import com.green.cloud.sx.dto.SxProjectResultDTO;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -40,6 +43,8 @@ public class ProjectRelationServiceImpl extends ServiceImpl<ProjectRelationMappe
 
     @Resource
     private ReportSxResultApi reportSxResultApi;
+    @Resource
+    private ProductProjectReportApi productProjectReportApi;
 
 
     @Resource
@@ -91,26 +96,30 @@ public class ProjectRelationServiceImpl extends ServiceImpl<ProjectRelationMappe
     @Override
     public PageResult<ProjectRelationRespDTO> getProjectRelationPage(ProjectRelationPageReqVO pageQuery) {
         LambdaQueryWrapperX<ProjectRelation> queryWrapper = new LambdaQueryWrapperX<>();
-
         queryWrapper.eqIfPresent(ProjectRelation::getId, pageQuery.getId());
         queryWrapper.eqIfPresent(ProjectRelation::getAiProjectId, pageQuery.getAiProjectId());
         queryWrapper.eqIfPresent(ProjectRelation::getReportProjectId, pageQuery.getReportProjectId());
-        queryWrapper.eqIfPresent(ProjectRelation::getReportProjectCode, pageQuery.getReportProjectCode());
-        queryWrapper.eqIfPresent(ProjectRelation::getReportProjectName, pageQuery.getReportProjectName());
-        queryWrapper.eqIfPresent(ProjectRelation::getReportItemType, pageQuery.getReportItemType());
+        queryWrapper.likeIfPresent(ProjectRelation::getReportProjectCode, pageQuery.getReportProjectCode());
+        queryWrapper.likeIfPresent(ProjectRelation::getReportProjectName, pageQuery.getReportProjectName());
         queryWrapper.eqIfPresent(ProjectRelation::getCreateType, pageQuery.getCreateType());
-
-
+        // 条件1：create_type != 0，排除系统默认创建记录
+        queryWrapper.ne(ProjectRelation::getCreateType, 0);
+        // 条件2：reportItemType=1 时查询 1,4,5；其他值按传入值查询
+        if (Objects.equals(pageQuery.getReportItemType(), 1)) {
+            queryWrapper.in(ProjectRelation::getReportItemType, 1, 4, 5);
+        } else {
+            queryWrapper.eqIfPresent(ProjectRelation::getReportItemType, pageQuery.getReportItemType());
+        }
         PageResult<ProjectRelation> selectPageResult = baseMapper.selectPage(pageQuery, queryWrapper);
-
-
         PageResult<ProjectRelationRespDTO> pageResult = new PageResult<>();
+        // BeanUtil.copyToList 会自动复制新增的 reportUrl（报告地址）字段
         pageResult.setList(BeanUtil.copyToList(selectPageResult.getList(), ProjectRelationRespDTO.class));
         pageResult.setTotal(selectPageResult.getTotal());
         pageResult.setPageNo(selectPageResult.getPageNo());
         pageResult.setPageSize(selectPageResult.getPageSize());
         return pageResult;
     }
+
 
     @Override
     public ProjectRelationRespDTO getByReportProjectId(Long reportProjectId) {
@@ -137,10 +146,17 @@ public class ProjectRelationServiceImpl extends ServiceImpl<ProjectRelationMappe
             throw new IllegalStateException("结果接口返回data为空, reportProjectId=" + reportProjectId);
         }
 
+        ProjectReportRespDTO projectReport = productProjectReportApi.getByProjectId(reportProjectId).getCheckedData();
+        String reportUrl = "";
+        if (!Objects.isNull(projectReport)) {
+            reportUrl = projectReport.getWordReportPath();
+        }
+
         this.update(Wrappers.lambdaUpdate(ProjectRelation.class)
                 .eq(ProjectRelation::getId, relation.getId())
                 .set(ProjectRelation::getReportProjectStatus, 9)
                 .set(ProjectRelation::getIsSynCompleted, 1)
+                .set(ProjectRelation::getReportUrl, reportUrl)
                 .set(ProjectRelation::getReportParamResult, JsonUtils.toJsonString(result)));
 
         ReportProjectPO reportProject = reportProjectService.getById(reportProjectId);
@@ -236,5 +252,37 @@ public class ProjectRelationServiceImpl extends ServiceImpl<ProjectRelationMappe
 
         log.info("[关联同步] 资本金财务内部收益率，容量 同步完成, relationId={}, reportProjectId={}, capitalFinancialRate={}",
                 relation.getId(), relation.getReportProjectId(), internalRateReturnBeforeTax);
+    }
+
+    @Override
+    public List<ProjectRelationRespDTO> listGeneratedRelations(ProjectRelationPageReqVO pageQuery) {
+        LambdaQueryWrapperX<ProjectRelation> queryWrapper = new LambdaQueryWrapperX<>();
+        // 可研报告已生成：状态 = 9（审核完成）
+        queryWrapper.eq(ProjectRelation::getReportProjectStatus, ProjectStatusEnum.COMPLETED.getStatusCode());
+        // aiProjectId 条件（传入即代表查询该项目下已生成报告的集合）
+        queryWrapper.eqIfPresent(ProjectRelation::getAiProjectId, pageQuery.getAiProjectId());
+        // 其余条件按字段类型写入
+        queryWrapper.eqIfPresent(ProjectRelation::getId, pageQuery.getId());
+        queryWrapper.eqIfPresent(ProjectRelation::getReportProjectId, pageQuery.getReportProjectId());
+        queryWrapper.likeIfPresent(ProjectRelation::getReportProjectCode, pageQuery.getReportProjectCode());
+        queryWrapper.likeIfPresent(ProjectRelation::getReportProjectName, pageQuery.getReportProjectName());
+        queryWrapper.eqIfPresent(ProjectRelation::getReportItemType, pageQuery.getReportItemType());
+        queryWrapper.ne(ProjectRelation::getCreateType, 0);
+        queryWrapper.orderByDesc(ProjectRelation::getCreateTime);
+        List<ProjectRelation> list = baseMapper.selectList(queryWrapper);
+        return BeanUtil.copyToList(list, ProjectRelationRespDTO.class);
+    }
+
+    @Override
+    public void updateProjectStatusByProjectRelation(ProjectRelation projectRelation, Integer statusCode) {
+        if (projectRelation == null) {
+            throw new ServiceException(400,"projectRelation 不存在");
+        }
+        baseMapper.update(null,
+                Wrappers.lambdaUpdate(ProjectRelation.class)
+                        .eq(ProjectRelation::getId, projectRelation.getId())
+                        .set(ProjectRelation::getReportProjectStatus, statusCode));
+
+        reportProjectService.updateProjectStatusById(projectRelation.getReportProjectId(), statusCode);
     }
 }

@@ -10,4 +10,6 @@ public interface ReportProjectService {
 //    void updateById(ReportProjectPO byId);
 
     void updatePowerRunWayById(Long projectId, Integer powerRunWay);
+
+    void updateProjectStatusById(Long projectId, Integer projectStatus);
 }
