@@ -61,6 +61,16 @@ public class ProjectRelation extends BaseEntity {
      */
     private Short reportItemType;
 
+    /*public enum ProjectStatusEnum {
+        DRAFT(1, "草稿"),
+        CALCULATING(2, "初始化"),
+        QUEUED(3, "排队中"),
+        CALCULATION_IN_PROGRESS(4, "计算中"),
+        PAUSED(5, "异常暂停"),
+        CALCULATION_TERMINATED(6, "计算终止"),
+        CALCULATION_COMPLETED(7, "计算完成"),
+        FILE_PARSED(8, "文件待解析"),
+        COMPLETED(9, "审核完成");*/
     @Schema(description = "可研项目状态快照(来自report_project.project_status);9=计算完成终态")
     private Integer reportProjectStatus;
 
@@ -91,4 +101,6 @@ public class ProjectRelation extends BaseEntity {
      * 资本金财务内部收益率%
      */
     private BigDecimal capitalFinancialRate;
+
+    private String reportUrl;
 }

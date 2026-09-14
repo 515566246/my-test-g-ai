@@ -7,5 +7,5 @@ package com.green.cloud.ai.infrastructure;
 public interface RouteConstant {
 
 
-    String AI = "/ai";
+    String API_PREFIX = "/ai";
 }

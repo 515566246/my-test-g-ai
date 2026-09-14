@@ -3,6 +3,7 @@ package com.green.cloud.ai.controller;
 import com.green.cloud.ai.api.dto.req.ai.ApiInvokeLogPageReqVO;
 import com.green.cloud.ai.api.dto.req.ai.ApiInvokeLogRespDTO;
 import com.green.cloud.ai.entity.ApiInvokeLog;
+import com.green.cloud.ai.infrastructure.RouteConstant;
 import com.green.cloud.ai.service.ApiInvokeLogService;
 import com.green.cloud.framework.common.pojo.CommonResult;
 import com.green.cloud.framework.common.pojo.PageResult;
@@ -18,7 +19,7 @@ import javax.annotation.security.PermitAll;
  * 通用接口调用与回调日志表(合并版) 控制器
  */
 @RestController
-@RequestMapping("/api/apiInvokeLog")
+@RequestMapping(RouteConstant.API_PREFIX +"/api/apiInvokeLog")
 @Api(tags = "通用接口调用与回调日志表(合并版)")
 @Slf4j
 @RequiredArgsConstructor
