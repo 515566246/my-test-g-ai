@@ -104,7 +104,7 @@ public class ProjectRelationServiceImpl extends ServiceImpl<ProjectRelationMappe
         queryWrapper.likeIfPresent(ProjectRelation::getReportProjectName, pageQuery.getReportProjectName());
         queryWrapper.eqIfPresent(ProjectRelation::getCreateType, pageQuery.getCreateType());
         // 条件1：create_type != 0，排除系统默认创建记录
-        queryWrapper.ne(ProjectRelation::getCreateType, 0);
+        queryWrapper.ne(ProjectRelation::getCreateType, ProjectRelationCreateTypeEnum.AI_CALCULATION.getCode());
         // 条件2：reportItemType=1 时查询 1,4,5；其他值按传入值查询
         if (Objects.equals(pageQuery.getReportItemType(), 1)) {
             queryWrapper.in(ProjectRelation::getReportItemType, 1, 4, 5);

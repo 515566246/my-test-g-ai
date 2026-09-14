@@ -9,11 +9,11 @@ import lombok.Getter;
 @Getter
 @AllArgsConstructor
 public enum ProjectRelationCreateTypeEnum {
-    USER_UPLOAD((byte) 2, "手动上传关联"),
-    USER((byte) 1, "用户创建"),
-    AI_CALCULATION((byte) 0, "智能选址"); // 对应回调创建
+    USER_UPLOAD( 2, "手动上传关联"),
+    USER( 1, "用户创建"),
+    AI_CALCULATION( 0, "智能选址"); // 对应回调创建
 
-    private final Byte code;
+    private final Integer code;
     private final String desc;
 
     public static ProjectRelationCreateTypeEnum getByCode(String code) {

@@ -1,17 +1,13 @@
 package com.green.cloud.ai.controller;
 
-import com.green.cloud.ai.ApiConstants;
 import com.green.cloud.ai.api.ProjectRelationRpcApi;
 import com.green.cloud.ai.api.dto.resp.ProjectRelationRespDTO;
 import com.green.cloud.ai.entity.ProjectRelation;
+import com.green.cloud.ai.enums.ProjectRelationCreateTypeEnum;
 import com.green.cloud.ai.service.ProjectRelationService;
 import com.green.cloud.framework.common.exception.ServiceException;
 import com.green.cloud.framework.common.pojo.CommonResult;
-import io.swagger.annotations.Api;
-import io.swagger.annotations.ApiOperation;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -47,7 +43,9 @@ public class ProjectRelationRpcController implements ProjectRelationRpcApi {
         }
         ProjectRelation relation = new ProjectRelation()
                 .setAiProjectId(aiProjectId)
-                .setReportProjectId(wuhuanProjectId);
+                .setReportProjectId(wuhuanProjectId)
+                .setCreateType(ProjectRelationCreateTypeEnum.USER.getCode())
+                ;
         projectRelationService.createProjectRelation(relation);
         return CommonResult.success(true);
     }

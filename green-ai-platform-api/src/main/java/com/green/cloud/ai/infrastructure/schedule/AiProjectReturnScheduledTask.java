@@ -5,6 +5,7 @@ import com.green.cloud.ai.entity.AiProject;
 import com.green.cloud.ai.entity.ProjectRelation;
 import com.green.cloud.ai.entity.ReportProjectPO;
 import com.green.cloud.ai.enums.CreateFromEnum;
+import com.green.cloud.ai.enums.ProjectRelationCreateTypeEnum;
 import com.green.cloud.ai.service.AiProjectService;
 import com.green.cloud.ai.service.ProjectRelationService;
 import com.green.cloud.ai.service.ReportProjectService;
@@ -100,7 +101,9 @@ public class AiProjectReturnScheduledTask {
                         .and(w -> w.isNull(ProjectRelation::getReportProjectStatus)
                                 // 嵌套括号：(status != 6 AND status != 9)，注意用带 Consumer 的 or() 重载包裹
                                 .or(w2 -> w2.ne(ProjectRelation::getReportProjectStatus, ProjectStatusEnum.CALCULATION_TERMINATED.getStatusCode())
-                                        .ne(ProjectRelation::getReportProjectStatus, ProjectStatusEnum.COMPLETED.getStatusCode())))
+                                        .ne(ProjectRelation::getReportProjectStatus, ProjectStatusEnum.COMPLETED.getStatusCode()))
+                                // 用户上传的记录不参与同步
+                                .ne(ProjectRelation::getCreateType, ProjectRelationCreateTypeEnum.USER_UPLOAD.getCode()))
                         .last("LIMIT " + SYNC_BATCH_SIZE));
         if (pendingList.isEmpty()) {
             log.info("[关联同步] 无待同步记录，本轮结束");
@@ -124,7 +127,7 @@ public class AiProjectReturnScheduledTask {
         ReportProjectPO reportProject = reportProjectService.getById(reportProjectId);
         if (Objects.isNull(reportProject)) {
             log.warn("[关联同步] 可研项目不存在,关系表记录将被删除, relationId={}, reportProjectId={}", relation.getId(), reportProjectId);
-            projectRelationService.deleteProjectRelation(relation.getId());
+//            projectRelationService.deleteProjectRelation(relation.getId());
             return;
         }
         Integer projectStatus = reportProject.getProjectStatus();
@@ -142,7 +145,13 @@ public class AiProjectReturnScheduledTask {
             if (projectStatus != null && !projectStatus.equals(relation.getReportProjectStatus())) {
                 projectRelationService.update(Wrappers.lambdaUpdate(ProjectRelation.class)
                         .eq(ProjectRelation::getId, relation.getId())
-                        .set(ProjectRelation::getReportProjectStatus, projectStatus));
+                        .set(ProjectRelation::getReportProjectStatus, projectStatus)
+                        .set(ProjectRelation::getReportProjectCode,reportProject.getProjectCode())
+                        .set(ProjectRelation::getReportProjectName,reportProject.getProjectName())
+                        .set(ProjectRelation::getReportItemType,reportProject.getItemType())
+                        .set(ProjectRelation::getCurrentProjectCapacity, reportProject.getCurrentProjectCapacity())
+                        .set(ProjectRelation::getTotalProjectCapacity, reportProject.getTotalProjectCapacity()))
+                ;
                 log.info("[关联同步] 状态刷新, relationId={}, reportProjectId={}, {} -> {}",
                         relation.getId(), reportProjectId, relation.getReportProjectStatus(), projectStatus);
             }

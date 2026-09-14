@@ -6,6 +6,7 @@ import com.green.cloud.ai.ShanxiProjectConstant;
 import com.green.cloud.ai.controller.dto.ShanxiProjectRequestDTO;
 import com.green.cloud.ai.entity.AiProject;
 import com.green.cloud.ai.entity.ProjectRelation;
+import com.green.cloud.ai.enums.ProjectRelationCreateTypeEnum;
 import com.green.cloud.ai.service.AiProjectService;
 import com.green.cloud.ai.service.ProjectRelationService;
 import com.green.cloud.ai.service.ReportProjectService;
@@ -360,7 +361,7 @@ public class ShanxiProjectIntegrationServiceImpl {
         ProjectRelation relation = new ProjectRelation();
         relation.setAiProjectId(aiProjectId);
         relation.setReportProjectId(projectId);
-        relation.setCreateType((short) 0); // 0 系统默认创建
+        relation.setCreateType(ProjectRelationCreateTypeEnum.AI_CALCULATION.getCode()); // 0 系统默认创建
         // 装机容量：project_relation 的本期/总规划容量均取 ai_project.currentProjectCapacity
         AiProject aiProject = aiProjectService.getAiProject(aiProjectId);
         if (Objects.nonNull(aiProject) && Objects.nonNull(aiProject.getCurrentProjectCapacity())) {

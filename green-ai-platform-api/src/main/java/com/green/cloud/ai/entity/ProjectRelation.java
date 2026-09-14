@@ -89,9 +89,13 @@ public class ProjectRelation extends BaseEntity {
     private SxProjectResultDTO reportParamResult;
 
     /**
-     * 创建源：0-系统自动创建，1-人工关联
+     * 创建源
+     * ProjectRelationCreateTypeEnum 枚举
+ *     USER_UPLOAD( 2, "手动上传关联"),
+ *     USER( 1, "用户创建"),
+ *     AI_CALCULATION( 0, "智能选址"); // 对应回调创建
      */
-    private Short createType;
+    private Integer createType;
     /**
      *  是否定稿  0 - 未定稿 1 - 已定稿
      */
