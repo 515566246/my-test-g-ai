@@ -11,6 +11,7 @@ import com.green.cloud.ai.domain.rpc.ReportSxResultApi;
 import com.green.cloud.ai.entity.AiProject;
 import com.green.cloud.ai.entity.ProjectRelation;
 import com.green.cloud.ai.entity.ReportProjectPO;
+import com.green.cloud.ai.enums.ProjectRelationCreateTypeEnum;
 import com.green.cloud.ai.enums.ProjectStageEnum;
 import com.green.cloud.ai.mapper.ProjectRelationMapper;
 import com.green.cloud.ai.service.AiProjectService;
@@ -267,7 +268,7 @@ public class ProjectRelationServiceImpl extends ServiceImpl<ProjectRelationMappe
         queryWrapper.likeIfPresent(ProjectRelation::getReportProjectCode, pageQuery.getReportProjectCode());
         queryWrapper.likeIfPresent(ProjectRelation::getReportProjectName, pageQuery.getReportProjectName());
         queryWrapper.eqIfPresent(ProjectRelation::getReportItemType, pageQuery.getReportItemType());
-        queryWrapper.ne(ProjectRelation::getCreateType, 0);
+        queryWrapper.ne(ProjectRelation::getCreateType, ProjectRelationCreateTypeEnum.AI_CALCULATION.getCode()); // 必须过滤智能选址自动创建的，在列表中是不可见的。
         queryWrapper.orderByDesc(ProjectRelation::getCreateTime);
         List<ProjectRelation> list = baseMapper.selectList(queryWrapper);
         return BeanUtil.copyToList(list, ProjectRelationRespDTO.class);

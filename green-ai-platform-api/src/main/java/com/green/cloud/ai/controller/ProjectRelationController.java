@@ -6,7 +6,6 @@ import com.green.cloud.ai.api.dto.resp.ProjectRelationRespDTO;
 import com.green.cloud.ai.entity.ProjectRelation;
 import com.green.cloud.ai.infrastructure.RouteConstant;
 import com.green.cloud.ai.service.ProjectRelationService;
-import com.green.cloud.ai.service.ReportProjectService;
 import com.green.cloud.framework.common.pojo.CommonResult;
 import com.green.cloud.framework.common.pojo.PageResult;
 import com.green.cloud.product.wind.enums.project.ProjectStatusEnum;
@@ -17,7 +16,6 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
 import javax.annotation.security.PermitAll;
@@ -100,9 +98,6 @@ public class ProjectRelationController {
         service.finalizeRelation(id);
         return CommonResult.success(true);
     }
-
-    @Autowired
-    private ReportProjectService reportProjectService;
 
     @Operation(summary = "查询可研报告已生成的关联列表", description = "报告状态=9（审核完成），aiProjectId 传入时查询该项目下已生成可研报告的集合")
     @GetMapping("/generated-list")

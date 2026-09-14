@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.green.cloud.ai.entity.AiProject;
 import com.green.cloud.ai.entity.ProjectRelation;
 import com.green.cloud.ai.entity.ReportProjectPO;
+import com.green.cloud.ai.enums.CreateFromEnum;
 import com.green.cloud.ai.service.AiProjectService;
 import com.green.cloud.ai.service.ProjectRelationService;
 import com.green.cloud.ai.service.ReportProjectService;
@@ -53,6 +54,7 @@ public class AiProjectReturnScheduledTask {
         log.info("========== [重跑项目] 开始扫描 is_return_project=1 ==========");
         AiProject project = aiProjectService.getOne(Wrappers.lambdaQuery(AiProject.class)
                 .eq(AiProject::getIsReturnProject, (byte) 1)
+                .eq(AiProject::getCreateFrom, CreateFromEnum.AI_CALCULATION.getCode())
                 .orderByAsc(AiProject::getCreateTime)
                 .last("LIMIT 1"), false);
         if (project == null) {
