@@ -18,10 +18,12 @@ import com.green.cloud.ai.service.AiProjectGeologyInfoFileService;
 import com.green.cloud.ai.service.AiProjectService;
 import com.green.cloud.framework.common.exception.ServiceException;
 import com.green.cloud.framework.common.pojo.CommonResult;
+import com.green.cloud.framework.common.util.json.JsonUtil;
 import com.green.cloud.framework.common.util.json.JsonUtils;
 import com.green.cloud.product.shanxi.AiProjectGeologyInfoFileFeign;
 import com.green.cloud.product.shanxi.dto.SXCreateGeologyReqVO;
 import com.green.cloud.product.shanxi.dto.SXCreateGeologyRespDTO;
+import com.green.cloud.product.shanxi.dto.SXSaveGeoFileVO;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
@@ -80,7 +82,7 @@ public class AiProjectGeologyInfoFileServiceImpl extends ServiceImpl<AiProjectGe
             entity.setParseStatus(GeologyParseStatusEnum.UPLOADED.getStatus());
         }
         save(entity);
-
+        AiProject aiProject = aiProjectService.getAiProject(reqDTO.getAiProjectId());
         // 测风塔文件: 同事务落对应的图片行, parent_id 指向测风塔文件
         if (CollUtil.isNotEmpty(reqDTO.getImageList())) {
             List<AiProjectGeologyInfoFile> images = reqDTO.getImageList().stream()
@@ -96,23 +98,24 @@ public class AiProjectGeologyInfoFileServiceImpl extends ServiceImpl<AiProjectGe
             saveBatch(images);
         }
         if (isGeologyOrTerrain(reqDTO.getFileTypeTag())) {
-            SXCreateGeologyRespDTO checkedData = syncToSx(reqDTO.getAiProjectId(), reqDTO.getFileTypeTag(), reqDTO.getFilePath());
+            SXCreateGeologyRespDTO checkedData = syncToSx(aiProject, reqDTO.getFileTypeTag(), reqDTO.getFilePath());
             if (Objects.nonNull(checkedData)) {
                 entity.setRefLibraryId(checkedData.getGeologyId());
                 entity.setRefLibraryCode(checkedData.getGeologyCode());
             }
         }
-        //增加环评 解析数据
-        if (GeologyFileTypeTagEnum.EIA_REPORT.getTag().equals(reqDTO.getFileTypeTag())) {
-
-        }
-        //增加水保 解析数据
-        if (GeologyFileTypeTagEnum.SOIL_WATER_REPORT.getTag().equals(reqDTO.getFileTypeTag())) {
-
-        }
-        //增加接入报告 解析数据
-        if (GeologyFileTypeTagEnum.ACCESS_REPORT.getTag().equals(reqDTO.getFileTypeTag())) {
-
+        //增加环评 增加水保 增加接入报告 解析数据
+        if (GeologyFileTypeTagEnum.EIA_REPORT.getTag().equals(reqDTO.getFileTypeTag())
+                || GeologyFileTypeTagEnum.SOIL_WATER_REPORT.getTag().equals(reqDTO.getFileTypeTag())
+                || GeologyFileTypeTagEnum.ACCESS_REPORT.getTag().equals(reqDTO.getFileTypeTag())) {
+            SXSaveGeoFileVO sxSaveGeoFileVO = new SXSaveGeoFileVO();
+            sxSaveGeoFileVO.setFilePath(reqDTO.getFilePath());
+            sxSaveGeoFileVO.setAffiliationCode(aiProject.getDistrict());
+            sxSaveGeoFileVO.setDistrictCode(aiProject.getCity());
+            sxSaveGeoFileVO.setSxProjectId(aiProject.getId());
+            sxSaveGeoFileVO.setFileType(reqDTO.getFileTypeTag());
+            aiProjectGeologyInfoFileFeign.saveSxGeographyFileInfo(sxSaveGeoFileVO);
+            log.info("增加环评 增加水保 增加接入报告 解析数据 成功 saveSxGeographyFileInfo:{}", JsonUtil.obj2json(sxSaveGeoFileVO));
         }
         updateById(entity);
         return entity.getId();
@@ -207,9 +210,22 @@ public class AiProjectGeologyInfoFileServiceImpl extends ServiceImpl<AiProjectGe
             throw new ServiceException(400, "条目不存在: " + id);
         }
         updateById(new AiProjectGeologyInfoFile().setId(id).setFilePath(filePath));
-
+        AiProject aiProject = aiProjectService.getAiProject(entity.getAiProjectId());
         if (isGeologyOrTerrain(entity.getFileTypeTag())) {
-            syncToSx(entity.getAiProjectId(), entity.getFileTypeTag(), filePath);
+            syncToSx(aiProject, entity.getFileTypeTag(), filePath);
+        }
+        //增加环评 增加水保 增加接入报告 解析数据
+        if (GeologyFileTypeTagEnum.EIA_REPORT.getTag().equals(entity.getFileTypeTag())
+                || GeologyFileTypeTagEnum.SOIL_WATER_REPORT.getTag().equals(entity.getFileTypeTag())
+                || GeologyFileTypeTagEnum.ACCESS_REPORT.getTag().equals(entity.getFileTypeTag())) {
+            SXSaveGeoFileVO sxSaveGeoFileVO = new SXSaveGeoFileVO();
+            sxSaveGeoFileVO.setFilePath(entity.getFilePath());
+            sxSaveGeoFileVO.setAffiliationCode(aiProject.getDistrict());
+            sxSaveGeoFileVO.setDistrictCode(aiProject.getCity());
+            sxSaveGeoFileVO.setSxProjectId(aiProject.getId());
+            sxSaveGeoFileVO.setFileType(entity.getFileTypeTag());
+            aiProjectGeologyInfoFileFeign.saveSxGeographyFileInfo(sxSaveGeoFileVO);
+            log.info("增加环评 增加水保 增加接入报告 解析数据 成功 saveSxGeographyFileInfo:{}", JsonUtil.obj2json(sxSaveGeoFileVO));
         }
     }
 
@@ -242,7 +258,7 @@ public class AiProjectGeologyInfoFileServiceImpl extends ServiceImpl<AiProjectGe
     /**
      * 同步地勘/地形文件到陕西外部库，返回外部库生成的数据（未生成则为 null）
      */
-    private SXCreateGeologyRespDTO syncToSx(Long aiProjectId, String fileTypeTag, String filePath) {
+    private SXCreateGeologyRespDTO syncToSx(AiProject aiProject, String fileTypeTag, String filePath) {
         SXCreateGeologyReqVO reqVO = new SXCreateGeologyReqVO();
         if (GeologyFileTypeTagEnum.GEOLOGY_REPORT.getTag().equals(fileTypeTag)) {
             reqVO.setGeologyFilePath(filePath);
@@ -250,8 +266,8 @@ public class AiProjectGeologyInfoFileServiceImpl extends ServiceImpl<AiProjectGe
         if (GeologyFileTypeTagEnum.SITE_TERRAIN_MAP.getTag().equals(fileTypeTag)) {
             reqVO.setTerrainFilePath(filePath);
         }
-        reqVO.setSxProjectId(aiProjectId);
-        AiProject aiProject = aiProjectService.getAiProject(aiProjectId);
+        reqVO.setSxProjectId(aiProject.getId());
+
         reqVO.setCoordinate(JsonUtils.toJsonString(aiProject.getCoordinate()));
         reqVO.setAffiliationCode(aiProject.getDistrict());
         reqVO.setDistrictCode(aiProject.getCity());
