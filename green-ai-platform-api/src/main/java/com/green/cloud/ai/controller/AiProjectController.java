@@ -9,6 +9,7 @@ import com.green.cloud.ai.api.dto.resp.ai.ProjectOverlapRespVO;
 import com.green.cloud.ai.api.dto.resp.ai.ProvinceStatisticsRespVO;
 import com.green.cloud.ai.entity.AiProject;
 import com.green.cloud.ai.enums.ProjectStageEnum;
+import com.green.cloud.ai.infrastructure.RouteConstant;
 import com.green.cloud.ai.service.AiProjectService;
 import com.green.cloud.framework.common.pojo.CommonResult;
 import com.green.cloud.framework.common.pojo.PageResult;
@@ -30,7 +31,7 @@ import java.util.stream.Collectors;
  *  控制器
  */
 @RestController
-@RequestMapping("/api/aiProject")
+@RequestMapping(RouteConstant.API_PREFIX +"/api/aiProject")
 @Api(tags = "项目管理")
 @Slf4j
 @RequiredArgsConstructor

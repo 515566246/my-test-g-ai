@@ -5,6 +5,7 @@ import com.green.cloud.ai.api.dto.req.ai.AiProjectFilePageReqVO;
 import com.green.cloud.ai.api.dto.req.ai.AiProjectFileSaveReqVO;
 import com.green.cloud.ai.api.dto.resp.ai.AiProjectFileRespDTO;
 import com.green.cloud.ai.entity.AiProjectFile;
+import com.green.cloud.ai.infrastructure.RouteConstant;
 import com.green.cloud.ai.service.AiProjectFileService;
 import com.green.cloud.framework.common.pojo.CommonResult;
 import com.green.cloud.framework.common.pojo.PageResult;
@@ -21,7 +22,7 @@ import java.util.List;
  *  控制器
  */
 @RestController
-@RequestMapping("/api/aiProjectFile")
+@RequestMapping(RouteConstant.API_PREFIX +"/api/aiProjectFile")
 @Api(tags = "储备、立项文件管理业务")
 @Slf4j
 @RequiredArgsConstructor

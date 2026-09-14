@@ -1,11 +1,12 @@
 package com.green.cloud.ai.controller;
 
+import cn.hutool.core.util.StrUtil;
 import com.green.cloud.ai.api.dto.req.GeologyInfoFileAddReqDTO;
 import com.green.cloud.ai.api.dto.req.GeologyTowerImageDTO;
 import com.green.cloud.ai.api.dto.resp.GeologyFileTypeTagVO;
 import com.green.cloud.ai.api.dto.resp.GeologyInfoGroupRespDTO;
 import com.green.cloud.ai.enums.geography.GeologyFileTypeTagEnum;
-import cn.hutool.core.util.StrUtil;
+import com.green.cloud.ai.infrastructure.RouteConstant;
 import com.green.cloud.ai.service.AiProjectGeologyInfoFileService;
 import com.green.cloud.framework.common.pojo.CommonResult;
 import io.swagger.annotations.Api;
@@ -23,7 +24,7 @@ import java.util.stream.Collectors;
  */
 @Api(tags = "AI项目地质资料管理")
 @RestController
-@RequestMapping("/api/aiProjectGeologyInfo")
+@RequestMapping(RouteConstant.API_PREFIX +"/api/aiProjectGeologyInfo")
 public class AiProjectGeologyInfoFileController {
 
     @Resource

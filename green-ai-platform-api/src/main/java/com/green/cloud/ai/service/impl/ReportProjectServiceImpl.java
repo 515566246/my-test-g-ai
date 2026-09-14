@@ -2,6 +2,7 @@ package com.green.cloud.ai.service.impl;
 
 import com.baomidou.dynamic.datasource.annotation.DS;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.green.cloud.ai.entity.ReportProjectPO;
 import com.green.cloud.ai.infrastructure.constant.DataSourceConstant;
 import com.green.cloud.ai.mapper.ReportProjectMapper;
@@ -42,4 +43,13 @@ public class ReportProjectServiceImpl implements ReportProjectService {
     }
 
 
+
+    @Override
+    public void updateProjectStatusById(Long projectId, Integer projectStatus) {
+        log.info("updateProjectStatusById projectId:{}, projectStatus:{}", projectId, projectStatus);
+        reportProjectMapper.update(null,
+                Wrappers.lambdaUpdate(ReportProjectPO.class)
+                        .eq(ReportProjectPO::getId, projectId)
+                        .set(ReportProjectPO::getProjectStatus, projectStatus));
+    }
 }

@@ -4,9 +4,12 @@ import com.green.cloud.ai.api.dto.req.ProjectRelationPageReqVO;
 import com.green.cloud.ai.api.dto.resp.ProjectMainInfoRespDTO;
 import com.green.cloud.ai.api.dto.resp.ProjectRelationRespDTO;
 import com.green.cloud.ai.entity.ProjectRelation;
+import com.green.cloud.ai.infrastructure.RouteConstant;
 import com.green.cloud.ai.service.ProjectRelationService;
+import com.green.cloud.ai.service.ReportProjectService;
 import com.green.cloud.framework.common.pojo.CommonResult;
 import com.green.cloud.framework.common.pojo.PageResult;
+import com.green.cloud.product.wind.enums.project.ProjectStatusEnum;
 import com.green.cloud.sx.dto.SxProjectResultDTO;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
@@ -14,15 +17,17 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
 import javax.annotation.security.PermitAll;
+import java.util.List;
 
 /**
  * 项目关联关系表：用于AI项目与外部可研项目的关联绑定 控制器
  */
 @RestController
-@RequestMapping("/api/projectRelation")
+@RequestMapping(RouteConstant.API_PREFIX + "/api/projectRelation")
 @Api(tags = "项目关联关系表：用于AI项目与外部可研项目的关联绑定")
 @Slf4j
 @RequiredArgsConstructor
@@ -93,6 +98,27 @@ public class ProjectRelationController {
     @GetMapping("/finalize")
     public CommonResult<Boolean> finalizeRelation(@RequestParam("id") Long id) {
         service.finalizeRelation(id);
+        return CommonResult.success(true);
+    }
+
+    @Autowired
+    private ReportProjectService reportProjectService;
+
+    @Operation(summary = "查询可研报告已生成的关联列表", description = "报告状态=9（审核完成），aiProjectId 传入时查询该项目下已生成可研报告的集合")
+    @GetMapping("/generated-list")
+    public CommonResult<List<ProjectRelationRespDTO>> listGenerated(ProjectRelationPageReqVO pageReqVO) {
+        return CommonResult.success(service.listGeneratedRelations(pageReqVO));
+    }
+
+    @Operation(summary = "终止计算", description = "根据ProjectRelation 将 ReportProjectPO 的 projectStatus 设置为 6（计算终止 CALCULATION_TERMINATED）")
+    @PutMapping("/terminate-calculation")
+    public CommonResult<Boolean> terminateCalculation(
+            @Parameter(description = "projectRelationId", required = true) @RequestParam("projectRelationId") Long projectRelationId) {
+        ProjectRelation projectRelation = service.getById(projectRelationId);
+        if (projectRelation == null) {
+            return CommonResult.error(400,"projectRelation 不存在");
+        }
+        service.updateProjectStatusByProjectRelation(projectRelation, ProjectStatusEnum.CALCULATION_TERMINATED.getStatusCode());
         return CommonResult.success(true);
     }
 }

@@ -28,8 +28,8 @@ public class ProjectRelationPageReqVO extends PageParam {
         @ApiModelProperty("可研项目项目名称（冗余存储）")
         private String reportProjectName;
 
-        @ApiModelProperty("创建的项目类型对应reporti.item_type：1-光伏，2-风电等")
-        private Short reportItemType;
+        @ApiModelProperty("创建源：0-智能选址自动创建，1-人工通过界面创建，2-人工关联报告识别")
+        private Integer reportItemType;
 
         @ApiModelProperty("创建源：0-系统自动创建，1-人工关联")
         private Short createType;
