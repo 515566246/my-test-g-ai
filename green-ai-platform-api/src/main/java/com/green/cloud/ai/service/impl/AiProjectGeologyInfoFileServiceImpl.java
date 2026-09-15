@@ -27,6 +27,7 @@ import com.green.cloud.product.shanxi.dto.SXCreateGeologyRespDTO;
 import com.green.cloud.product.shanxi.dto.SXSaveGeoFileVO;
 import com.green.cloud.wind.api.WindTowerApi;
 import com.green.cloud.wind.dto.resp.ParseWindTowerDTO;
+import com.green.cloud.wind.dto.resp.ParseWindTowerRespDTO;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
@@ -108,7 +109,12 @@ public class AiProjectGeologyInfoFileServiceImpl extends ServiceImpl<AiProjectGe
             List<String> collect = reqDTO.getImageList().stream().map(GeologyTowerImageDTO::getFilePath).collect(Collectors.toList());
             parseWindTowerDTO.setImageList(collect);
             parseWindTowerDTO.setSource("陕西项目上传测风塔文件保存");
-            windTowerApi.parseSaveWindTower(parseWindTowerDTO);
+            CommonResult<ParseWindTowerRespDTO> parseWindTowerRespDTOCommonResult = windTowerApi.parseSaveWindTower(parseWindTowerDTO);
+            ParseWindTowerRespDTO checkedData = parseWindTowerRespDTOCommonResult.getCheckedData();
+            if (Objects.nonNull(checkedData)) {
+                entity.setRefLibraryId(checkedData.getId());
+                entity.setRefLibraryCode(checkedData.getCode());
+            }
             //解析新增测风塔数据
             entity.setParseStatus(GeologyParseStatusEnum.SUCCESS.getStatus());
         }
@@ -131,7 +137,7 @@ public class AiProjectGeologyInfoFileServiceImpl extends ServiceImpl<AiProjectGe
             sxSaveGeoFileVO.setFileType(reqDTO.getFileTypeTag());
             CommonResult<SXCreateGeographyRespDTO> sxCreateGeographyRespDTOCommonResult = aiProjectGeologyInfoFileFeign.saveSxGeographyFileInfo(sxSaveGeoFileVO);
             SXCreateGeographyRespDTO checkedData = sxCreateGeographyRespDTOCommonResult.getCheckedData();
-            if(Objects.nonNull(checkedData)){
+            if (Objects.nonNull(checkedData)) {
                 entity.setRefLibraryId(checkedData.getId());
                 entity.setRefLibraryCode(checkedData.getCode());
             }
