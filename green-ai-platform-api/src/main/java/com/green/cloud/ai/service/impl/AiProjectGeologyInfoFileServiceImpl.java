@@ -24,10 +24,13 @@ import com.green.cloud.product.shanxi.AiProjectGeologyInfoFileFeign;
 import com.green.cloud.product.shanxi.dto.SXCreateGeologyReqVO;
 import com.green.cloud.product.shanxi.dto.SXCreateGeologyRespDTO;
 import com.green.cloud.product.shanxi.dto.SXSaveGeoFileVO;
+import com.green.cloud.wind.api.WindTowerApi;
+import com.green.cloud.wind.dto.resp.ParseWindTowerDTO;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import javax.annotation.Resource;
+import javax.validation.constraints.NotBlank;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -47,6 +50,8 @@ public class AiProjectGeologyInfoFileServiceImpl extends ServiceImpl<AiProjectGe
     private AiProjectGeologyInfoFileFeign aiProjectGeologyInfoFileFeign;
     @Resource
     private AiProjectService aiProjectService;
+    @Resource
+    private WindTowerApi windTowerApi;
 
 
     @Override
@@ -96,6 +101,15 @@ public class AiProjectGeologyInfoFileServiceImpl extends ServiceImpl<AiProjectGe
                             .setParentId(entity.getId()))
                     .collect(Collectors.toList());
             saveBatch(images);
+            ParseWindTowerDTO parseWindTowerDTO = new ParseWindTowerDTO();
+            parseWindTowerDTO.setFilePath(entity.getFilePath());
+            parseWindTowerDTO.setProjectId(aiProject.getId());
+            List<String> collect = reqDTO.getImageList().stream().map(GeologyTowerImageDTO::getFilePath).collect(Collectors.toList());
+            parseWindTowerDTO.setImageList(collect);
+            parseWindTowerDTO.setSource("陕西项目上传测风塔文件保存");
+            windTowerApi.parseSaveWindTower(parseWindTowerDTO);
+            //解析新增测风塔数据
+            entity.setParseStatus(GeologyParseStatusEnum.SUCCESS.getStatus());
         }
         if (isGeologyOrTerrain(reqDTO.getFileTypeTag())) {
             SXCreateGeologyRespDTO checkedData = syncToSx(aiProject, reqDTO.getFileTypeTag(), reqDTO.getFilePath());
@@ -153,6 +167,23 @@ public class AiProjectGeologyInfoFileServiceImpl extends ServiceImpl<AiProjectGe
 
     @Override
     public void deleteItem(Long id) {
+        AiProjectGeologyInfoFile aiProjectGeologyInfoFile = aiProjectGeologyInfoFileMapper.selectById(id);
+        if (isGeologyOrTerrain(aiProjectGeologyInfoFile.getFileTypeTag())) {
+            aiProjectGeologyInfoFileFeign.deleteGeologyBySxProjectId(aiProjectGeologyInfoFile.getAiProjectId());
+        }
+        if (GeologyFileTypeTagEnum.EIA_REPORT.getTag().equals(aiProjectGeologyInfoFile.getFileTypeTag())
+                || GeologyFileTypeTagEnum.SOIL_WATER_REPORT.getTag().equals(aiProjectGeologyInfoFile.getFileTypeTag())
+                || GeologyFileTypeTagEnum.ACCESS_REPORT.getTag().equals(aiProjectGeologyInfoFile.getFileTypeTag())) {
+            SXSaveGeoFileVO sxSaveGeoFileVO = new SXSaveGeoFileVO();
+            sxSaveGeoFileVO.setSxProjectId(aiProjectGeologyInfoFile.getAiProjectId());
+            sxSaveGeoFileVO.setFileType(aiProjectGeologyInfoFile.getFileTypeTag());
+            aiProjectGeologyInfoFileFeign.deleteSxGeographyFileInfo(sxSaveGeoFileVO);
+        }
+        if (GeologyFileTypeTagEnum.WIND_TOWER.getTag().equals(aiProjectGeologyInfoFile.getFileTypeTag())) {
+            //删除测风塔数据
+            aiProjectGeologyInfoFileFeign.deleteSxGeographyWindTowerFile(aiProjectGeologyInfoFile.getAiProjectId());
+
+        }
         // 级联删除子图片行(测风塔图片)
         remove(Wrappers.<AiProjectGeologyInfoFile>lambdaQuery()
                 .eq(AiProjectGeologyInfoFile::getParentId, id));
