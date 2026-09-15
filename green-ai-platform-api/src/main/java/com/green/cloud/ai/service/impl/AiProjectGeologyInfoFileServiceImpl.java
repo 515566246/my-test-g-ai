@@ -21,6 +21,7 @@ import com.green.cloud.framework.common.pojo.CommonResult;
 import com.green.cloud.framework.common.util.json.JsonUtil;
 import com.green.cloud.framework.common.util.json.JsonUtils;
 import com.green.cloud.product.shanxi.AiProjectGeologyInfoFileFeign;
+import com.green.cloud.product.shanxi.dto.SXCreateGeographyRespDTO;
 import com.green.cloud.product.shanxi.dto.SXCreateGeologyReqVO;
 import com.green.cloud.product.shanxi.dto.SXCreateGeologyRespDTO;
 import com.green.cloud.product.shanxi.dto.SXSaveGeoFileVO;
@@ -128,7 +129,12 @@ public class AiProjectGeologyInfoFileServiceImpl extends ServiceImpl<AiProjectGe
             sxSaveGeoFileVO.setDistrictCode(aiProject.getCity());
             sxSaveGeoFileVO.setSxProjectId(aiProject.getId());
             sxSaveGeoFileVO.setFileType(reqDTO.getFileTypeTag());
-            aiProjectGeologyInfoFileFeign.saveSxGeographyFileInfo(sxSaveGeoFileVO);
+            CommonResult<SXCreateGeographyRespDTO> sxCreateGeographyRespDTOCommonResult = aiProjectGeologyInfoFileFeign.saveSxGeographyFileInfo(sxSaveGeoFileVO);
+            SXCreateGeographyRespDTO checkedData = sxCreateGeographyRespDTOCommonResult.getCheckedData();
+            if(Objects.nonNull(checkedData)){
+                entity.setRefLibraryId(checkedData.getId());
+                entity.setRefLibraryCode(checkedData.getCode());
+            }
             log.info("增加环评 增加水保 增加接入报告 解析数据 成功 saveSxGeographyFileInfo:{}", JsonUtil.obj2json(sxSaveGeoFileVO));
         }
         updateById(entity);
