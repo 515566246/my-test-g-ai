@@ -89,9 +89,9 @@ public class AiProjectController {
     }
 
     @ApiOperation("分页查询")
-    @GetMapping("/page")
+    @PostMapping("/page")
     @PermitAll
-    public CommonResult<PageResult<AiProjectRespDTO>> page(AiProjectPageReqVO pageReqDTO) {
+    public CommonResult<PageResult<AiProjectRespDTO>> page(@RequestBody AiProjectPageReqVO pageReqDTO) {
         PageResult<AiProjectRespDTO> pageResult = service.getAiProjectPage(pageReqDTO);
         return CommonResult.success(pageResult);
     }
