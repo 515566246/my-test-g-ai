@@ -37,4 +37,9 @@ public class ReportGenerateDetailVO {
 
     /** 是否可终止计算 */
     private Boolean canTerminate;
+
+    private Object fileList;
+
+    /** 生成时间（取自任务回写时间） */
+    private LocalDateTime generateTime;
 }

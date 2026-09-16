@@ -23,4 +23,9 @@ public class ReportGenerateDetailUpdateReqVO {
 
     /** 备注 */
     private String remark;
+
+    private Long aiProjectId;
+
+    /** 允许编辑的业务字段白名单：declaringUnit / fileName 等业务属性，不含生成结果文件与生成状态 */
+    private Map<String, Object> businessFields;
 }

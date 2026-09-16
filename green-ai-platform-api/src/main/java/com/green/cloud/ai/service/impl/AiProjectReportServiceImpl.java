@@ -131,8 +131,9 @@ public class AiProjectReportServiceImpl implements AiProjectReportService {
 
         ReportGenerateDetailVO generateDetail = null;
         ReportUploadDetailVO uploadDetail = null;
+        // 前端按 detailType 渲染视图，后端只回填对应 detail，另一个恒为 null
         if (isGenerated && metaSupports) {
-            generateDetail = buildGenerateDetail(report, meta);
+            generateDetail = buildGenerateDetail(report);
         } else if (!isGenerated && metaSupports) {
             uploadDetail = buildUploadDetail(report);
         }
@@ -144,35 +145,57 @@ public class AiProjectReportServiceImpl implements AiProjectReportService {
                 .detailType(detailType)
                 .generateDetail(generateDetail)
                 .uploadDetail(uploadDetail)
-                .canTerminate(canTerminate(report, meta))
+                .canTerminate(canTerminate(report))
                 .canEdit(canEdit(report))
                 .build();
     }
 
+
     @Override
     public void updateGenerateDetail(ReportGenerateDetailUpdateReqVO reqVO) {
         AiProjectReport report = getExistReport(reqVO.getReportId());
+        // 归属校验：传入 aiProjectId 时必须一致
+        if (reqVO.getAiProjectId() != null && !reqVO.getAiProjectId().equals(report.getAiProjectId())) {
+            throw new IllegalArgumentException("报告不属于当前项目, reportId: " + report.getId());
+        }
         if (!ReportSourceTypeEnum.SYSTEM_GENERATE.getCode().equals(report.getSourceType())) {
             throw new IllegalArgumentException("该报告不是系统生成，无法编辑生成详情");
         }
         LambdaUpdateWrapper<AiProjectReport> updateWrapper = Wrappers.lambdaUpdate(AiProjectReport.class)
                 .eq(AiProjectReport::getId, report.getId());
+        boolean hasUpdate = false;
         if (StrUtil.isNotBlank(reqVO.getFileName())) {
             updateWrapper.set(AiProjectReport::getFileName, reqVO.getFileName());
+            hasUpdate = true;
         }
         if (StrUtil.isNotBlank(reqVO.getRemark())) {
             updateWrapper.set(AiProjectReport::getRemark, reqVO.getRemark());
+            hasUpdate = true;
+        }
+        // 业务字段白名单（仅放开申报单位；容量/收益率等计算结果不在生成详情开放编辑）
+        if (CollUtil.isNotEmpty(reqVO.getBusinessFields())) {
+            Object declaringUnit = reqVO.getBusinessFields().get("declaringUnit");
+            if (declaringUnit != null) {
+                updateWrapper.set(AiProjectReport::getDeclaringUnit, String.valueOf(declaringUnit));
+                hasUpdate = true;
+            }
         }
         if (CollUtil.isNotEmpty(reqVO.getFormFields())) {
+            // 创建表单数据合并写回 parse_request_json（追溯用）
             Map<String, Object> merged = parseToMap(report.getParseRequestJson());
             if (merged == null) {
                 merged = new LinkedHashMap<>();
             }
             merged.putAll(reqVO.getFormFields());
             updateWrapper.set(AiProjectReport::getParseRequestJson, JsonUtils.toJsonString(merged));
+            hasUpdate = true;
         }
-        reportMapper.update(null, updateWrapper);
+        if (hasUpdate) {
+            reportMapper.update(null, updateWrapper);
+        }
+        log.info("[生成详情编辑] 保存完成, reportId={}, 幂等绝对更新", report.getId());
     }
+
 
     @Override
     public void updateUploadDetail(ReportUploadDetailUpdateReqVO reqVO) {
@@ -184,6 +207,23 @@ public class AiProjectReportServiceImpl implements AiProjectReportService {
                 .eq(AiProjectReport::getId, report.getId());
         if (reqVO.getParsedDataJson() != null) {
             updateWrapper.set(AiProjectReport::getParsedDataJson, JsonUtils.toJsonString(reqVO.getParsedDataJson()));
+            // 同步回填业务列（仅非空才覆盖，保证重复保存幂等）
+            BigDecimal totalCapacity = toBigDecimalObject(reqVO.getParsedDataJson().get("totalCapacityMw"));
+            BigDecimal currentCapacity = toBigDecimalObject(reqVO.getParsedDataJson().get("currentCapacityMw"));
+            BigDecimal rate = toBigDecimalObject(reqVO.getParsedDataJson().get("capitalFinancialRate"));
+            Object declaringUnit = reqVO.getParsedDataJson().get("declaringUnit");
+            if (totalCapacity != null) {
+                updateWrapper.set(AiProjectReport::getTotalCapacityMw, totalCapacity);
+            }
+            if (currentCapacity != null) {
+                updateWrapper.set(AiProjectReport::getCurrentCapacityMw, currentCapacity);
+            }
+            if (rate != null) {
+                updateWrapper.set(AiProjectReport::getCapitalFinancialRate, rate);
+            }
+            if (declaringUnit != null) {
+                updateWrapper.set(AiProjectReport::getDeclaringUnit, String.valueOf(declaringUnit));
+            }
         }
         if (StrUtil.isNotBlank(reqVO.getFileUrl())) {
             updateWrapper.set(AiProjectReport::getFileUrl, reqVO.getFileUrl());
@@ -195,7 +235,32 @@ public class AiProjectReportServiceImpl implements AiProjectReportService {
             updateWrapper.set(AiProjectReport::getRemark, reqVO.getRemark());
         }
         reportMapper.update(null, updateWrapper);
+        // ===== 改动点：关联链路（系统生成后再编辑场景），关键字段同步 project_relation =====
+        if (report.getProjectRelationId() != null) {
+            ProjectRelation relation = projectRelationMapper.selectById(report.getProjectRelationId());
+            if (relation != null) {
+                LambdaUpdateWrapper<ProjectRelation> relationUpdate = Wrappers.lambdaUpdate(ProjectRelation.class)
+                        .eq(ProjectRelation::getId, relation.getId());
+                if (reqVO.getParsedDataJson() != null) {
+                    BigDecimal totalCapacity = toBigDecimalObject(reqVO.getParsedDataJson().get("totalCapacityMw"));
+                    BigDecimal currentCapacity = toBigDecimalObject(reqVO.getParsedDataJson().get("currentCapacityMw"));
+                    BigDecimal rate = toBigDecimalObject(reqVO.getParsedDataJson().get("capitalFinancialRate"));
+                    if (totalCapacity != null) {
+                        relationUpdate.set(ProjectRelation::getTotalProjectCapacity, totalCapacity);
+                    }
+                    if (currentCapacity != null) {
+                        relationUpdate.set(ProjectRelation::getCurrentProjectCapacity, currentCapacity);
+                    }
+                    if (rate != null) {
+                        relationUpdate.set(ProjectRelation::getCapitalFinancialRate, rate);
+                    }
+                }
+                projectRelationMapper.update(null, relationUpdate);
+            }
+        }
+        log.info("[上传详情编辑] 保存完成, reportId={}, 业务字段同步回填, 幂等绝对更新", report.getId());
     }
+
 
     @Override
     public void finalizeReport(Long id) {
@@ -231,36 +296,50 @@ public class AiProjectReportServiceImpl implements AiProjectReportService {
     @Override
     public void terminateCalculation(Long id) {
         AiProjectReport report = getExistReport(id);
-        ReportTypeMeta meta = ReportTypeMeta.getByReportTypeCode(report.getReportType());
-        if (meta == null || !meta.isCanTerminate()) {
-            throw new IllegalArgumentException("该报告类型不支持终止计算: " + report.getReportType());
+        // 校验1：仅可研报告、项目建议书开放终止
+        if (!isTerminableReportType(report.getReportType())) {
+            throw new IllegalArgumentException("仅可研报告、项目建议书支持终止计算, 当前类型: " + report.getReportType());
         }
-        // ===== 改动点：关联链路的报告，先终止外部计算 =====
+        // 校验2：仅系统生成可终止（上传解析无计算过程）
+        if (!ReportSourceTypeEnum.SYSTEM_GENERATE.getCode().equals(report.getSourceType())) {
+            throw new IllegalArgumentException("仅系统生成的报告支持终止计算, 当前来源: " + report.getSourceType());
+        }
+        // 校验3：仅生成中可终止
+        if (!ReportStatusEnum.GENERATING.getCode().equals(report.getStatus())) {
+            throw new IllegalArgumentException("仅生成中的报告可终止计算, 当前状态: " + report.getStatus());
+        }
+        // 外部终止：reportId → project_relation_id → report_project_id
         if (report.getProjectRelationId() != null) {
             ProjectRelation relation = projectRelationMapper.selectById(report.getProjectRelationId());
             if (relation != null && relation.getReportProjectId() != null) {
-                try {
-                    reportProjectService.updateProjectStatusById(relation.getReportProjectId(),
-                            ProjectStatusEnum.CALCULATION_TERMINATED.getStatusCode());
-                    projectRelationMapper.update(null, Wrappers.lambdaUpdate(ProjectRelation.class)
-                            .eq(ProjectRelation::getId, relation.getId())
-                            .set(ProjectRelation::getReportProjectStatus,
-                                    ProjectStatusEnum.CALCULATION_TERMINATED.getStatusCode()));
-                    log.info("[报告终止] 外部计算终止完成, reportId={}, reportProjectId={}",
-                            id, relation.getReportProjectId());
-                } catch (Exception e) {
-                    log.error("[报告终止] 外部计算终止失败, reportId={}", id, e);
-                    throw new IllegalArgumentException("终止外部计算失败: " + e.getMessage());
-                }
+                reportProjectService.updateProjectStatusById(relation.getReportProjectId(),
+                        ProjectStatusEnum.CALCULATION_TERMINATED.getStatusCode());
+                projectRelationMapper.update(null, Wrappers.lambdaUpdate(ProjectRelation.class)
+                        .eq(ProjectRelation::getId, relation.getId())
+                        .set(ProjectRelation::getReportProjectStatus,
+                                ProjectStatusEnum.CALCULATION_TERMINATED.getStatusCode()));
+                log.info("[报告终止] 外部计算终止完成, reportId={}, reportProjectId={}",
+                        id, relation.getReportProjectId());
             }
         } else {
-            log.info("[报告终止] 报告无 project_relation_id, 仅更新报告状态, reportId={}", id);
+            log.info("[报告终止] 报告无 project_relation_id, 仅更新本地状态, reportId={}", id);
         }
+        // 报告状态：TERMINATED（条件更新，防重复终止覆盖终态）
         reportMapper.update(null, Wrappers.lambdaUpdate(AiProjectReport.class)
                 .eq(AiProjectReport::getId, id)
+                .eq(AiProjectReport::getStatus, ReportStatusEnum.GENERATING.getCode())
                 .set(AiProjectReport::getStatus, ReportStatusEnum.TERMINATED.getCode()));
+        // 文件行状态：GENERATING → FAILED（条件更新，重复调用安全）
+        if (report.getAiProjectFileId() != null) {
+            aiProjectFileService.update(Wrappers.lambdaUpdate(AiProjectFile.class)
+                    .eq(AiProjectFile::getId, report.getAiProjectFileId())
+                    .eq(AiProjectFile::getGenerateStatus, AiGenerateStatusEnum.GENERATING.getStatus())
+                    .set(AiProjectFile::getGenerateStatus, AiGenerateStatusEnum.FAILED.getStatus())
+                    .set(AiProjectFile::getGenerateErrorMsg, "计算已被终止"));
+        }
         log.info("[报告终止] 终止计算成功, reportId={}, reportType={}", id, report.getReportType());
     }
+
 
 
     // ==================== 私有辅助方法 ====================
@@ -310,13 +389,22 @@ public class AiProjectReportServiceImpl implements AiProjectReportService {
         return extra;
     }
 
-    private ReportGenerateDetailVO buildGenerateDetail(AiProjectReport report, ReportTypeMeta meta) {
+    private ReportGenerateDetailVO buildGenerateDetail(AiProjectReport report) {
         AiFileGenerateTask task = null;
+        AiProjectFile projectFile = null;
         if (report.getAiProjectFileId() != null) {
-            task = aiFileGenerateTaskService.getOne(Wrappers.lambdaQuery(AiFileGenerateTask.class)
-                    .eq(AiFileGenerateTask::getProjectFileId, report.getAiProjectFileId())
-                    .orderByDesc(AiFileGenerateTask::getCreateTime)
-                    .last("LIMIT 1"), false);
+            projectFile = aiProjectFileService.getAiProjectFile(report.getAiProjectFileId());
+            // 优先按 file.task_id 精确定位最近一次任务，避免 ORDER BY 扫描
+            if (projectFile != null && StrUtil.isNotBlank(projectFile.getTaskId())) {
+                task = aiFileGenerateTaskService.getByTaskNo(projectFile.getTaskId());
+            }
+            if (task == null) {
+                // 兜底：按 projectFileId 查最近一次任务
+                task = aiFileGenerateTaskService.getOne(Wrappers.lambdaQuery(AiFileGenerateTask.class)
+                        .eq(AiFileGenerateTask::getProjectFileId, report.getAiProjectFileId())
+                        .orderByDesc(AiFileGenerateTask::getCreateTime)
+                        .last("LIMIT 1"), false);
+            }
         }
         Map<String, Object> formFields = task != null ? parseToMap(task.getParams()) : null;
         Long paramSourceReportId = formFields != null && formFields.get("paramSourceReportId") != null
@@ -326,14 +414,18 @@ public class AiProjectReportServiceImpl implements AiProjectReportService {
         return ReportGenerateDetailVO.builder()
                 .taskNo(task != null ? task.getTaskNo() : null)
                 .formFields(formFields)
+                // 文件列表以 ai_project_file.file_url_list 为准（行表回填的最终结果）
+                .fileList(projectFile != null ? projectFile.getFileUrlList() : null)
                 .resultFileList(resultFileList)
                 .generateStatus(task != null ? task.getStatus() : null)
+                .generateTime(task != null ? task.getUpdateTime() : null)
                 .generatedTime(task != null ? task.getUpdateTime() : null)
                 .generateErrorMsg(task != null ? task.getErrorMsg() : null)
                 .paramSourceReportId(paramSourceReportId)
-                .canTerminate(canTerminate(report, meta))
+                .canTerminate(canTerminate(report))
                 .build();
     }
+
 
     private ReportUploadDetailVO buildUploadDetail(AiProjectReport report) {
         return ReportUploadDetailVO.builder()
@@ -348,10 +440,11 @@ public class AiProjectReportServiceImpl implements AiProjectReportService {
                 .build();
     }
 
-    private boolean canTerminate(AiProjectReport report, ReportTypeMeta meta) {
-        return meta != null && meta.isCanTerminate()
+    private boolean canTerminate(AiProjectReport report) {
+        return isTerminableReportType(report.getReportType())
                 && ReportStatusEnum.GENERATING.getCode().equals(report.getStatus());
     }
+
 
     private boolean canEdit(AiProjectReport report) {
         return ReportStatusEnum.COMPLETED.getCode().equals(report.getStatus())
@@ -875,5 +968,36 @@ public class AiProjectReportServiceImpl implements AiProjectReportService {
                 .eq(AiProjectReport::getReportType, ReportTypeEnum.FEASIBILITY_STUDY.getCode())
                 .eq(AiProjectReport::getIsSelected, true)
                 .last("LIMIT 1"));
+    }
+
+    private boolean isTerminableReportType(String reportType) {
+        return ReportTypeEnum.FEASIBILITY_STUDY.getCode().equals(reportType)
+                || ReportTypeEnum.PROJECT_PROPOSAL.getCode().equals(reportType);
+    }
+
+    /**
+     * 归属校验（读/写通用入口，供后续接入用户级权限时扩展）
+     * 当前实现：报告存在性 + 可选 aiProjectId 一致性；
+     * 接入权限中心后在方法首行补充当前用户与 aiProjectId 的数据权限判断。
+     */
+    private AiProjectReport checkReportOwnership(Long reportId, Long aiProjectId) {
+        AiProjectReport report = getExistReport(reportId);
+        if (aiProjectId != null && !aiProjectId.equals(report.getAiProjectId())) {
+            throw new IllegalArgumentException("报告不属于当前项目, reportId: " + reportId);
+        }
+        return report;
+    }
+
+    /** Object → BigDecimal 安全转换（上传详情编辑回填用） */
+    private BigDecimal toBigDecimalObject(Object value) {
+        if (value == null) {
+            return null;
+        }
+        try {
+            return new BigDecimal(String.valueOf(value).trim());
+        } catch (NumberFormatException e) {
+            log.warn("[上传详情编辑] 数值字段无法解析: {}", value);
+            return null;
+        }
     }
 }
