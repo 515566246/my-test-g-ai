@@ -131,4 +131,24 @@ public interface AiProjectReportService {
      */
     void upsertFromGenerateTask(AiFileGenerateTask task, boolean isSuccess,
                                 java.util.List<com.green.cloud.ai.api.dto.req.ai.FileInfoDTO> fileList, String errorMsg);
+
+    void upsertFromProjectRelation(com.green.cloud.ai.entity.ProjectRelation relation,
+                                   com.green.cloud.ai.entity.ReportProjectPO reportProject,
+                                   boolean calculationCompleted);
+
+    /**
+     * 定稿同步：以 project_relation 定稿结果为准，同步 ai_project_report.is_selected
+     * 同一 ai_project_id 下同类型报告互斥定稿
+     *
+     * @param relation 已定稿的关联记录
+     */
+    void syncReportSelectionFromRelation(com.green.cloud.ai.entity.ProjectRelation relation);
+
+    /**
+     * 查询项目下已定稿的可研报告（is_selected=true）
+     *
+     * @param aiProjectId AI项目ID
+     * @return 定稿可研报告，不存在返回 null
+     */
+    com.green.cloud.ai.entity.AiProjectReport getFinalizedFeasibilityReport(Long aiProjectId);
 }

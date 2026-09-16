@@ -9,27 +9,30 @@ import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.green.cloud.ai.api.dto.req.ai.FileInfoDTO;
 import com.green.cloud.ai.api.dto.req.report.*;
 import com.green.cloud.ai.api.dto.resp.report.*;
-import com.green.cloud.ai.entity.AiFileGenerateTask;
-import com.green.cloud.ai.entity.AiProjectFile;
-import com.green.cloud.ai.entity.AiProjectReport;
+import com.green.cloud.ai.entity.*;
 import com.green.cloud.ai.enums.geography.AiGenerateStatusEnum;
 import com.green.cloud.ai.enums.report.*;
 import com.green.cloud.ai.infrastructure.client.ReportParseClient;
 import com.green.cloud.ai.infrastructure.configuration.ReportParseConfig;
 import com.green.cloud.ai.mapper.AiProjectReportMapper;
+import com.green.cloud.ai.mapper.ProjectRelationMapper;
 import com.green.cloud.ai.service.AiFileGenerateTaskService;
 import com.green.cloud.ai.service.AiProjectFileService;
 import com.green.cloud.ai.service.AiProjectReportService;
+import com.green.cloud.ai.service.ReportProjectService;
 import com.green.cloud.ai.service.param.CommonReportParamProvider;
 import com.green.cloud.ai.service.param.CommonReportParamProviderFactory;
 import com.green.cloud.ai.service.parse.ReportParseResultHandler;
 import com.green.cloud.ai.service.parse.ReportParseResultHandlerFactory;
 import com.green.cloud.framework.common.pojo.PageResult;
 import com.green.cloud.framework.common.util.json.JsonUtils;
+import com.green.cloud.product.wind.enums.project.ProjectStatusEnum;
+import com.green.cloud.product.wind.enums.project.ProjectTypeEnum;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import javax.annotation.Resource;
+import java.math.BigDecimal;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -207,9 +210,23 @@ public class AiProjectReportServiceImpl implements AiProjectReportService {
         reportMapper.update(null, Wrappers.lambdaUpdate(AiProjectReport.class)
                 .eq(AiProjectReport::getId, id)
                 .set(AiProjectReport::getIsSelected, true));
+        // ===== 改动点：同步 project_relation（定稿以报告库为准） =====
+        if (report.getProjectRelationId() != null) {
+            ProjectRelation targetRelation = projectRelationMapper.selectById(report.getProjectRelationId());
+            if (targetRelation != null) {
+                projectRelationMapper.update(null, Wrappers.lambdaUpdate(ProjectRelation.class)
+                        .eq(ProjectRelation::getAiProjectId, targetRelation.getAiProjectId())
+                        .eq(ProjectRelation::getIsSelected, 1)
+                        .set(ProjectRelation::getIsSelected, 0));
+                projectRelationMapper.update(null, Wrappers.lambdaUpdate(ProjectRelation.class)
+                        .eq(ProjectRelation::getId, targetRelation.getId())
+                        .set(ProjectRelation::getIsSelected, 1));
+            }
+        }
         log.info("[报告定稿] 定稿成功, reportId={}, aiProjectId={}, reportType={}",
                 id, report.getAiProjectId(), report.getReportType());
     }
+
 
     @Override
     public void terminateCalculation(Long id) {
@@ -218,14 +235,33 @@ public class AiProjectReportServiceImpl implements AiProjectReportService {
         if (meta == null || !meta.isCanTerminate()) {
             throw new IllegalArgumentException("该报告类型不支持终止计算: " + report.getReportType());
         }
-        if (!ReportStatusEnum.GENERATING.getCode().equals(report.getStatus())) {
-            throw new IllegalArgumentException("仅生成中的报告可终止计算, 当前状态: " + report.getStatus());
+        // ===== 改动点：关联链路的报告，先终止外部计算 =====
+        if (report.getProjectRelationId() != null) {
+            ProjectRelation relation = projectRelationMapper.selectById(report.getProjectRelationId());
+            if (relation != null && relation.getReportProjectId() != null) {
+                try {
+                    reportProjectService.updateProjectStatusById(relation.getReportProjectId(),
+                            ProjectStatusEnum.CALCULATION_TERMINATED.getStatusCode());
+                    projectRelationMapper.update(null, Wrappers.lambdaUpdate(ProjectRelation.class)
+                            .eq(ProjectRelation::getId, relation.getId())
+                            .set(ProjectRelation::getReportProjectStatus,
+                                    ProjectStatusEnum.CALCULATION_TERMINATED.getStatusCode()));
+                    log.info("[报告终止] 外部计算终止完成, reportId={}, reportProjectId={}",
+                            id, relation.getReportProjectId());
+                } catch (Exception e) {
+                    log.error("[报告终止] 外部计算终止失败, reportId={}", id, e);
+                    throw new IllegalArgumentException("终止外部计算失败: " + e.getMessage());
+                }
+            }
+        } else {
+            log.info("[报告终止] 报告无 project_relation_id, 仅更新报告状态, reportId={}", id);
         }
         reportMapper.update(null, Wrappers.lambdaUpdate(AiProjectReport.class)
                 .eq(AiProjectReport::getId, id)
                 .set(AiProjectReport::getStatus, ReportStatusEnum.TERMINATED.getCode()));
         log.info("[报告终止] 终止计算成功, reportId={}, reportType={}", id, report.getReportType());
     }
+
 
     // ==================== 私有辅助方法 ====================
 
@@ -716,5 +752,128 @@ public class AiProjectReportServiceImpl implements AiProjectReportService {
         } catch (Exception e) {
             return null;
         }
+    }
+
+    @Resource
+    private ProjectRelationMapper projectRelationMapper;
+
+    @Resource
+    private ReportProjectService reportProjectService;
+
+    /**
+     * reportItemType → ReportTypeEnum 映射
+     * 项目建议书 → PROJECT_PROPOSAL；其余可研类（WIND_POWER_PROJECT / _2 / _5）→ FEASIBILITY_STUDY
+     */
+    private String mapItemTypeToReportType(Integer itemType) {
+        if (itemType == null) {
+            return null;
+        }
+        if (ProjectTypeEnum.PROPOSAL_PROJECT.getCode().equals(itemType)) {
+            return ReportTypeEnum.PROJECT_PROPOSAL.getCode();
+        }
+        return ReportTypeEnum.FEASIBILITY_STUDY.getCode();
+    }
+
+    @Override
+    public void upsertFromProjectRelation(ProjectRelation relation, ReportProjectPO reportProject,
+                                          boolean calculationCompleted) {
+        if (relation == null || relation.getAiProjectId() == null || relation.getId() == null) {
+            return;
+        }
+        String reportType = mapItemTypeToReportType(relation.getReportItemType());
+        if (reportType == null) {
+            log.warn("[报告联动-关联同步] reportItemType 为空, 跳过, relationId={}", relation.getId());
+            return;
+        }
+        // 幂等定位：project_relation_id + report_type
+        AiProjectReport exist = reportMapper.selectOne(Wrappers.lambdaQuery(AiProjectReport.class)
+                .eq(AiProjectReport::getProjectRelationId, relation.getId())
+                .eq(AiProjectReport::getReportType, reportType)
+                .last("LIMIT 1"));
+        String fileUrl = relation.getReportUrl();
+        String fileName = relation.getReportProjectName();
+        BigDecimal totalCapacity = relation.getTotalProjectCapacity() != null
+                ? relation.getTotalProjectCapacity()
+                : (reportProject != null ? reportProject.getTotalProjectCapacity() : null);
+        BigDecimal currentCapacity = relation.getCurrentProjectCapacity() != null
+                ? relation.getCurrentProjectCapacity()
+                : (reportProject != null ? reportProject.getCurrentProjectCapacity() : null);
+        BigDecimal rate = relation.getCapitalFinancialRate();
+        if (rate == null && reportProject != null && reportProject.getInternalRateReturnBeforeTax() != null) {
+            try {
+                rate = new BigDecimal(String.valueOf(reportProject.getInternalRateReturnBeforeTax()).trim());
+            } catch (NumberFormatException ignore) {
+                log.warn("[报告联动-关联同步] 收益率无法解析: {}", reportProject.getInternalRateReturnBeforeTax());
+            }
+        }
+        if (exist == null) {
+            AiProjectReport insert = new AiProjectReport();
+            insert.setAiProjectId(relation.getAiProjectId());
+            insert.setProjectRelationId(relation.getId());
+            insert.setReportType(reportType);
+            insert.setSourceType(ReportSourceTypeEnum.SYSTEM_GENERATE.getCode());
+            insert.setStatus(calculationCompleted
+                    ? ReportStatusEnum.COMPLETED.getCode()
+                    : ReportStatusEnum.GENERATING.getCode());
+            insert.setParseStatus(ReportParseStatusEnum.NOT_REQUIRED.getCode());
+            insert.setFileName(fileName);
+            insert.setFileUrl(fileUrl);
+            insert.setTotalCapacityMw(totalCapacity);
+            insert.setCurrentCapacityMw(currentCapacity);
+            insert.setCapitalFinancialRate(rate);
+            insert.setIsSelected(Boolean.TRUE.equals(relation.getIsSelected()));
+            reportMapper.insert(insert);
+            log.info("[报告联动-关联同步] 报告库插入完成, relationId={}, reportType={}, status={}",
+                    relation.getId(), reportType, insert.getStatus());
+            return;
+        }
+        LambdaUpdateWrapper<AiProjectReport> updateWrapper = Wrappers.lambdaUpdate(AiProjectReport.class)
+                .eq(AiProjectReport::getId, exist.getId())
+                .set(AiProjectReport::getFileName, fileName)
+                .set(AiProjectReport::getFileUrl, fileUrl)
+                .set(AiProjectReport::getTotalCapacityMw, totalCapacity)
+                .set(AiProjectReport::getCurrentCapacityMw, currentCapacity)
+                .set(AiProjectReport::getCapitalFinancialRate, rate)
+                .set(AiProjectReport::getIsSelected, Boolean.TRUE.equals(relation.getIsSelected()));
+        if (calculationCompleted) {
+            updateWrapper.set(AiProjectReport::getStatus, ReportStatusEnum.COMPLETED.getCode());
+        } else if (StrUtil.isBlank(exist.getStatus())) {
+            updateWrapper.set(AiProjectReport::getStatus, ReportStatusEnum.GENERATING.getCode());
+        }
+        reportMapper.update(null, updateWrapper);
+        log.info("[报告联动-关联同步] 报告库更新完成, relationId={}, reportType={}", relation.getId(), reportType);
+    }
+
+    @Override
+    public void syncReportSelectionFromRelation(ProjectRelation relation) {
+        if (relation == null || relation.getAiProjectId() == null || relation.getId() == null) {
+            return;
+        }
+        String reportType = mapItemTypeToReportType(relation.getReportItemType());
+        if (reportType == null) {
+            return;
+        }
+        reportMapper.update(null, Wrappers.lambdaUpdate(AiProjectReport.class)
+                .eq(AiProjectReport::getAiProjectId, relation.getAiProjectId())
+                .eq(AiProjectReport::getReportType, reportType)
+                .set(AiProjectReport::getIsSelected, false));
+        reportMapper.update(null, Wrappers.lambdaUpdate(AiProjectReport.class)
+                .eq(AiProjectReport::getProjectRelationId, relation.getId())
+                .eq(AiProjectReport::getReportType, reportType)
+                .set(AiProjectReport::getIsSelected, true));
+        log.info("[报告定稿同步] relationId={}, aiProjectId={}, reportType={}",
+                relation.getId(), relation.getAiProjectId(), reportType);
+    }
+
+    @Override
+    public AiProjectReport getFinalizedFeasibilityReport(Long aiProjectId) {
+        if (aiProjectId == null) {
+            return null;
+        }
+        return reportMapper.selectOne(Wrappers.lambdaQuery(AiProjectReport.class)
+                .eq(AiProjectReport::getAiProjectId, aiProjectId)
+                .eq(AiProjectReport::getReportType, ReportTypeEnum.FEASIBILITY_STUDY.getCode())
+                .eq(AiProjectReport::getIsSelected, true)
+                .last("LIMIT 1"));
     }
 }
