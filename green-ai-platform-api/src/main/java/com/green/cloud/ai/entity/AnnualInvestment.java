@@ -19,7 +19,7 @@ import java.math.BigDecimal;
 @Accessors(chain = true)
 @TableName(value = "annual_investment", autoResultMap = true)
 @Schema(name = "AnnualInvestment", description = "投资概况实体")
-public class AnnualInvestment extends BaseEntity {
+public class AnnualInvestment {
 
     private static final long serialVersionUID = 1L;
 

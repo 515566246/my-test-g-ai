@@ -19,7 +19,7 @@ import java.math.BigDecimal;
 @Accessors(chain = true)
 @TableName(value = "annual_target", autoResultMap = true)
 @Schema(name = "AnnualTarget", description = "年度目标实体")
-public class AnnualTarget extends BaseEntity {
+public class AnnualTarget {
 
     private static final long serialVersionUID = 1L;
 

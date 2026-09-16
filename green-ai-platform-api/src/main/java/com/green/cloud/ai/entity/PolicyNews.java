@@ -20,7 +20,7 @@ import java.time.LocalDateTime;
 @Accessors(chain = true)
 @TableName(value = "policy_news", autoResultMap = true)
 @Schema(name = "PolicyNews", description = "政策新闻实体")
-public class PolicyNews extends BaseEntity {
+public class PolicyNews  {
 
     private static final long serialVersionUID = 1L;
 

@@ -19,7 +19,7 @@ import java.math.BigDecimal;
 @Accessors(chain = true)
 @TableName(value = "schedule_warning", autoResultMap = true)
 @Schema(name = "ScheduleWarning", description = "进度预警实体")
-public class ScheduleWarning extends BaseEntity {
+public class ScheduleWarning {
 
     private static final long serialVersionUID = 1L;
 
