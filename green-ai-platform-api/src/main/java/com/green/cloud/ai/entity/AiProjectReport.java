@@ -1,5 +1,7 @@
 package com.green.cloud.ai.entity;
 
+import com.baomidou.mybatisplus.annotation.IdType;
+import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.green.cloud.framework.mybatis.core.dataobject.BaseEntity;
 import lombok.Data;
@@ -15,6 +17,9 @@ import java.math.BigDecimal;
 @EqualsAndHashCode(callSuper = true)
 @TableName(value = "ai_project_report", autoResultMap = true)
 public class AiProjectReport extends BaseEntity {
+
+    @TableId(value = "id", type = IdType.AUTO)
+    private Long id;
 
     /** AI项目ID */
     private Long aiProjectId;
