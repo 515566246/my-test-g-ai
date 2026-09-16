@@ -451,26 +451,24 @@ public class AiProjectReportServiceImpl implements AiProjectReportService {
                 || ReportStatusEnum.DRAFT.getCode().equals(report.getStatus());
     }
 
-    private Map<String, Object> parseToMap(Object json) {
-        if (json == null) {
-            return null;
-        }
-        if (json instanceof Map) {
-            @SuppressWarnings("unchecked")
-            Map<String, Object> result = (Map<String, Object>) json;
-            return result;
-        }
-        String text = String.valueOf(json);
-        if (StrUtil.isBlank(text)) {
-            return null;
-        }
-        try {
-            return JSONUtil.parseObj(text);
-        } catch (Exception e) {
-            log.warn("[报告详情] JSON 解析失败, content: {}", StrUtil.sub(text, 0, 200), e);
-            return null;
-        }
+private Map<String, Object> parseToMap(Object json) {
+    if (json == null) {
+        return null;
     }
+    if (json instanceof Map) {
+        return (Map<String, Object>) json;
+    }
+    String text = String.valueOf(json);
+    if (StrUtil.isBlank(text) || "null".equalsIgnoreCase(text.trim())) {
+        return null;
+    }
+    try {
+        return JSONUtil.parseObj(text);
+    } catch (Exception e) {
+        log.warn("[报告详情] JSON 解析失败, content: {}", StrUtil.sub(text, 0, 200), e);
+        return null;
+    }
+}
 
     @Resource
     private ReportParseClient reportParseClient;
@@ -777,60 +775,63 @@ public class AiProjectReportServiceImpl implements AiProjectReportService {
     }
 
     @Override
-    public void upsertFromGenerateTask(AiFileGenerateTask task, boolean isSuccess,
-                                       List<FileInfoDTO> fileList, String errorMsg) {
-        if (task == null || task.getProjectFileId() == null) {
-            return;
-        }
-        String reportType = task.getGenerateType();
-        AiProjectReport exist = reportMapper.selectOne(Wrappers.lambdaQuery(AiProjectReport.class)
-                .eq(AiProjectReport::getAiProjectFileId, task.getProjectFileId())
-                .eq(AiProjectReport::getReportType, reportType)
-                .last("LIMIT 1"));
-        Map<String, Object> params = parseToMap(task.getParams());
-        Long paramSourceReportId = params != null && params.get("paramSourceReportId") != null
-                ? Long.valueOf(String.valueOf(params.get("paramSourceReportId"))) : null;
-        if (exist == null) {
-            // 不存在：仅成功时插入，失败无痕可跳过
-            if (!isSuccess) {
-                log.warn("[报告联动] 任务失败且报告记录不存在, 跳过, taskNo={}, projectFileId={}",
-                        task.getTaskNo(), task.getProjectFileId());
-                return;
-            }
-            AiProjectReport insert = new AiProjectReport();
-            insert.setAiProjectId(task.getAiProjectId());
-            insert.setAiProjectFileId(task.getProjectFileId());
-            insert.setReportType(reportType);
-            insert.setSourceType(ReportSourceTypeEnum.SYSTEM_GENERATE.getCode());
-            insert.setStatus(ReportStatusEnum.COMPLETED.getCode());
-            insert.setParseStatus(ReportParseStatusEnum.NOT_REQUIRED.getCode());
-            insert.setFileName(extractFileInfoField(fileList, "fileName"));
-            insert.setFileUrl(extractFileInfoField(fileList, "fileUrl"));
-            insert.setFileSuffix(extractFileInfoField(fileList, "fileSuffix"));
-            insert.setIsSelected(false);
-            insert.setParamSourceReportId(paramSourceReportId);
-            reportMapper.insert(insert);
-            log.info("[报告联动] 报告库插入完成, taskNo={}, reportType={}", task.getTaskNo(), reportType);
-            return;
-        }
-        // 已存在：按成功/失败更新（按主键条件更新，重复回调结果一致，幂等）
-        LambdaUpdateWrapper<AiProjectReport> updateWrapper = Wrappers.lambdaUpdate(AiProjectReport.class)
-                .eq(AiProjectReport::getId, exist.getId());
-        if (isSuccess) {
-            updateWrapper.set(AiProjectReport::getStatus, ReportStatusEnum.COMPLETED.getCode())
-                    .set(AiProjectReport::getFileName, extractFileInfoField(fileList, "fileName"))
-                    .set(AiProjectReport::getFileUrl, extractFileInfoField(fileList, "fileUrl"))
-                    .set(AiProjectReport::getFileSuffix, extractFileInfoField(fileList, "fileSuffix"))
-                    .set(AiProjectReport::getParamSourceReportId, paramSourceReportId);
-        } else {
-            updateWrapper.set(AiProjectReport::getStatus, ReportStatusEnum.FAILED.getCode())
-                    .set(AiProjectReport::getRemark, StrUtil.sub("生成失败: "
-                            + StrUtil.blankToDefault(errorMsg, "未知原因"), 0, 1000));
-        }
-        reportMapper.update(null, updateWrapper);
-        log.info("[报告联动] 报告库更新完成, taskNo={}, reportType={}, 结果={}",
-                task.getTaskNo(), reportType, isSuccess ? "COMPLETED" : "FAILED");
+public void upsertFromGenerateTask(AiFileGenerateTask task, boolean isSuccess,
+        List<FileInfoDTO> fileList, String errorMsg) {
+    if (task == null || task.getProjectFileId() == null) {
+        return;
     }
+    String reportType = normalizeReportType(task.getGenerateType());
+    if (StrUtil.isBlank(reportType)) {
+        log.warn("[报告联动] generateType[{}] 无法映射为报告类型, 跳过, taskNo={}, projectFileId={}",
+                task.getGenerateType(), task.getTaskNo(), task.getProjectFileId());
+        return;
+    }
+    AiProjectReport exist = reportMapper.selectOne(Wrappers.lambdaQuery(AiProjectReport.class)
+            .eq(AiProjectReport::getAiProjectFileId, task.getProjectFileId())
+            .eq(AiProjectReport::getReportType, reportType)
+            .last("LIMIT 1"));
+    Map<String, Object> params = parseToMap(task.getParams());
+    Long paramSourceReportId = params != null && params.get("paramSourceReportId") != null
+            ? Long.valueOf(String.valueOf(params.get("paramSourceReportId"))) : null;
+    if (!isSuccess && exist == null) {
+        log.warn("[报告联动] 任务失败且报告记录不存在, 跳过, taskNo={}, projectFileId={}",
+                task.getTaskNo(), task.getProjectFileId());
+        return;
+    }
+    if (exist == null) {
+        AiProjectReport insert = new AiProjectReport();
+        insert.setAiProjectId(task.getAiProjectId());
+        insert.setAiProjectFileId(task.getProjectFileId());
+        insert.setReportType(reportType);
+        insert.setSourceType(ReportSourceTypeEnum.SYSTEM_GENERATE.getCode());
+        insert.setStatus(ReportStatusEnum.COMPLETED.getCode());
+        insert.setParseStatus(ReportParseStatusEnum.NOT_REQUIRED.getCode());
+        insert.setFileName(extractFileInfoField(fileList, "fileName"));
+        insert.setFileUrl(extractFileInfoField(fileList, "fileUrl"));
+        insert.setFileSuffix(extractFileInfoField(fileList, "fileSuffix"));
+        insert.setIsSelected(false);
+        insert.setParamSourceReportId(paramSourceReportId);
+        reportMapper.insert(insert);
+        log.info("[报告联动] 报告库插入完成, taskNo={}, reportType={}", task.getTaskNo(), reportType);
+        return;
+    }
+    LambdaUpdateWrapper<AiProjectReport> updateWrapper = Wrappers.lambdaUpdate(AiProjectReport.class)
+            .eq(AiProjectReport::getId, exist.getId());
+    if (isSuccess) {
+        updateWrapper.set(AiProjectReport::getStatus, ReportStatusEnum.COMPLETED.getCode())
+                .set(AiProjectReport::getFileName, extractFileInfoField(fileList, "fileName"))
+                .set(AiProjectReport::getFileUrl, extractFileInfoField(fileList, "fileUrl"))
+                .set(AiProjectReport::getFileSuffix, extractFileInfoField(fileList, "fileSuffix"))
+                .set(AiProjectReport::getParamSourceReportId, paramSourceReportId);
+    } else {
+        updateWrapper.set(AiProjectReport::getStatus, ReportStatusEnum.FAILED.getCode())
+                .set(AiProjectReport::getRemark, StrUtil.sub("生成失败: "
+                        + StrUtil.blankToDefault(errorMsg, "未知原因"), 0, 1000));
+    }
+    reportMapper.update(null, updateWrapper);
+    log.info("[报告联动] 报告库更新完成, taskNo={}, reportType={}, 结果={}",
+            task.getTaskNo(), reportType, isSuccess ? "COMPLETED" : "FAILED");
+}
 
     /**
      * 从结果文件列表首项按属性名反射取值，规避对 FileInfoDTO 具体字段名的编译期依赖
@@ -1000,4 +1001,19 @@ public class AiProjectReportServiceImpl implements AiProjectReportService {
             return null;
         }
     }
+
+private String normalizeReportType(String generateType) {
+    if (StrUtil.isBlank(generateType)) {
+        return null;
+    }
+    if (ReportTypeEnum.getByCode(generateType) != null) {
+        return generateType;
+    }
+    for (ReportTypeEnum type : ReportTypeEnum.values()) {
+        if (type.getDesc().equals(generateType)) {
+            return type.getCode();
+        }
+    }
+    return null;
+}
 }

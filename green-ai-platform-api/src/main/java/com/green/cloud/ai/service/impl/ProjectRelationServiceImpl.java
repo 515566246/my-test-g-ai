@@ -177,42 +177,48 @@ public class ProjectRelationServiceImpl extends ServiceImpl<ProjectRelationMappe
 
 
     @Override
-    public ProjectMainInfoRespDTO getProjectMainInfo(Long aiProjectId) {
-        // ===== 兼容改造：优先报告库定稿 =====
-        AiProjectReport finalizedReport = aiProjectReportService.getFinalizedFeasibilityReport(aiProjectId);
-        ProjectRelation relation = null;
-        if (finalizedReport != null && finalizedReport.getProjectRelationId() != null) {
-            relation = baseMapper.selectById(finalizedReport.getProjectRelationId());
-            if (relation != null && Objects.isNull(relation.getReportParamResult())) {
-                // 定稿报告对应 relation 尚未回填参数结果，回退原查询
-                relation = null;
-            }
-        }
-        if (Objects.isNull(relation)) {
-            // 原逻辑：定稿优先，其次取最近创建，且要求可研参数结果不为空
-            relation = baseMapper.selectOne(Wrappers.lambdaQuery(ProjectRelation.class)
+public ProjectMainInfoRespDTO getProjectMainInfo(Long aiProjectId) {
+    ProjectRelation relation = null;
+    AiProjectReport finalizedReport = aiProjectReportService.getFinalizedFeasibilityReport(aiProjectId);
+    if (finalizedReport != null && finalizedReport.getProjectRelationId() != null) {
+        relation = baseMapper.selectById(finalizedReport.getProjectRelationId());
+        if (relation != null && Objects.isNull(relation.getReportParamResult())) {
+            // 定稿关系缺少参数结果时，回退到同项目下携带参数的关系记录
+            ProjectRelation withParam = baseMapper.selectOne(Wrappers.lambdaQuery(ProjectRelation.class)
                     .eq(ProjectRelation::getAiProjectId, aiProjectId)
                     .isNotNull(ProjectRelation::getReportParamResult)
                     .orderByDesc(ProjectRelation::getIsSelected)
+                    .orderByDesc(ProjectRelation::getUpdateTime)
                     .last("LIMIT 1"));
+            if (withParam != null) {
+                relation = withParam;
+            }
         }
-        if (Objects.isNull(relation)) {
-            log.warn("[项目主要信息] AI项目未关联报告,或主要信息暂未生成，aiProjectId: {}", aiProjectId);
-            return null;
-        }
-        AiProject aiProject = aiProjectService.getAiProject(relation.getAiProjectId());
-        if (Objects.isNull(aiProject)) {
-            throw new ServiceException(400, "AI项目不存在，ID: " + relation.getAiProjectId());
-        }
-        ProjectMainInfoRespDTO respDTO = new ProjectMainInfoRespDTO();
-        BeanUtil.copyProperties(relation, respDTO);
-        respDTO.setRelationId(relation.getId());
-        respDTO.setReportParamResult(relation.getReportParamResult());
-        respDTO.setStageTimeList(buildStageTimeList(aiProject));
-        log.info("[项目主要信息] 查询完成, aiProjectId={}, relationId={}, reportProjectId={}, isSelected={}",
-                aiProjectId, relation.getId(), relation.getReportProjectId(), relation.getIsSelected());
-        return respDTO;
     }
+    if (Objects.isNull(relation)) {
+        relation = baseMapper.selectOne(Wrappers.lambdaQuery(ProjectRelation.class)
+                .eq(ProjectRelation::getAiProjectId, aiProjectId)
+                .isNotNull(ProjectRelation::getReportParamResult)
+                .orderByDesc(ProjectRelation::getIsSelected)
+                .last("LIMIT 1"));
+    }
+    if (Objects.isNull(relation)) {
+        log.warn("[项目主要信息] AI项目未关联报告,或主要信息暂未生成，aiProjectId: {}", aiProjectId);
+        return null;
+    }
+    AiProject aiProject = aiProjectService.getAiProject(relation.getAiProjectId());
+    if (Objects.isNull(aiProject)) {
+        throw new ServiceException(400, "AI项目不存在，ID: " + relation.getAiProjectId());
+    }
+    ProjectMainInfoRespDTO respDTO = new ProjectMainInfoRespDTO();
+    BeanUtil.copyProperties(relation, respDTO);
+    respDTO.setRelationId(relation.getId());
+    respDTO.setReportParamResult(relation.getReportParamResult());
+    respDTO.setStageTimeList(buildStageTimeList(aiProject));
+    log.info("[项目主要信息] 查询完成, aiProjectId={}, relationId={}, reportProjectId={}, isSelected={}",
+            aiProjectId, relation.getId(), relation.getReportProjectId(), relation.getIsSelected());
+    return respDTO;
+}
 
 
 

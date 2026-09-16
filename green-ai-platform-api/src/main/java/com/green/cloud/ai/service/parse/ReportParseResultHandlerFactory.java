@@ -1,6 +1,5 @@
 package com.green.cloud.ai.service.parse;
 
-import com.green.cloud.ai.enums.report.ReportTypeEnum;
 import com.green.cloud.ai.service.parse.handler.DefaultParseHandler;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -31,14 +30,12 @@ public class ReportParseResultHandlerFactory {
      * @param reportType 报告大类编码
      * @return 策略实例，不会为 null（兜底返回默认策略）
      */
-    public ReportParseResultHandler getHandler(String reportType) {
-        ReportParseResultHandler handler = handlerMap.get(reportType);
-        if (handler != null) {
-            return handler;
-        }
-        log.info("[解析策略工厂] 未注册报告类型[{}]的策略, 使用默认策略", reportType);
-        return handlerMap.get(ReportTypeEnum.getByCode(reportType) != null ? reportType : null) != null
-                ? handlerMap.get(reportType)
-                : handlerMap.get(DefaultParseHandler.SUPPORT_KEY);
+public ReportParseResultHandler getHandler(String reportType) {
+    ReportParseResultHandler handler = handlerMap.get(reportType);
+    if (handler != null) {
+        return handler;
     }
+    log.info("[解析策略工厂] 未注册报告类型[{}]的策略, 使用默认策略", reportType);
+    return handlerMap.getOrDefault(DefaultParseHandler.SUPPORT_KEY, null);
+}
 }
