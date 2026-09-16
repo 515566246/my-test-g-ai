@@ -19,6 +19,8 @@ public interface ProjectRelationService extends IService<ProjectRelation>{
 
         void updateProjectRelation(ProjectRelation entity);
 
+        void deleteProjectRelation(Long reviewProjectId,Integer createType);
+
         void deleteProjectRelation(Long id);
 
         ProjectRelation getProjectRelation(Long id);
@@ -26,6 +28,8 @@ public interface ProjectRelationService extends IService<ProjectRelation>{
         PageResult<ProjectRelationRespDTO> getProjectRelationPage(ProjectRelationPageReqVO pageQuery);
 
     ProjectRelationRespDTO getByReportProjectId(Long reportProjectId);
+
+    ProjectRelation getReviewProjectByParams(Long aiProjectId,Long reviewProjectId,Integer createType);
 
 /**
  * Fetches the result report for a specific project relation.

@@ -87,6 +87,14 @@ public class ProjectRelationServiceImpl extends ServiceImpl<ProjectRelationMappe
     }
 
     @Override
+    public void deleteProjectRelation(Long reviewProjectId, Integer createType) {
+        //编写删除逻辑，逻辑删除
+        baseMapper.delete(Wrappers.lambdaQuery(ProjectRelation.class)
+                .eq(ProjectRelation::getReportProjectId, reviewProjectId)
+                .eq(ProjectRelation::getCreateType, createType));
+    }
+
+    @Override
     public void deleteProjectRelation(Long id) {
         baseMapper.deleteById(id);
     }
@@ -137,6 +145,21 @@ public class ProjectRelationServiceImpl extends ServiceImpl<ProjectRelationMappe
             return null;
         }
         return BeanUtil.copyProperties(relation, ProjectRelationRespDTO.class);
+    }
+
+    @Override
+    public ProjectRelation getReviewProjectByParams(Long aiProjectId, Long reviewProjectId, Integer createType) {
+        //参数不能为空
+        if (aiProjectId == null || reviewProjectId == null || createType == null) {
+            throw new ServiceException(500, "查询参数不能为空");
+        }
+        ProjectRelation relation = baseMapper.selectOne(Wrappers.lambdaQuery(ProjectRelation.class)
+                .eq(ProjectRelation::getAiProjectId, aiProjectId)
+                .eq(ProjectRelation::getReportProjectId, reviewProjectId)
+                .eq(ProjectRelation::getCreateType, createType)
+                .last("LIMIT 1"));
+
+        return relation;
     }
 
     @Override

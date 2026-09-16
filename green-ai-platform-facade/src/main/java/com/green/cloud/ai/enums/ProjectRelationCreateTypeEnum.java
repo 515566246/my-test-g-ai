@@ -9,9 +9,12 @@ import lombok.Getter;
 @Getter
 @AllArgsConstructor
 public enum ProjectRelationCreateTypeEnum {
+    AI_REVIEW(3, "智能评审"),
     USER_UPLOAD( 2, "手动上传关联"),
     USER( 1, "用户创建"),
     AI_CALCULATION( 0, "智能选址"); // 对应回调创建
+
+
 
     private final Integer code;
     private final String desc;
