@@ -6,15 +6,19 @@ import cn.hutool.core.util.StrUtil;
 import cn.hutool.json.JSONUtil;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import com.green.cloud.ai.api.dto.req.ai.FileInfoDTO;
 import com.green.cloud.ai.api.dto.req.report.*;
 import com.green.cloud.ai.api.dto.resp.report.*;
 import com.green.cloud.ai.entity.AiFileGenerateTask;
+import com.green.cloud.ai.entity.AiProjectFile;
 import com.green.cloud.ai.entity.AiProjectReport;
+import com.green.cloud.ai.enums.geography.AiGenerateStatusEnum;
 import com.green.cloud.ai.enums.report.*;
 import com.green.cloud.ai.infrastructure.client.ReportParseClient;
 import com.green.cloud.ai.infrastructure.configuration.ReportParseConfig;
 import com.green.cloud.ai.mapper.AiProjectReportMapper;
 import com.green.cloud.ai.service.AiFileGenerateTaskService;
+import com.green.cloud.ai.service.AiProjectFileService;
 import com.green.cloud.ai.service.AiProjectReportService;
 import com.green.cloud.ai.service.param.CommonReportParamProvider;
 import com.green.cloud.ai.service.param.CommonReportParamProviderFactory;
@@ -537,5 +541,180 @@ public class AiProjectReportServiceImpl implements AiProjectReportService {
             vo.setIsSelected(report.getIsSelected());
             return vo;
         }).collect(Collectors.toList());
+    }
+
+    @Resource
+    private AiProjectFileService aiProjectFileService;
+
+    @Override
+    public GenerateFormSchemaVO getGenerateFormSchema(String reportType) {
+        ReportTypeEnum typeEnum = ReportTypeEnum.getByCode(reportType);
+        if (typeEnum == null) {
+            throw new IllegalArgumentException("非法的报告类型: " + reportType);
+        }
+        ReportTypeMeta meta = ReportTypeMeta.getByReportTypeCode(reportType);
+        boolean supportGenerate = meta != null && meta.getSupportDetailTypes().contains("GENERATED");
+        return GenerateFormSchemaVO.builder()
+                .reportType(reportType)
+                .reportTypeDesc(typeEnum.getDesc())
+                .supportGenerate(supportGenerate)
+                .fields(ReportGenerateFormSchemaEnum.getFields(reportType))
+                .build();
+    }
+
+    @Override
+    public String generateReport(GenerateReportReqVO reqVO) {
+        // 改动点1：校验 reportType 是否支持系统生成
+        ReportTypeEnum typeEnum = ReportTypeEnum.getByCode(reqVO.getReportType());
+        if (typeEnum == null) {
+            throw new IllegalArgumentException("非法的报告类型: " + reqVO.getReportType());
+        }
+        ReportTypeMeta meta = ReportTypeMeta.getByReportTypeCode(reqVO.getReportType());
+        if (meta == null || !meta.getSupportDetailTypes().contains("GENERATED")) {
+            throw new IllegalArgumentException("该报告类型不支持系统生成: " + reqVO.getReportType());
+        }
+        // 改动点2：needCommonParams=true 时，调公共参数入口校验 paramSourceReportId 有效
+        if (meta.isNeedCommonParams()) {
+            if (reqVO.getParamSourceReportId() == null) {
+                throw new IllegalArgumentException("该报告类型生成依赖公共参数，必须指定 paramSourceReportId");
+            }
+            CommonParamReqVO check = new CommonParamReqVO();
+            check.setAiProjectId(reqVO.getAiProjectId());
+            check.setParamSourceReportId(reqVO.getParamSourceReportId());
+            getCommonParams(check);
+        }
+        // 改动点3：定位/创建 ai_project_file
+        AiProjectFile projectFile;
+        if (reqVO.getAiProjectFileId() != null) {
+            projectFile = aiProjectFileService.getAiProjectFile(reqVO.getAiProjectFileId());
+            if (projectFile == null || !reqVO.getAiProjectId().equals(projectFile.getAiProjectId())) {
+                throw new IllegalArgumentException("AI项目文件不存在或不属于当前项目, id: " + reqVO.getAiProjectFileId());
+            }
+        } else {
+            projectFile = new AiProjectFile();
+            projectFile.setAiProjectId(reqVO.getAiProjectId());
+            projectFile.setFirstBusinessTitle(typeEnum.getDesc());
+            projectFile.setFileTypeTag(reqVO.getReportType());
+            projectFile.setIsRequiredUpload(false);
+            projectFile.setIsVisible(true);
+            projectFile.setNotes("报告中心生成载体");
+            aiProjectFileService.createAiProjectFile(projectFile);
+        }
+        // 改动点4：upsert 报告记录，置为 GENERATING（供终止计算与失败回写定位）
+        AiProjectReport report = reportMapper.selectOne(Wrappers.lambdaQuery(AiProjectReport.class)
+                .eq(AiProjectReport::getAiProjectFileId, projectFile.getId())
+                .eq(AiProjectReport::getReportType, reqVO.getReportType())
+                .last("LIMIT 1"));
+        if (report == null) {
+            report = new AiProjectReport();
+            report.setAiProjectId(reqVO.getAiProjectId());
+            report.setAiProjectFileId(projectFile.getId());
+            report.setReportType(reqVO.getReportType());
+            report.setSourceType(ReportSourceTypeEnum.SYSTEM_GENERATE.getCode());
+            report.setStatus(ReportStatusEnum.GENERATING.getCode());
+            report.setParseStatus(ReportParseStatusEnum.NOT_REQUIRED.getCode());
+            report.setIsSelected(false);
+            report.setParamSourceReportId(reqVO.getParamSourceReportId());
+            reportMapper.insert(report);
+        } else {
+            reportMapper.update(null, Wrappers.lambdaUpdate(AiProjectReport.class)
+                    .eq(AiProjectReport::getId, report.getId())
+                    .set(AiProjectReport::getStatus, ReportStatusEnum.GENERATING.getCode())
+                    .set(AiProjectReport::getParamSourceReportId, reqVO.getParamSourceReportId()));
+        }
+        // 改动点5：创建生成任务，params = formData + paramSourceReportId（便于追溯）
+        Map<String, Object> params = new LinkedHashMap<>(
+                reqVO.getFormData() == null ? Collections.emptyMap() : reqVO.getFormData());
+        if (reqVO.getParamSourceReportId() != null) {
+            params.put("paramSourceReportId", reqVO.getParamSourceReportId());
+        }
+        AiFileGenerateTask task = new AiFileGenerateTask();
+        task.setGenerateType(reqVO.getReportType());
+        task.setAiProjectId(reqVO.getAiProjectId());
+        task.setProjectFileId(projectFile.getId());
+        task.setParams(JsonUtils.toJsonString(params));
+        String taskNo = aiFileGenerateTaskService.createTask(task);
+        // 改动点6：回填 ai_project_file.generate_status / task_id（与 startGenerate 同款条件更新）
+        aiProjectFileService.update(Wrappers.lambdaUpdate(AiProjectFile.class)
+                .eq(AiProjectFile::getId, projectFile.getId())
+                .and(w -> w.isNull(AiProjectFile::getGenerateStatus)
+                        .or().ne(AiProjectFile::getGenerateStatus, AiGenerateStatusEnum.GENERATING.getStatus()))
+                .set(AiProjectFile::getGenerateStatus, AiGenerateStatusEnum.GENERATING.getStatus())
+                .set(AiProjectFile::getTaskId, taskNo)
+                .set(AiProjectFile::getGenerateErrorMsg, null));
+        log.info("[报告生成] 触发生成成功, taskNo={}, reportType={}, aiProjectFileId={}, paramSourceReportId={}",
+                taskNo, reqVO.getReportType(), projectFile.getId(), reqVO.getParamSourceReportId());
+        return taskNo;
+    }
+
+    @Override
+    public void upsertFromGenerateTask(AiFileGenerateTask task, boolean isSuccess,
+                                       List<FileInfoDTO> fileList, String errorMsg) {
+        if (task == null || task.getProjectFileId() == null) {
+            return;
+        }
+        String reportType = task.getGenerateType();
+        AiProjectReport exist = reportMapper.selectOne(Wrappers.lambdaQuery(AiProjectReport.class)
+                .eq(AiProjectReport::getAiProjectFileId, task.getProjectFileId())
+                .eq(AiProjectReport::getReportType, reportType)
+                .last("LIMIT 1"));
+        Map<String, Object> params = parseToMap(task.getParams());
+        Long paramSourceReportId = params != null && params.get("paramSourceReportId") != null
+                ? Long.valueOf(String.valueOf(params.get("paramSourceReportId"))) : null;
+        if (exist == null) {
+            // 不存在：仅成功时插入，失败无痕可跳过
+            if (!isSuccess) {
+                log.warn("[报告联动] 任务失败且报告记录不存在, 跳过, taskNo={}, projectFileId={}",
+                        task.getTaskNo(), task.getProjectFileId());
+                return;
+            }
+            AiProjectReport insert = new AiProjectReport();
+            insert.setAiProjectId(task.getAiProjectId());
+            insert.setAiProjectFileId(task.getProjectFileId());
+            insert.setReportType(reportType);
+            insert.setSourceType(ReportSourceTypeEnum.SYSTEM_GENERATE.getCode());
+            insert.setStatus(ReportStatusEnum.COMPLETED.getCode());
+            insert.setParseStatus(ReportParseStatusEnum.NOT_REQUIRED.getCode());
+            insert.setFileName(extractFileInfoField(fileList, "fileName"));
+            insert.setFileUrl(extractFileInfoField(fileList, "fileUrl"));
+            insert.setFileSuffix(extractFileInfoField(fileList, "fileSuffix"));
+            insert.setIsSelected(false);
+            insert.setParamSourceReportId(paramSourceReportId);
+            reportMapper.insert(insert);
+            log.info("[报告联动] 报告库插入完成, taskNo={}, reportType={}", task.getTaskNo(), reportType);
+            return;
+        }
+        // 已存在：按成功/失败更新（按主键条件更新，重复回调结果一致，幂等）
+        LambdaUpdateWrapper<AiProjectReport> updateWrapper = Wrappers.lambdaUpdate(AiProjectReport.class)
+                .eq(AiProjectReport::getId, exist.getId());
+        if (isSuccess) {
+            updateWrapper.set(AiProjectReport::getStatus, ReportStatusEnum.COMPLETED.getCode())
+                    .set(AiProjectReport::getFileName, extractFileInfoField(fileList, "fileName"))
+                    .set(AiProjectReport::getFileUrl, extractFileInfoField(fileList, "fileUrl"))
+                    .set(AiProjectReport::getFileSuffix, extractFileInfoField(fileList, "fileSuffix"))
+                    .set(AiProjectReport::getParamSourceReportId, paramSourceReportId);
+        } else {
+            updateWrapper.set(AiProjectReport::getStatus, ReportStatusEnum.FAILED.getCode())
+                    .set(AiProjectReport::getRemark, StrUtil.sub("生成失败: "
+                            + StrUtil.blankToDefault(errorMsg, "未知原因"), 0, 1000));
+        }
+        reportMapper.update(null, updateWrapper);
+        log.info("[报告联动] 报告库更新完成, taskNo={}, reportType={}, 结果={}",
+                task.getTaskNo(), reportType, isSuccess ? "COMPLETED" : "FAILED");
+    }
+
+    /**
+     * 从结果文件列表首项按属性名反射取值，规避对 FileInfoDTO 具体字段名的编译期依赖
+     */
+    private String extractFileInfoField(List<FileInfoDTO> fileList, String property) {
+        if (CollUtil.isEmpty(fileList)) {
+            return null;
+        }
+        try {
+            Object value = BeanUtil.getProperty(fileList.get(0), property);
+            return value != null ? String.valueOf(value) : null;
+        } catch (Exception e) {
+            return null;
+        }
     }
 }

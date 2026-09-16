@@ -2,7 +2,10 @@ package com.green.cloud.ai.service;
 
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.green.cloud.ai.api.dto.req.ai.FileInfoDTO;
+import com.green.cloud.ai.api.dto.req.report.GenerateTaskPageReqVO;
+import com.green.cloud.ai.api.dto.resp.report.GenerateTaskPageItemVO;
 import com.green.cloud.ai.entity.AiFileGenerateTask;
+import com.green.cloud.framework.common.pojo.PageResult;
 
 import java.util.List;
 
@@ -61,4 +64,14 @@ public interface AiFileGenerateTaskService extends IService<AiFileGenerateTask> 
      * 超时恢复：GENERATING 超过阈值的任务强制置 FAILED，避免僵死
      */
     void recoverTimeoutTasks();
+
+    PageResult<GenerateTaskPageItemVO> pageGenerateTasks(GenerateTaskPageReqVO pageQuery);
+
+    /**
+     * 按 AI项目文件ID 查询生成任务列表
+     *
+     * @param projectFileId AI项目文件ID
+     * @return 任务列表
+     */
+    java.util.List<GenerateTaskPageItemVO> listByProjectFileId(Long projectFileId);
 }

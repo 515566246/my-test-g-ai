@@ -1,10 +1,7 @@
 package com.green.cloud.ai.controller;
 
 import com.green.cloud.ai.api.dto.req.report.*;
-import com.green.cloud.ai.api.dto.resp.report.CommonReportParamVO;
-import com.green.cloud.ai.api.dto.resp.report.ParamSourceCandidateVO;
-import com.green.cloud.ai.api.dto.resp.report.ReportDetailVO;
-import com.green.cloud.ai.api.dto.resp.report.ReportPageItemVO;
+import com.green.cloud.ai.api.dto.resp.report.*;
 import com.green.cloud.ai.entity.AiProjectReport;
 import com.green.cloud.ai.enums.report.ReportTypeMeta;
 import com.green.cloud.ai.service.AiProjectReportService;
@@ -131,5 +128,17 @@ public class AiProjectReportController {
     @Operation(summary = "参数源候选列表（已完成的可研报告）")
     public CommonResult<List<ParamSourceCandidateVO>> paramSourceCandidates(@RequestParam("aiProjectId") Long aiProjectId) {
         return CommonResult.success(reportService.listParamSourceCandidates(aiProjectId));
+    }
+
+    @GetMapping("/generate-form-schema")
+    @Operation(summary = "报告生成前表单 Schema")
+    public CommonResult<GenerateFormSchemaVO> generateFormSchema(@RequestParam("reportType") String reportType) {
+        return CommonResult.success(reportService.getGenerateFormSchema(reportType));
+    }
+
+    @PostMapping("/generate")
+    @Operation(summary = "触发生成（返回 taskNo）")
+    public CommonResult<String> generate(@Valid @RequestBody GenerateReportReqVO reqVO) {
+        return CommonResult.success(reportService.generateReport(reqVO));
     }
 }

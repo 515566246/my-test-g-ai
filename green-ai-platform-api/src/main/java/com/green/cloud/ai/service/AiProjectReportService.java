@@ -1,10 +1,8 @@
 package com.green.cloud.ai.service;
 
 import com.green.cloud.ai.api.dto.req.report.*;
-import com.green.cloud.ai.api.dto.resp.report.CommonReportParamVO;
-import com.green.cloud.ai.api.dto.resp.report.ParamSourceCandidateVO;
-import com.green.cloud.ai.api.dto.resp.report.ReportDetailVO;
-import com.green.cloud.ai.api.dto.resp.report.ReportPageItemVO;
+import com.green.cloud.ai.api.dto.resp.report.*;
+import com.green.cloud.ai.entity.AiFileGenerateTask;
 import com.green.cloud.ai.entity.AiProjectReport;
 import com.green.cloud.framework.common.pojo.PageResult;
 
@@ -109,4 +107,28 @@ public interface AiProjectReportService {
      * @return 候选列表
      */
     List<ParamSourceCandidateVO> listParamSourceCandidates(Long aiProjectId);
+
+    GenerateFormSchemaVO getGenerateFormSchema(String reportType);
+
+    /**
+     * 触发报告生成
+     * 校验类型支持生成 -> 按需校验公共参数源 -> 定位/创建 ai_project_file
+     * -> upsert 报告记录(GENERATING) -> 创建 ai_file_generate_task
+     *
+     * @param reqVO 生成请求
+     * @return 生成任务编号 taskNo
+     */
+    String generateReport(GenerateReportReqVO reqVO);
+
+    /**
+     * 生成任务回写时联动 upsert 报告库（幂等，按 ai_project_file_id + report_type 定位）
+     * 供 AiFileGenerateTaskServiceImpl.writeBack 与 AiProjectFileServiceImpl.handleGenerateCallback 调用
+     *
+     * @param task      生成任务
+     * @param isSuccess 是否成功
+     * @param fileList  结果文件列表（成功时）
+     * @param errorMsg  错误信息（失败时）
+     */
+    void upsertFromGenerateTask(AiFileGenerateTask task, boolean isSuccess,
+                                java.util.List<com.green.cloud.ai.api.dto.req.ai.FileInfoDTO> fileList, String errorMsg);
 }
