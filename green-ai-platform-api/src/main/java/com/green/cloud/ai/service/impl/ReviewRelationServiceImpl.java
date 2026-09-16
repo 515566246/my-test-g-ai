@@ -33,6 +33,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.CollectionUtils;
 
+import javax.annotation.Resource;
 import java.math.BigDecimal;
 import java.util.Collections;
 import java.util.List;
@@ -59,7 +60,7 @@ public class ReviewRelationServiceImpl implements ReviewRelationService {
     private AiProjectService aiProjectService;
     @Autowired
     private ProjectDetailApi projectDetailApi; // Feign客户端
-    @Autowired
+    @Resource
     private ProjectRelationService projectRelationService;
     @Autowired
     private ProjectGeographicApi projectGeographicApi;
