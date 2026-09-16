@@ -10,6 +10,7 @@ import lombok.Setter;
 import lombok.experimental.Accessors;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 
 /**
  * 进度预警表（按行政区划 + 前期阶段）
@@ -53,4 +54,11 @@ public class ScheduleWarning {
 
     @Schema(description = "滞后（MW），可为空")
     private BigDecimal lagMw;
+
+
+    private LocalDateTime createTime;
+    /**
+     * 最后更新时间
+     */
+    private LocalDateTime updateTime;
 }

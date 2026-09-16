@@ -1,8 +1,6 @@
 package com.green.cloud.ai.entity;
 
-import com.baomidou.mybatisplus.annotation.IdType;
-import com.baomidou.mybatisplus.annotation.TableId;
-import com.baomidou.mybatisplus.annotation.TableName;
+import com.baomidou.mybatisplus.annotation.*;
 import com.green.cloud.framework.mybatis.core.dataobject.BaseEntity;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Getter;
@@ -20,7 +18,7 @@ import java.time.LocalDateTime;
 @Accessors(chain = true)
 @TableName(value = "strategy_plan_data", autoResultMap = true)
 @Schema(name = "StrategyPlanData", description = "战略规划数据实体")
-public class StrategyPlanData extends BaseEntity {
+public class StrategyPlanData  {
 
     private static final long serialVersionUID = 1L;
 
@@ -78,4 +76,10 @@ public class StrategyPlanData extends BaseEntity {
 
     @Schema(description = "同步时间")
     private LocalDateTime syncTime;
+
+    private LocalDateTime createTime;
+    /**
+     * 最后更新时间
+     */
+    private LocalDateTime updateTime;
 }

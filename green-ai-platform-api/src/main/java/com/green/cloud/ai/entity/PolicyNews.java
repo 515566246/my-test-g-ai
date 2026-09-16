@@ -51,4 +51,10 @@ public class PolicyNews  {
 
     @Schema(description = "同步时间")
     private LocalDateTime syncTime;
+
+    private LocalDateTime createTime;
+    /**
+     * 最后更新时间
+     */
+    private LocalDateTime updateTime;
 }
