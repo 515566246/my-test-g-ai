@@ -59,3 +59,7 @@ wuhuan:
   taskUrl: http://test.wh-ge.com/whln-gis-api/wtss/site-selection/execute
   cancel: http://test.wh-ge.com/whln-gis-api/wtss/site-selection/cancel
   env: P
+report: # 报告解析地址
+  parse:
+    url: http://third-party/api/parse/submit # 解析服务地址
+    callback-url: http://ai-platform-gateway/ai-project/report/parse/callback

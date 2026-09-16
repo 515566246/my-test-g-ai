@@ -6,22 +6,20 @@ import cn.hutool.core.util.StrUtil;
 import cn.hutool.json.JSONUtil;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
-import com.green.cloud.ai.api.dto.req.report.ReportGenerateDetailUpdateReqVO;
-import com.green.cloud.ai.api.dto.req.report.ReportPageReqVO;
-import com.green.cloud.ai.api.dto.req.report.ReportUploadDetailUpdateReqVO;
-import com.green.cloud.ai.api.dto.resp.report.ReportDetailVO;
-import com.green.cloud.ai.api.dto.resp.report.ReportGenerateDetailVO;
-import com.green.cloud.ai.api.dto.resp.report.ReportPageItemVO;
-import com.green.cloud.ai.api.dto.resp.report.ReportUploadDetailVO;
+import com.green.cloud.ai.api.dto.req.report.*;
+import com.green.cloud.ai.api.dto.resp.report.*;
 import com.green.cloud.ai.entity.AiFileGenerateTask;
 import com.green.cloud.ai.entity.AiProjectReport;
-import com.green.cloud.ai.enums.report.ReportSourceTypeEnum;
-import com.green.cloud.ai.enums.report.ReportStatusEnum;
-import com.green.cloud.ai.enums.report.ReportTypeEnum;
-import com.green.cloud.ai.enums.report.ReportTypeMeta;
+import com.green.cloud.ai.enums.report.*;
+import com.green.cloud.ai.infrastructure.client.ReportParseClient;
+import com.green.cloud.ai.infrastructure.configuration.ReportParseConfig;
 import com.green.cloud.ai.mapper.AiProjectReportMapper;
 import com.green.cloud.ai.service.AiFileGenerateTaskService;
 import com.green.cloud.ai.service.AiProjectReportService;
+import com.green.cloud.ai.service.param.CommonReportParamProvider;
+import com.green.cloud.ai.service.param.CommonReportParamProviderFactory;
+import com.green.cloud.ai.service.parse.ReportParseResultHandler;
+import com.green.cloud.ai.service.parse.ReportParseResultHandlerFactory;
 import com.green.cloud.framework.common.pojo.PageResult;
 import com.green.cloud.framework.common.util.json.JsonUtils;
 import lombok.extern.slf4j.Slf4j;
@@ -339,5 +337,205 @@ public class AiProjectReportServiceImpl implements AiProjectReportService {
             log.warn("[报告详情] JSON 解析失败, content: {}", StrUtil.sub(text, 0, 200), e);
             return null;
         }
+    }
+
+    @Resource
+    private ReportParseClient reportParseClient;
+
+    @Resource
+    private ReportParseConfig reportParseConfig;
+
+    @Resource
+    private ReportParseResultHandlerFactory reportParseResultHandlerFactory;
+
+    @Override
+    public Long uploadReport(UploadReportReqDTO reqVO) {
+        if (ReportTypeEnum.getByCode(reqVO.getReportType()) == null) {
+            throw new IllegalArgumentException("非法的报告类型: " + reqVO.getReportType());
+        }
+        // 1. 创建报告记录：source_type=UPLOAD_PARSE，parse_status=PENDING，status=PENDING_PARSE
+        AiProjectReport entity = new AiProjectReport();
+        entity.setAiProjectId(reqVO.getAiProjectId());
+        entity.setReportType(reqVO.getReportType());
+        entity.setSourceType(ReportSourceTypeEnum.UPLOAD_PARSE.getCode());
+        entity.setFileName(reqVO.getFileName());
+        entity.setFileUrl(reqVO.getFileUrl());
+        entity.setFileSuffix(reqVO.getFileSuffix());
+        entity.setFileSize(reqVO.getFileSize());
+        entity.setRemark(reqVO.getRemark());
+        entity.setStatus(ReportStatusEnum.PENDING_PARSE.getCode());
+        entity.setParseStatus(ReportParseStatusEnum.PENDING.getCode());
+        entity.setIsSelected(false);
+        reportMapper.insert(entity);
+        Long reportId = entity.getId();
+        log.info("[报告上传] 创建报告成功, reportId={}, aiProjectId={}, reportType={}",
+                reportId, reqVO.getAiProjectId(), reqVO.getReportType());
+
+        // 2. 调三方解析接口（不写 project_relation）
+        ParseSubmitReqDTO submit = ParseSubmitReqDTO.builder()
+                .reportId(reportId)
+                .reportType(reqVO.getReportType())
+                .fileUrl(reqVO.getFileUrl())
+                .fileName(reqVO.getFileName())
+                .callbackUrl(reportParseConfig.getCallbackUrl())
+                .build();
+        String taskId = reportParseClient.submitParse(submit);
+
+        // 3. 条件更新解析状态（PENDING -> PARSING / FAILED），幂等
+        LambdaUpdateWrapper<AiProjectReport> updateWrapper = Wrappers.lambdaUpdate(AiProjectReport.class)
+                .eq(AiProjectReport::getId, reportId)
+                .eq(AiProjectReport::getParseStatus, ReportParseStatusEnum.PENDING.getCode());
+        if (taskId != null) {
+            Map<String, Object> requestJson = new LinkedHashMap<>();
+            requestJson.put("reportId", reportId);
+            requestJson.put("reportType", reqVO.getReportType());
+            requestJson.put("fileUrl", reqVO.getFileUrl());
+            requestJson.put("fileName", reqVO.getFileName());
+            requestJson.put("callbackUrl", reportParseConfig.getCallbackUrl());
+            updateWrapper.set(AiProjectReport::getParseStatus, ReportParseStatusEnum.PARSING.getCode())
+                    .set(AiProjectReport::getParseTaskId, taskId)
+                    .set(AiProjectReport::getParseRequestJson, JsonUtils.toJsonString(requestJson));
+            reportMapper.update(null, updateWrapper);
+            log.info("[报告上传] 解析任务已提交, reportId={}, taskId={}", reportId, taskId);
+        } else {
+            updateWrapper.set(AiProjectReport::getParseStatus, ReportParseStatusEnum.FAILED.getCode())
+                    .set(AiProjectReport::getStatus, ReportStatusEnum.FAILED.getCode())
+                    .set(AiProjectReport::getParseErrorMsg, "三方解析接口调用失败");
+            reportMapper.update(null, updateWrapper);
+            log.error("[报告上传] 三方解析提交失败, reportId={}", reportId);
+        }
+        return reportId;
+    }
+
+    @Override
+    public void handleParseCallback(ParseCallbackReqDTO reqVO) {
+        if (reqVO.getReportId() == null) {
+            log.warn("[解析回调] reportId 为空, 忽略");
+            return;
+        }
+        AiProjectReport report = reportMapper.selectById(reqVO.getReportId());
+        if (report == null) {
+            log.warn("[解析回调] 报告不存在, reportId={}", reqVO.getReportId());
+            return;
+        }
+        // 幂等：仅 PARSING 状态处理，重复回调直接跳过
+        if (!ReportParseStatusEnum.PARSING.getCode().equals(report.getParseStatus())) {
+            log.warn("[解析回调] 报告不在解析中, 跳过重复回调, reportId={}, parseStatus={}",
+                    report.getId(), report.getParseStatus());
+            return;
+        }
+
+        // 1. 提取结构化结果（提取失败不影响原始 JSON 落库）
+        boolean parseSuccess = StrUtil.isBlank(reqVO.getErrorMsg())
+                && ReportParseStatusEnum.SUCCESS.getCode().equalsIgnoreCase(reqVO.getParseStatus());
+        ParsedDataDTO parsed = null;
+        String extractError = null;
+        if (parseSuccess && StrUtil.isNotBlank(reqVO.getRawData())) {
+            try {
+                ReportParseResultHandler handler = reportParseResultHandlerFactory.getHandler(report.getReportType());
+                parsed = handler.extract(reqVO.getRawData());
+            } catch (Exception e) {
+                log.error("[解析回调] 结果提取失败, reportId={}", report.getId(), e);
+                extractError = "解析结果提取失败: " + e.getMessage();
+            }
+        }
+        boolean finalSuccess = parseSuccess && parsed != null;
+
+        // 2. 条件更新（幂等）：只有 PARSING 才允许流转，原始 JSON 完整保存
+        LambdaUpdateWrapper<AiProjectReport> updateWrapper = Wrappers.lambdaUpdate(AiProjectReport.class)
+                .eq(AiProjectReport::getId, report.getId())
+                .eq(AiProjectReport::getParseStatus, ReportParseStatusEnum.PARSING.getCode())
+                .set(AiProjectReport::getParseResultJson, reqVO.getRawData())
+                .set(AiProjectReport::getParseStatus, finalSuccess
+                        ? ReportParseStatusEnum.SUCCESS.getCode()
+                        : ReportParseStatusEnum.FAILED.getCode())
+                .set(AiProjectReport::getStatus, finalSuccess
+                        ? ReportStatusEnum.COMPLETED.getCode()
+                        : ReportStatusEnum.FAILED.getCode());
+        if (finalSuccess) {
+            updateWrapper.set(AiProjectReport::getParsedDataJson, JsonUtils.toJsonString(parsed.getParsedData()))
+                    .set(AiProjectReport::getTotalCapacityMw, parsed.getTotalCapacityMw())
+                    .set(AiProjectReport::getCurrentCapacityMw, parsed.getCurrentCapacityMw())
+                    .set(AiProjectReport::getCapitalFinancialRate, parsed.getCapitalFinancialRate())
+                    .set(AiProjectReport::getDeclaringUnit, parsed.getDeclaringUnit())
+                    .set(AiProjectReport::getParseErrorMsg, null);
+        } else {
+            String errorMsg = StrUtil.blankToDefault(reqVO.getErrorMsg(),
+                    StrUtil.blankToDefault(extractError, "解析失败"));
+            updateWrapper.set(AiProjectReport::getParseErrorMsg, StrUtil.sub(errorMsg, 0, 1000));
+        }
+        int rows = reportMapper.update(null, updateWrapper);
+        if (rows == 0) {
+            log.warn("[解析回调] 状态流转失败（已被处理或非 PARSING）, reportId={}", report.getId());
+            return;
+        }
+        log.info("[解析回调] 处理完成, reportId={}, 结果={}, 提取关键字段: totalCapacityMw={}, currentCapacityMw={}, capitalFinancialRate={}, declaringUnit={}",
+                report.getId(), finalSuccess ? "SUCCESS" : "FAILED",
+                finalSuccess ? parsed.getTotalCapacityMw() : null,
+                finalSuccess ? parsed.getCurrentCapacityMw() : null,
+                finalSuccess ? parsed.getCapitalFinancialRate() : null,
+                finalSuccess ? parsed.getDeclaringUnit() : null);
+    }
+
+    @Resource
+    private CommonReportParamProviderFactory commonReportParamProviderFactory;
+
+    @Override
+    public CommonReportParamVO getCommonParams(CommonParamReqVO reqVO) {
+        if (reqVO.getAiProjectId() == null || reqVO.getParamSourceReportId() == null) {
+            throw new IllegalArgumentException("aiProjectId 与 paramSourceReportId 均不能为空");
+        }
+        // 1. 查询参数源报告
+        AiProjectReport report = reportMapper.selectById(reqVO.getParamSourceReportId());
+        if (report == null) {
+            throw new IllegalArgumentException("参数源报告不存在, id: " + reqVO.getParamSourceReportId());
+        }
+        // 2. 校验归属项目与报告类型
+        if (!reqVO.getAiProjectId().equals(report.getAiProjectId())) {
+            throw new IllegalArgumentException("参数源报告不属于当前项目");
+        }
+        if (!ReportTypeEnum.FEASIBILITY_STUDY.getCode().equals(report.getReportType())) {
+            throw new IllegalArgumentException("参数源必须是可研报告, 当前类型: " + report.getReportType());
+        }
+        // 3. 按 source_type 路由到唯一 provider（二选一，不合并来源，不做默认参数源）
+        ReportSourceTypeEnum sourceType = ReportSourceTypeEnum.getByCode(report.getSourceType());
+        CommonReportParamProvider provider = commonReportParamProviderFactory.getProvider(sourceType);
+        if (provider == null) {
+            throw new IllegalArgumentException("不支持的报告来源: " + report.getSourceType());
+        }
+        try {
+            CommonReportParamVO result = provider.fetch(report);
+            log.info("[公共参数] 获取成功, sourceReportId={}, sourceType={}",
+                    report.getId(), report.getSourceType());
+            return result;
+        } catch (Exception e) {
+            log.error("[公共参数] 获取失败, sourceReportId={}, sourceType={}",
+                    report.getId(), report.getSourceType(), e);
+            throw new IllegalArgumentException("获取公共参数失败: " + e.getMessage());
+        }
+    }
+
+    @Override
+    public List<ParamSourceCandidateVO> listParamSourceCandidates(Long aiProjectId) {
+        if (aiProjectId == null) {
+            throw new IllegalArgumentException("aiProjectId 不能为空");
+        }
+        List<AiProjectReport> list = reportMapper.selectList(Wrappers.lambdaQuery(AiProjectReport.class)
+                .eq(AiProjectReport::getAiProjectId, aiProjectId)
+                .eq(AiProjectReport::getReportType, ReportTypeEnum.FEASIBILITY_STUDY.getCode())
+                .eq(AiProjectReport::getStatus, ReportStatusEnum.COMPLETED.getCode())
+                .orderByDesc(AiProjectReport::getIsSelected)
+                .orderByDesc(AiProjectReport::getCreateTime));
+        return list.stream().map(report -> {
+            ParamSourceCandidateVO vo = new ParamSourceCandidateVO();
+            vo.setId(report.getId());
+            vo.setSourceType(report.getSourceType());
+            vo.setFileName(report.getFileName());
+            vo.setTotalCapacityMw(report.getTotalCapacityMw());
+            vo.setCurrentCapacityMw(report.getCurrentCapacityMw());
+            vo.setCapitalFinancialRate(report.getCapitalFinancialRate());
+            vo.setIsSelected(report.getIsSelected());
+            return vo;
+        }).collect(Collectors.toList());
     }
 }

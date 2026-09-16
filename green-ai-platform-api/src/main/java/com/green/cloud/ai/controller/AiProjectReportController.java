@@ -1,8 +1,8 @@
 package com.green.cloud.ai.controller;
 
-import com.green.cloud.ai.api.dto.req.report.ReportGenerateDetailUpdateReqVO;
-import com.green.cloud.ai.api.dto.req.report.ReportPageReqVO;
-import com.green.cloud.ai.api.dto.req.report.ReportUploadDetailUpdateReqVO;
+import com.green.cloud.ai.api.dto.req.report.*;
+import com.green.cloud.ai.api.dto.resp.report.CommonReportParamVO;
+import com.green.cloud.ai.api.dto.resp.report.ParamSourceCandidateVO;
 import com.green.cloud.ai.api.dto.resp.report.ReportDetailVO;
 import com.green.cloud.ai.api.dto.resp.report.ReportPageItemVO;
 import com.green.cloud.ai.entity.AiProjectReport;
@@ -105,5 +105,31 @@ public class AiProjectReportController {
     @Operation(summary = "报告类型元数据列表，供前端动态渲染")
     public CommonResult<List<ReportTypeMeta>> typeMeta() {
         return CommonResult.success(Arrays.asList(ReportTypeMeta.values()));
+    }
+
+    @PostMapping("/upload")
+    @Operation(summary = "上传报告并提交三方解析")
+    public CommonResult<Long> upload(@Valid @RequestBody UploadReportReqDTO reqVO) {
+        return CommonResult.success(reportService.uploadReport(reqVO));
+    }
+
+    @PostMapping("/parse/callback")
+    @Operation(summary = "三方解析结果回调（幂等）")
+    public CommonResult<Boolean> parseCallback(@RequestBody ParseCallbackReqDTO reqVO) {
+        log.info("[解析回调] 收到三方回调, reportId={}, parseStatus={}", reqVO.getReportId(), reqVO.getParseStatus());
+        reportService.handleParseCallback(reqVO);
+        return CommonResult.success(true);
+    }
+
+    @PostMapping("/common-params")
+    @Operation(summary = "获取可研报告公共参数（按来源路由，二选一）")
+    public CommonResult<CommonReportParamVO> commonParams(@Valid @RequestBody CommonParamReqVO reqVO) {
+        return CommonResult.success(reportService.getCommonParams(reqVO));
+    }
+
+    @GetMapping("/param-source-candidates")
+    @Operation(summary = "参数源候选列表（已完成的可研报告）")
+    public CommonResult<List<ParamSourceCandidateVO>> paramSourceCandidates(@RequestParam("aiProjectId") Long aiProjectId) {
+        return CommonResult.success(reportService.listParamSourceCandidates(aiProjectId));
     }
 }

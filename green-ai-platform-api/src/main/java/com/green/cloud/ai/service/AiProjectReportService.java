@@ -1,12 +1,14 @@
 package com.green.cloud.ai.service;
 
-import com.green.cloud.ai.api.dto.req.report.ReportGenerateDetailUpdateReqVO;
-import com.green.cloud.ai.api.dto.req.report.ReportPageReqVO;
-import com.green.cloud.ai.api.dto.req.report.ReportUploadDetailUpdateReqVO;
+import com.green.cloud.ai.api.dto.req.report.*;
+import com.green.cloud.ai.api.dto.resp.report.CommonReportParamVO;
+import com.green.cloud.ai.api.dto.resp.report.ParamSourceCandidateVO;
 import com.green.cloud.ai.api.dto.resp.report.ReportDetailVO;
 import com.green.cloud.ai.api.dto.resp.report.ReportPageItemVO;
 import com.green.cloud.ai.entity.AiProjectReport;
 import com.green.cloud.framework.common.pojo.PageResult;
+
+import java.util.List;
 
 /**
  * AI项目报告 Service
@@ -87,4 +89,24 @@ public interface AiProjectReportService {
      * @param id 报告ID
      */
     void terminateCalculation(Long id);
+
+    Long uploadReport(UploadReportReqDTO reqVO);
+
+    /**
+     * 三方解析结果回调处理（幂等，仅 parse_status=PARSING 时处理）
+     *
+     * @param reqVO 回调请求
+     */
+    void handleParseCallback(ParseCallbackReqDTO reqVO);
+
+    CommonReportParamVO getCommonParams(CommonParamReqVO reqVO);
+
+    /**
+     * 参数源候选列表
+     * 条件：report_type = 可研报告 且 status = COMPLETED
+     *
+     * @param aiProjectId AI项目ID
+     * @return 候选列表
+     */
+    List<ParamSourceCandidateVO> listParamSourceCandidates(Long aiProjectId);
 }

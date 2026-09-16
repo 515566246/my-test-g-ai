@@ -71,8 +71,9 @@ green:
   ai:
     default-report-user-id: 1               # 默认可研项目创建用户ID
 report:
-  rpc:
-    base-url: http://green-report-service   # report服务基础地址(到根路径,不带/rpc-api)
+  parse:
+    url: http://third-party/api/parse/submit # 解析服务地址
+    callback-url: http://ai-platform-gateway/ai-project/report/parse/callback
 
 
 
