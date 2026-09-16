@@ -7,7 +7,7 @@ import com.green.cloud.ai.domain.rpc.ReportSxResultApi;
 import com.green.cloud.ai.entity.AiProjectReport;
 import com.green.cloud.ai.entity.ProjectRelation;
 import com.green.cloud.ai.enums.report.ReportSourceTypeEnum;
-import com.green.cloud.ai.service.ProjectRelationService;
+import com.green.cloud.ai.mapper.ProjectRelationMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
@@ -38,7 +38,7 @@ public class SystemGenerateParamProvider implements CommonReportParamProvider {
     private ReportSxResultApi reportSxResultApi;
 
     @Resource
-    private ProjectRelationService projectRelationService;
+    private  ProjectRelationMapper projectRelationMapper;
 
     @Override
     public boolean support(ReportSourceTypeEnum sourceType) {
@@ -50,7 +50,7 @@ public class SystemGenerateParamProvider implements CommonReportParamProvider {
         if (report.getProjectRelationId() == null) {
             throw new IllegalStateException("系统生成的可研报告缺少 project_relation_id, reportId: " + report.getId());
         }
-        ProjectRelation relation = projectRelationService.getProjectRelation(report.getProjectRelationId());
+        ProjectRelation relation = projectRelationMapper.selectById(report.getProjectRelationId());
         if (relation == null || relation.getReportProjectId() == null) {
             throw new IllegalStateException("项目关联记录不存在或缺少可研项目ID, relationId: " + report.getProjectRelationId());
         }
