@@ -9,11 +9,13 @@ import com.green.cloud.ai.api.dto.resp.ProjectRelationRespDTO;
 import com.green.cloud.ai.domain.rpc.ProductProjectReportApi;
 import com.green.cloud.ai.domain.rpc.ReportSxResultApi;
 import com.green.cloud.ai.entity.AiProject;
+import com.green.cloud.ai.entity.AiProjectReport;
 import com.green.cloud.ai.entity.ProjectRelation;
 import com.green.cloud.ai.entity.ReportProjectPO;
 import com.green.cloud.ai.enums.ProjectRelationCreateTypeEnum;
 import com.green.cloud.ai.enums.ProjectStageEnum;
 import com.green.cloud.ai.mapper.ProjectRelationMapper;
+import com.green.cloud.ai.service.AiProjectReportService;
 import com.green.cloud.ai.service.AiProjectService;
 import com.green.cloud.ai.service.ProjectRelationService;
 import com.green.cloud.ai.service.ReportProjectService;
@@ -146,23 +148,26 @@ public class ProjectRelationServiceImpl extends ServiceImpl<ProjectRelationMappe
         if (result == null) {
             throw new IllegalStateException("结果接口返回data为空, reportProjectId=" + reportProjectId);
         }
-
         ProjectReportRespDTO projectReport = productProjectReportApi.getByProjectId(reportProjectId).getCheckedData();
-        String reportUrl = "";
+        String reportUrl = null;
         if (!Objects.isNull(projectReport)) {
             reportUrl = projectReport.getWordReportPath();
         }
-
         this.update(Wrappers.lambdaUpdate(ProjectRelation.class)
                 .eq(ProjectRelation::getId, relation.getId())
                 .set(ProjectRelation::getReportProjectStatus, 9)
                 .set(ProjectRelation::getIsSynCompleted, 1)
                 .set(ProjectRelation::getReportUrl, reportUrl)
                 .set(ProjectRelation::getReportParamResult, JsonUtils.toJsonString(result)));
-
+        // 同步内存对象，供后续 upsert 使用最新值
+        relation.setReportUrl(reportUrl);
         ReportProjectPO reportProject = reportProjectService.getById(reportProjectId);
-        if(reportProject != null) {
-            syncCapitalFinancialRate(relation, reportProject);
+        syncCapitalFinancialRate(relation, reportProject);
+        // ===== 改动点：计算完成，upsert 报告库（幂等，失败不阻断主流程） =====
+        try {
+            aiProjectReportService.upsertFromProjectRelation(relation, reportProject, true);
+        } catch (Exception e) {
+            log.error("[关联同步] 报告库 upsert 失败, relationId={}, reportProjectId={}", relation.getId(), reportProjectId, e);
         }
         return result;
     }
@@ -170,15 +175,27 @@ public class ProjectRelationServiceImpl extends ServiceImpl<ProjectRelationMappe
 
 
 
+
     @Override
     public ProjectMainInfoRespDTO getProjectMainInfo(Long aiProjectId) {
-        // 定稿(is_selected=1)优先，其次取最近创建，且要求可研参数结果不为空
-        ProjectRelation relation = baseMapper.selectOne(Wrappers.lambdaQuery(ProjectRelation.class)
-                .eq(ProjectRelation::getAiProjectId, aiProjectId)
-                .isNotNull(ProjectRelation::getReportParamResult)
-                .orderByDesc(ProjectRelation::getIsSelected)
-                .orderByDesc(ProjectRelation::getCreateTime)
-                .last("LIMIT 1"));
+        // ===== 兼容改造：优先报告库定稿 =====
+        AiProjectReport finalizedReport = aiProjectReportService.getFinalizedFeasibilityReport(aiProjectId);
+        ProjectRelation relation = null;
+        if (finalizedReport != null && finalizedReport.getProjectRelationId() != null) {
+            relation = baseMapper.selectById(finalizedReport.getProjectRelationId());
+            if (relation != null && Objects.isNull(relation.getReportParamResult())) {
+                // 定稿报告对应 relation 尚未回填参数结果，回退原查询
+                relation = null;
+            }
+        }
+        if (Objects.isNull(relation)) {
+            // 原逻辑：定稿优先，其次取最近创建，且要求可研参数结果不为空
+            relation = baseMapper.selectOne(Wrappers.lambdaQuery(ProjectRelation.class)
+                    .eq(ProjectRelation::getAiProjectId, aiProjectId)
+                    .isNotNull(ProjectRelation::getReportParamResult)
+                    .orderByDesc(ProjectRelation::getIsSelected)
+                    .last("LIMIT 1"));
+        }
         if (Objects.isNull(relation)) {
             log.warn("[项目主要信息] AI项目未关联报告,或主要信息暂未生成，aiProjectId: {}", aiProjectId);
             return null;
@@ -198,25 +215,31 @@ public class ProjectRelationServiceImpl extends ServiceImpl<ProjectRelationMappe
     }
 
 
+
     @Transactional(rollbackFor = Exception.class)
     @Override
     public void finalizeRelation(Long id) {
         ProjectRelation relation = baseMapper.selectById(id);
-        if (Objects.isNull(relation)) {
+        if (relation == null) {
             throw new ServiceException(400, "项目关联记录不存在，ID: " + id);
         }
-        // 1. 将同一 AI 项目下的其他已定稿记录清零
         this.update(Wrappers.lambdaUpdate(ProjectRelation.class)
                 .eq(ProjectRelation::getAiProjectId, relation.getAiProjectId())
                 .eq(ProjectRelation::getIsSelected, 1)
                 .set(ProjectRelation::getIsSelected, 0));
-        // 2. 当前记录置为定稿
         this.update(Wrappers.lambdaUpdate(ProjectRelation.class)
                 .eq(ProjectRelation::getId, id)
                 .set(ProjectRelation::getIsSelected, 1));
+        // ===== 改动点：定稿以报告库为准，双向一致（同项目同类型互斥） =====
+        try {
+            aiProjectReportService.syncReportSelectionFromRelation(relation);
+        } catch (Exception e) {
+            log.error("[定稿] 报告库定稿同步失败, relationId={}", id, e);
+        }
         log.info("[定稿] 定稿成功, relationId={}, aiProjectId={}, reportProjectId={}",
                 id, relation.getAiProjectId(), relation.getReportProjectId());
     }
+
 
 
 
@@ -286,4 +309,7 @@ public class ProjectRelationServiceImpl extends ServiceImpl<ProjectRelationMappe
 
         reportProjectService.updateProjectStatusById(projectRelation.getReportProjectId(), statusCode);
     }
+
+    @Resource
+    private AiProjectReportService aiProjectReportService;
 }

@@ -130,4 +130,7 @@ public class AiProjectFile extends BaseEntity {
 
     @Schema(description = "生成完成时间")
     private LocalDateTime generatedTime;
+
+    @Schema(description = "关联报告ID，对应 ai_project_report.id")
+    private Long reportId;
 }

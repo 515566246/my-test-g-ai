@@ -1,20 +1,27 @@
 package com.green.cloud.ai.service.impl;
 
+import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.IdUtil;
 import cn.hutool.core.util.RandomUtil;
 import cn.hutool.core.util.StrUtil;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.green.cloud.ai.api.dto.req.ai.FileInfoDTO;
+import com.green.cloud.ai.api.dto.req.report.GenerateTaskPageReqVO;
+import com.green.cloud.ai.api.dto.resp.report.GenerateTaskPageItemVO;
 import com.green.cloud.ai.entity.AiFileGenerateTask;
 import com.green.cloud.ai.enums.geography.AiGenerateStatusEnum;
 import com.green.cloud.ai.mapper.AiFileGenerateTaskMapper;
 import com.green.cloud.ai.service.AiFileGenerateTaskService;
 import com.green.cloud.ai.service.AiProjectFileService;
+import com.green.cloud.ai.service.AiProjectReportService;
 import com.green.cloud.ai.service.generate.AiFileGenerateHandler;
 import com.green.cloud.ai.service.generate.AiFileGenerateHandlerFactory;
 import com.green.cloud.framework.common.exception.ServiceException;
+import com.green.cloud.framework.common.pojo.PageResult;
 import com.green.cloud.framework.common.util.json.JsonUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Lazy;
@@ -151,27 +158,28 @@ public class AiFileGenerateTaskServiceImpl extends ServiceImpl<AiFileGenerateTas
     @Transactional(rollbackFor = Exception.class)
     public void writeBack(AiFileGenerateTask task, boolean isSuccess, List<FileInfoDTO> fileList, String errorMsg) {
         String targetStatus = isSuccess ? AiGenerateStatusEnum.SUCCESS.getStatus() : AiGenerateStatusEnum.FAILED.getStatus();
-        // 带 GENERATING 前置条件：与超时回收互斥，更新不中说明任务已被其它路径终态化
         int rows = baseMapper.update(null, Wrappers.lambdaUpdate(AiFileGenerateTask.class)
                 .eq(AiFileGenerateTask::getId, task.getId())
                 .eq(AiFileGenerateTask::getStatus, AiGenerateStatusEnum.GENERATING.getStatus())
                 .set(AiFileGenerateTask::getStatus, targetStatus)
-                .set(AiFileGenerateTask::getResultFileList,
-                        isSuccess ? JsonUtils.toJsonString(fileList == null ? Collections.emptyList() : fileList) : null)
+                .set(AiFileGenerateTask::getResultFileList, isSuccess ? JsonUtils.toJsonString(fileList == null ? Collections.emptyList() : fileList) : null)
                 .set(AiFileGenerateTask::getErrorMsg, errorMsg)
                 .set(AiFileGenerateTask::getUpdateTime, LocalDateTime.now()));
         if (rows == 0) {
             log.warn("[生成任务] 回写跳过（任务已非GENERATING）, taskNo: {}, 期望终态: {}", task.getTaskNo(), targetStatus);
             return;
         }
-        // 绑定型任务回调行表（generate_status/generated_time/文件列表由 handleGenerateCallback 维护）
+        // ===== 改动点：联动报告库 upsert（幂等，失败不影响主流程） =====
+        try {
+            aiProjectReportService.upsertFromGenerateTask(task, isSuccess, fileList, errorMsg);
+        } catch (Exception e) {
+            log.error("[生成任务] 报告库联动失败, taskNo: {}", task.getTaskNo(), e);
+        }
         if (task.getProjectFileId() != null) {
             try {
                 aiProjectFileService.handleGenerateCallback(task.getTaskNo(), isSuccess, fileList, errorMsg);
             } catch (Exception e) {
-                // 行表回调失败不回滚任务终态（避免任务卡 GENERATING），留日志人工介入
-                log.error("[生成任务] 行表回调失败, taskNo: {}, projectFileId: {}",
-                        task.getTaskNo(), task.getProjectFileId(), e);
+                log.error("[生成任务] 行表回调失败, taskNo: {}, projectFileId: {}", task.getTaskNo(), task.getProjectFileId(), e);
             }
         }
         log.info("[生成任务] 回写完成, taskNo: {}, 状态: {}", task.getTaskNo(), targetStatus);
@@ -209,5 +217,34 @@ public class AiFileGenerateTaskServiceImpl extends ServiceImpl<AiFileGenerateTas
             log.warn("[生成任务] taskNo 碰撞重试: {}, 次数: {}", candidate, i + 1);
         }
         return "FG" + IdUtil.fastSimpleUUID();
+    }
+
+    @Lazy
+    @Resource
+    private AiProjectReportService aiProjectReportService;
+
+    @Override
+    public PageResult<GenerateTaskPageItemVO> pageGenerateTasks(GenerateTaskPageReqVO pageQuery) {
+        LambdaQueryWrapper<AiFileGenerateTask> wrapper = Wrappers.lambdaQuery(AiFileGenerateTask.class)
+                .eq(pageQuery.getAiProjectId() != null, AiFileGenerateTask::getAiProjectId, pageQuery.getAiProjectId())
+                .eq(pageQuery.getProjectFileId() != null, AiFileGenerateTask::getProjectFileId, pageQuery.getProjectFileId())
+                .eq(StrUtil.isNotBlank(pageQuery.getGenerateType()), AiFileGenerateTask::getGenerateType, pageQuery.getGenerateType())
+                .eq(StrUtil.isNotBlank(pageQuery.getStatus()), AiFileGenerateTask::getStatus, pageQuery.getStatus())
+                .orderByDesc(AiFileGenerateTask::getCreateTime);
+        Page<AiFileGenerateTask> page = new Page<>(pageQuery.getPageNo(), pageQuery.getPageSize());
+        Page<AiFileGenerateTask> result = baseMapper.selectPage(page, wrapper);
+        List<GenerateTaskPageItemVO> list = BeanUtil.copyToList(result.getRecords(), GenerateTaskPageItemVO.class);
+        return new PageResult<>(list, result.getTotal());
+    }
+
+    @Override
+    public List<GenerateTaskPageItemVO> listByProjectFileId(Long projectFileId) {
+        if (projectFileId == null) {
+            return Collections.emptyList();
+        }
+        List<AiFileGenerateTask> list = baseMapper.selectList(Wrappers.lambdaQuery(AiFileGenerateTask.class)
+                .eq(AiFileGenerateTask::getProjectFileId, projectFileId)
+                .orderByDesc(AiFileGenerateTask::getCreateTime));
+        return BeanUtil.copyToList(list, GenerateTaskPageItemVO.class);
     }
 }

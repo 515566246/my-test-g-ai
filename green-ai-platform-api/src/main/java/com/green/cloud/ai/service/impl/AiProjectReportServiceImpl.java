@@ -1,0 +1,1003 @@
+package com.green.cloud.ai.service.impl;
+
+import cn.hutool.core.bean.BeanUtil;
+import cn.hutool.core.collection.CollUtil;
+import cn.hutool.core.util.StrUtil;
+import cn.hutool.json.JSONUtil;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import com.green.cloud.ai.api.dto.req.ai.FileInfoDTO;
+import com.green.cloud.ai.api.dto.req.report.*;
+import com.green.cloud.ai.api.dto.resp.report.*;
+import com.green.cloud.ai.entity.*;
+import com.green.cloud.ai.enums.geography.AiGenerateStatusEnum;
+import com.green.cloud.ai.enums.report.*;
+import com.green.cloud.ai.infrastructure.client.ReportParseClient;
+import com.green.cloud.ai.infrastructure.configuration.ReportParseConfig;
+import com.green.cloud.ai.mapper.AiProjectReportMapper;
+import com.green.cloud.ai.mapper.ProjectRelationMapper;
+import com.green.cloud.ai.service.AiFileGenerateTaskService;
+import com.green.cloud.ai.service.AiProjectFileService;
+import com.green.cloud.ai.service.AiProjectReportService;
+import com.green.cloud.ai.service.ReportProjectService;
+import com.green.cloud.ai.service.param.CommonReportParamProvider;
+import com.green.cloud.ai.service.param.CommonReportParamProviderFactory;
+import com.green.cloud.ai.service.parse.ReportParseResultHandler;
+import com.green.cloud.ai.service.parse.ReportParseResultHandlerFactory;
+import com.green.cloud.framework.common.pojo.PageResult;
+import com.green.cloud.framework.common.util.json.JsonUtils;
+import com.green.cloud.product.wind.enums.project.ProjectStatusEnum;
+import com.green.cloud.product.wind.enums.project.ProjectTypeEnum;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+
+import javax.annotation.Resource;
+import java.math.BigDecimal;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+
+/**
+ * AI项目报告 Service 实现
+ * 参考 AiProjectFileServiceImpl 风格，仅做基础 CRUD 与详情框架
+ */
+@Slf4j
+@Service
+public class AiProjectReportServiceImpl implements AiProjectReportService {
+
+    @Resource
+    private AiProjectReportMapper reportMapper;
+
+    @Resource
+    private AiFileGenerateTaskService aiFileGenerateTaskService;
+
+    @Override
+    public Long createReport(AiProjectReport entity) {
+        if (entity == null || entity.getAiProjectId() == null) {
+            throw new IllegalArgumentException("aiProjectId 不能为空");
+        }
+        if (ReportTypeEnum.getByCode(entity.getReportType()) == null) {
+            throw new IllegalArgumentException("非法的报告类型: " + entity.getReportType());
+        }
+        if (ReportSourceTypeEnum.getByCode(entity.getSourceType()) == null) {
+            throw new IllegalArgumentException("非法的报告来源: " + entity.getSourceType());
+        }
+        if (StrUtil.isBlank(entity.getStatus())) {
+            entity.setStatus(ReportStatusEnum.DRAFT.getCode());
+        }
+        if (entity.getIsSelected() == null) {
+            entity.setIsSelected(false);
+        }
+        reportMapper.insert(entity);
+        return entity.getId();
+    }
+
+    @Override
+    public void updateReport(AiProjectReport entity) {
+        if (entity == null || entity.getId() == null) {
+            throw new IllegalArgumentException("报告ID不能为空");
+        }
+        AiProjectReport exist = reportMapper.selectById(entity.getId());
+        if (exist == null) {
+            throw new IllegalArgumentException("报告不存在, id: " + entity.getId());
+        }
+        reportMapper.updateById(entity);
+    }
+
+    @Override
+    public void deleteReport(Long id) {
+        reportMapper.deleteById(id);
+    }
+
+    @Override
+    public AiProjectReport getReport(Long id) {
+        return reportMapper.selectById(id);
+    }
+
+    @Override
+    public PageResult<ReportPageItemVO> pageReport(ReportPageReqVO reqVO) {
+        if (reqVO.getAiProjectId() == null) {
+            throw new IllegalArgumentException("aiProjectId 不能为空");
+        }
+        com.baomidou.mybatisplus.extension.plugins.pagination.Page<AiProjectReport> page =
+                new com.baomidou.mybatisplus.extension.plugins.pagination.Page<>(reqVO.getPageNo(), reqVO.getPageSize());
+        com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<AiProjectReport> wrapper =
+                Wrappers.lambdaQuery(AiProjectReport.class)
+                        .eq(AiProjectReport::getAiProjectId, reqVO.getAiProjectId())
+                        .eq(StrUtil.isNotBlank(reqVO.getReportType()), AiProjectReport::getReportType, reqVO.getReportType())
+                        .eq(StrUtil.isNotBlank(reqVO.getSourceType()), AiProjectReport::getSourceType, reqVO.getSourceType())
+                        .eq(StrUtil.isNotBlank(reqVO.getStatus()), AiProjectReport::getStatus, reqVO.getStatus())
+                        .like(StrUtil.isNotBlank(reqVO.getFileName()), AiProjectReport::getFileName, reqVO.getFileName())
+                        .orderByDesc(AiProjectReport::getCreateTime);
+        com.baomidou.mybatisplus.extension.plugins.pagination.Page<AiProjectReport> pageResult = reportMapper.selectPage(page, wrapper);
+        List<ReportPageItemVO> voList = pageResult.getRecords().stream()
+                .map(this::buildPageItemVO)
+                .collect(Collectors.toList());
+        return new PageResult<>(voList, pageResult.getTotal());
+    }
+
+    @Override
+    public ReportDetailVO getReportDetail(Long id) {
+        AiProjectReport report = reportMapper.selectById(id);
+        if (report == null) {
+            throw new IllegalArgumentException("报告不存在, id: " + id);
+        }
+        ReportTypeMeta meta = ReportTypeMeta.getByReportTypeCode(report.getReportType());
+        boolean isGenerated = ReportSourceTypeEnum.SYSTEM_GENERATE.getCode().equals(report.getSourceType());
+        String detailType = isGenerated ? "GENERATED" : "UPLOADED";
+        boolean metaSupports = meta != null && meta.getSupportDetailTypes().contains(detailType);
+
+        ReportGenerateDetailVO generateDetail = null;
+        ReportUploadDetailVO uploadDetail = null;
+        // 前端按 detailType 渲染视图，后端只回填对应 detail，另一个恒为 null
+        if (isGenerated && metaSupports) {
+            generateDetail = buildGenerateDetail(report);
+        } else if (!isGenerated && metaSupports) {
+            uploadDetail = buildUploadDetail(report);
+        }
+
+        return ReportDetailVO.builder()
+                .reportId(report.getId())
+                .reportType(report.getReportType())
+                .sourceType(report.getSourceType())
+                .detailType(detailType)
+                .generateDetail(generateDetail)
+                .uploadDetail(uploadDetail)
+                .canTerminate(canTerminate(report))
+                .canEdit(canEdit(report))
+                .build();
+    }
+
+
+    @Override
+    public void updateGenerateDetail(ReportGenerateDetailUpdateReqVO reqVO) {
+        AiProjectReport report = getExistReport(reqVO.getReportId());
+        // 归属校验：传入 aiProjectId 时必须一致
+        if (reqVO.getAiProjectId() != null && !reqVO.getAiProjectId().equals(report.getAiProjectId())) {
+            throw new IllegalArgumentException("报告不属于当前项目, reportId: " + report.getId());
+        }
+        if (!ReportSourceTypeEnum.SYSTEM_GENERATE.getCode().equals(report.getSourceType())) {
+            throw new IllegalArgumentException("该报告不是系统生成，无法编辑生成详情");
+        }
+        LambdaUpdateWrapper<AiProjectReport> updateWrapper = Wrappers.lambdaUpdate(AiProjectReport.class)
+                .eq(AiProjectReport::getId, report.getId());
+        boolean hasUpdate = false;
+        if (StrUtil.isNotBlank(reqVO.getFileName())) {
+            updateWrapper.set(AiProjectReport::getFileName, reqVO.getFileName());
+            hasUpdate = true;
+        }
+        if (StrUtil.isNotBlank(reqVO.getRemark())) {
+            updateWrapper.set(AiProjectReport::getRemark, reqVO.getRemark());
+            hasUpdate = true;
+        }
+        // 业务字段白名单（仅放开申报单位；容量/收益率等计算结果不在生成详情开放编辑）
+        if (CollUtil.isNotEmpty(reqVO.getBusinessFields())) {
+            Object declaringUnit = reqVO.getBusinessFields().get("declaringUnit");
+            if (declaringUnit != null) {
+                updateWrapper.set(AiProjectReport::getDeclaringUnit, String.valueOf(declaringUnit));
+                hasUpdate = true;
+            }
+        }
+        if (CollUtil.isNotEmpty(reqVO.getFormFields())) {
+            // 创建表单数据合并写回 parse_request_json（追溯用）
+            Map<String, Object> merged = parseToMap(report.getParseRequestJson());
+            if (merged == null) {
+                merged = new LinkedHashMap<>();
+            }
+            merged.putAll(reqVO.getFormFields());
+            updateWrapper.set(AiProjectReport::getParseRequestJson, JsonUtils.toJsonString(merged));
+            hasUpdate = true;
+        }
+        if (hasUpdate) {
+            reportMapper.update(null, updateWrapper);
+        }
+        log.info("[生成详情编辑] 保存完成, reportId={}, 幂等绝对更新", report.getId());
+    }
+
+
+    @Override
+    public void updateUploadDetail(ReportUploadDetailUpdateReqVO reqVO) {
+        AiProjectReport report = getExistReport(reqVO.getReportId());
+        if (!ReportSourceTypeEnum.UPLOAD_PARSE.getCode().equals(report.getSourceType())) {
+            throw new IllegalArgumentException("该报告不是上传解析，无法编辑解析详情");
+        }
+        LambdaUpdateWrapper<AiProjectReport> updateWrapper = Wrappers.lambdaUpdate(AiProjectReport.class)
+                .eq(AiProjectReport::getId, report.getId());
+        if (reqVO.getParsedDataJson() != null) {
+            updateWrapper.set(AiProjectReport::getParsedDataJson, JsonUtils.toJsonString(reqVO.getParsedDataJson()));
+            // 同步回填业务列（仅非空才覆盖，保证重复保存幂等）
+            BigDecimal totalCapacity = toBigDecimalObject(reqVO.getParsedDataJson().get("totalCapacityMw"));
+            BigDecimal currentCapacity = toBigDecimalObject(reqVO.getParsedDataJson().get("currentCapacityMw"));
+            BigDecimal rate = toBigDecimalObject(reqVO.getParsedDataJson().get("capitalFinancialRate"));
+            Object declaringUnit = reqVO.getParsedDataJson().get("declaringUnit");
+            if (totalCapacity != null) {
+                updateWrapper.set(AiProjectReport::getTotalCapacityMw, totalCapacity);
+            }
+            if (currentCapacity != null) {
+                updateWrapper.set(AiProjectReport::getCurrentCapacityMw, currentCapacity);
+            }
+            if (rate != null) {
+                updateWrapper.set(AiProjectReport::getCapitalFinancialRate, rate);
+            }
+            if (declaringUnit != null) {
+                updateWrapper.set(AiProjectReport::getDeclaringUnit, String.valueOf(declaringUnit));
+            }
+        }
+        if (StrUtil.isNotBlank(reqVO.getFileUrl())) {
+            updateWrapper.set(AiProjectReport::getFileUrl, reqVO.getFileUrl());
+        }
+        if (StrUtil.isNotBlank(reqVO.getFileName())) {
+            updateWrapper.set(AiProjectReport::getFileName, reqVO.getFileName());
+        }
+        if (StrUtil.isNotBlank(reqVO.getRemark())) {
+            updateWrapper.set(AiProjectReport::getRemark, reqVO.getRemark());
+        }
+        reportMapper.update(null, updateWrapper);
+        // ===== 改动点：关联链路（系统生成后再编辑场景），关键字段同步 project_relation =====
+        if (report.getProjectRelationId() != null) {
+            ProjectRelation relation = projectRelationMapper.selectById(report.getProjectRelationId());
+            if (relation != null) {
+                LambdaUpdateWrapper<ProjectRelation> relationUpdate = Wrappers.lambdaUpdate(ProjectRelation.class)
+                        .eq(ProjectRelation::getId, relation.getId());
+                if (reqVO.getParsedDataJson() != null) {
+                    BigDecimal totalCapacity = toBigDecimalObject(reqVO.getParsedDataJson().get("totalCapacityMw"));
+                    BigDecimal currentCapacity = toBigDecimalObject(reqVO.getParsedDataJson().get("currentCapacityMw"));
+                    BigDecimal rate = toBigDecimalObject(reqVO.getParsedDataJson().get("capitalFinancialRate"));
+                    if (totalCapacity != null) {
+                        relationUpdate.set(ProjectRelation::getTotalProjectCapacity, totalCapacity);
+                    }
+                    if (currentCapacity != null) {
+                        relationUpdate.set(ProjectRelation::getCurrentProjectCapacity, currentCapacity);
+                    }
+                    if (rate != null) {
+                        relationUpdate.set(ProjectRelation::getCapitalFinancialRate, rate);
+                    }
+                }
+                projectRelationMapper.update(null, relationUpdate);
+            }
+        }
+        log.info("[上传详情编辑] 保存完成, reportId={}, 业务字段同步回填, 幂等绝对更新", report.getId());
+    }
+
+
+    @Override
+    public void finalizeReport(Long id) {
+        AiProjectReport report = getExistReport(id);
+        if (!ReportTypeEnum.FEASIBILITY_STUDY.getCode().equals(report.getReportType())) {
+            throw new IllegalArgumentException("仅可研报告支持定稿");
+        }
+        reportMapper.update(null, Wrappers.lambdaUpdate(AiProjectReport.class)
+                .eq(AiProjectReport::getAiProjectId, report.getAiProjectId())
+                .eq(AiProjectReport::getReportType, report.getReportType())
+                .set(AiProjectReport::getIsSelected, false));
+        reportMapper.update(null, Wrappers.lambdaUpdate(AiProjectReport.class)
+                .eq(AiProjectReport::getId, id)
+                .set(AiProjectReport::getIsSelected, true));
+        // ===== 改动点：同步 project_relation（定稿以报告库为准） =====
+        if (report.getProjectRelationId() != null) {
+            ProjectRelation targetRelation = projectRelationMapper.selectById(report.getProjectRelationId());
+            if (targetRelation != null) {
+                projectRelationMapper.update(null, Wrappers.lambdaUpdate(ProjectRelation.class)
+                        .eq(ProjectRelation::getAiProjectId, targetRelation.getAiProjectId())
+                        .eq(ProjectRelation::getIsSelected, 1)
+                        .set(ProjectRelation::getIsSelected, 0));
+                projectRelationMapper.update(null, Wrappers.lambdaUpdate(ProjectRelation.class)
+                        .eq(ProjectRelation::getId, targetRelation.getId())
+                        .set(ProjectRelation::getIsSelected, 1));
+            }
+        }
+        log.info("[报告定稿] 定稿成功, reportId={}, aiProjectId={}, reportType={}",
+                id, report.getAiProjectId(), report.getReportType());
+    }
+
+
+    @Override
+    public void terminateCalculation(Long id) {
+        AiProjectReport report = getExistReport(id);
+        // 校验1：仅可研报告、项目建议书开放终止
+        if (!isTerminableReportType(report.getReportType())) {
+            throw new IllegalArgumentException("仅可研报告、项目建议书支持终止计算, 当前类型: " + report.getReportType());
+        }
+        // 校验2：仅系统生成可终止（上传解析无计算过程）
+        if (!ReportSourceTypeEnum.SYSTEM_GENERATE.getCode().equals(report.getSourceType())) {
+            throw new IllegalArgumentException("仅系统生成的报告支持终止计算, 当前来源: " + report.getSourceType());
+        }
+        // 校验3：仅生成中可终止
+        if (!ReportStatusEnum.GENERATING.getCode().equals(report.getStatus())) {
+            throw new IllegalArgumentException("仅生成中的报告可终止计算, 当前状态: " + report.getStatus());
+        }
+        // 外部终止：reportId → project_relation_id → report_project_id
+        if (report.getProjectRelationId() != null) {
+            ProjectRelation relation = projectRelationMapper.selectById(report.getProjectRelationId());
+            if (relation != null && relation.getReportProjectId() != null) {
+                reportProjectService.updateProjectStatusById(relation.getReportProjectId(),
+                        ProjectStatusEnum.CALCULATION_TERMINATED.getStatusCode());
+                projectRelationMapper.update(null, Wrappers.lambdaUpdate(ProjectRelation.class)
+                        .eq(ProjectRelation::getId, relation.getId())
+                        .set(ProjectRelation::getReportProjectStatus,
+                                ProjectStatusEnum.CALCULATION_TERMINATED.getStatusCode()));
+                log.info("[报告终止] 外部计算终止完成, reportId={}, reportProjectId={}",
+                        id, relation.getReportProjectId());
+            }
+        } else {
+            log.info("[报告终止] 报告无 project_relation_id, 仅更新本地状态, reportId={}", id);
+        }
+        // 报告状态：TERMINATED（条件更新，防重复终止覆盖终态）
+        reportMapper.update(null, Wrappers.lambdaUpdate(AiProjectReport.class)
+                .eq(AiProjectReport::getId, id)
+                .eq(AiProjectReport::getStatus, ReportStatusEnum.GENERATING.getCode())
+                .set(AiProjectReport::getStatus, ReportStatusEnum.TERMINATED.getCode()));
+        // 文件行状态：GENERATING → FAILED（条件更新，重复调用安全）
+        if (report.getAiProjectFileId() != null) {
+            aiProjectFileService.update(Wrappers.lambdaUpdate(AiProjectFile.class)
+                    .eq(AiProjectFile::getId, report.getAiProjectFileId())
+                    .eq(AiProjectFile::getGenerateStatus, AiGenerateStatusEnum.GENERATING.getStatus())
+                    .set(AiProjectFile::getGenerateStatus, AiGenerateStatusEnum.FAILED.getStatus())
+                    .set(AiProjectFile::getGenerateErrorMsg, "计算已被终止"));
+        }
+        log.info("[报告终止] 终止计算成功, reportId={}, reportType={}", id, report.getReportType());
+    }
+
+
+
+    // ==================== 私有辅助方法 ====================
+
+    private AiProjectReport getExistReport(Long id) {
+        AiProjectReport report = reportMapper.selectById(id);
+        if (report == null) {
+            throw new IllegalArgumentException("报告不存在, id: " + id);
+        }
+        return report;
+    }
+
+    private ReportPageItemVO buildPageItemVO(AiProjectReport report) {
+        ReportPageItemVO vo = BeanUtil.copyProperties(report, ReportPageItemVO.class);
+        ReportTypeEnum typeEnum = ReportTypeEnum.getByCode(report.getReportType());
+        ReportSourceTypeEnum sourceEnum = ReportSourceTypeEnum.getByCode(report.getSourceType());
+        ReportStatusEnum statusEnum = ReportStatusEnum.getByCode(report.getStatus());
+        vo.setReportTypeDesc(typeEnum != null ? typeEnum.getDesc() : report.getReportType());
+        vo.setSourceTypeDesc(sourceEnum != null ? sourceEnum.getDesc() : report.getSourceType());
+        vo.setStatusDesc(statusEnum != null ? statusEnum.getDesc() : report.getStatus());
+        ReportTypeMeta meta = ReportTypeMeta.getByReportTypeCode(report.getReportType());
+        vo.setExtraFields(buildExtraFields(report, meta));
+        return vo;
+    }
+
+    /**
+     * 按 ReportTypeMeta.listColumns 动态组装 extraFields
+     * 优先取 parsed_data_json 中的同名字段，取不到时尝试从实体反射获取
+     */
+    private Map<String, Object> buildExtraFields(AiProjectReport report, ReportTypeMeta meta) {
+        Map<String, Object> extra = new LinkedHashMap<>();
+        if (meta == null) {
+            return extra;
+        }
+        Map<String, Object> parsedData = parseToMap(report.getParsedDataJson());
+        for (String key : meta.getListColumns()) {
+            Object value = parsedData != null ? parsedData.get(key) : null;
+            if (value == null) {
+                try {
+                    value = BeanUtil.getProperty(report, key);
+                } catch (Exception ignore) {
+                    // 实体上不存在的字段按 null 处理
+                }
+            }
+            extra.put(key, value);
+        }
+        return extra;
+    }
+
+    private ReportGenerateDetailVO buildGenerateDetail(AiProjectReport report) {
+        AiFileGenerateTask task = null;
+        AiProjectFile projectFile = null;
+        if (report.getAiProjectFileId() != null) {
+            projectFile = aiProjectFileService.getAiProjectFile(report.getAiProjectFileId());
+            // 优先按 file.task_id 精确定位最近一次任务，避免 ORDER BY 扫描
+            if (projectFile != null && StrUtil.isNotBlank(projectFile.getTaskId())) {
+                task = aiFileGenerateTaskService.getByTaskNo(projectFile.getTaskId());
+            }
+            if (task == null) {
+                // 兜底：按 projectFileId 查最近一次任务
+                task = aiFileGenerateTaskService.getOne(Wrappers.lambdaQuery(AiFileGenerateTask.class)
+                        .eq(AiFileGenerateTask::getProjectFileId, report.getAiProjectFileId())
+                        .orderByDesc(AiFileGenerateTask::getCreateTime)
+                        .last("LIMIT 1"), false);
+            }
+        }
+        Map<String, Object> formFields = task != null ? parseToMap(task.getParams()) : null;
+        Long paramSourceReportId = formFields != null && formFields.get("paramSourceReportId") != null
+                ? Long.valueOf(String.valueOf(formFields.get("paramSourceReportId"))) : null;
+        Object resultFileList = task != null && StrUtil.isNotBlank(task.getResultFileList())
+                ? JSONUtil.parseArray(task.getResultFileList()) : Collections.emptyList();
+        return ReportGenerateDetailVO.builder()
+                .taskNo(task != null ? task.getTaskNo() : null)
+                .formFields(formFields)
+                // 文件列表以 ai_project_file.file_url_list 为准（行表回填的最终结果）
+                .fileList(projectFile != null ? projectFile.getFileUrlList() : null)
+                .resultFileList(resultFileList)
+                .generateStatus(task != null ? task.getStatus() : null)
+                .generateTime(task != null ? task.getUpdateTime() : null)
+                .generatedTime(task != null ? task.getUpdateTime() : null)
+                .generateErrorMsg(task != null ? task.getErrorMsg() : null)
+                .paramSourceReportId(paramSourceReportId)
+                .canTerminate(canTerminate(report))
+                .build();
+    }
+
+
+    private ReportUploadDetailVO buildUploadDetail(AiProjectReport report) {
+        return ReportUploadDetailVO.builder()
+                .parseResultJson(report.getParseResultJson())
+                .parsedDataJson(report.getParsedDataJson())
+                .parseStatus(report.getParseStatus())
+                .parseTime(report.getUpdateTime())
+                .parseErrorMsg(report.getParseErrorMsg())
+                .fileUrl(report.getFileUrl())
+                .fileName(report.getFileName())
+                .remark(report.getRemark())
+                .build();
+    }
+
+    private boolean canTerminate(AiProjectReport report) {
+        return isTerminableReportType(report.getReportType())
+                && ReportStatusEnum.GENERATING.getCode().equals(report.getStatus());
+    }
+
+
+    private boolean canEdit(AiProjectReport report) {
+        return ReportStatusEnum.COMPLETED.getCode().equals(report.getStatus())
+                || ReportStatusEnum.DRAFT.getCode().equals(report.getStatus());
+    }
+
+    private Map<String, Object> parseToMap(Object json) {
+        if (json == null) {
+            return null;
+        }
+        if (json instanceof Map) {
+            @SuppressWarnings("unchecked")
+            Map<String, Object> result = (Map<String, Object>) json;
+            return result;
+        }
+        String text = String.valueOf(json);
+        if (StrUtil.isBlank(text)) {
+            return null;
+        }
+        try {
+            return JSONUtil.parseObj(text);
+        } catch (Exception e) {
+            log.warn("[报告详情] JSON 解析失败, content: {}", StrUtil.sub(text, 0, 200), e);
+            return null;
+        }
+    }
+
+    @Resource
+    private ReportParseClient reportParseClient;
+
+    @Resource
+    private ReportParseConfig reportParseConfig;
+
+    @Resource
+    private ReportParseResultHandlerFactory reportParseResultHandlerFactory;
+
+    @Override
+    public Long uploadReport(UploadReportReqDTO reqVO) {
+        if (ReportTypeEnum.getByCode(reqVO.getReportType()) == null) {
+            throw new IllegalArgumentException("非法的报告类型: " + reqVO.getReportType());
+        }
+        // 1. 创建报告记录：source_type=UPLOAD_PARSE，parse_status=PENDING，status=PENDING_PARSE
+        AiProjectReport entity = new AiProjectReport();
+        entity.setAiProjectId(reqVO.getAiProjectId());
+        entity.setReportType(reqVO.getReportType());
+        entity.setSourceType(ReportSourceTypeEnum.UPLOAD_PARSE.getCode());
+        entity.setFileName(reqVO.getFileName());
+        entity.setFileUrl(reqVO.getFileUrl());
+        entity.setFileSuffix(reqVO.getFileSuffix());
+        entity.setFileSize(reqVO.getFileSize());
+        entity.setRemark(reqVO.getRemark());
+        entity.setStatus(ReportStatusEnum.PENDING_PARSE.getCode());
+        entity.setParseStatus(ReportParseStatusEnum.PENDING.getCode());
+        entity.setIsSelected(false);
+        reportMapper.insert(entity);
+        Long reportId = entity.getId();
+        log.info("[报告上传] 创建报告成功, reportId={}, aiProjectId={}, reportType={}",
+                reportId, reqVO.getAiProjectId(), reqVO.getReportType());
+
+        // 2. 调三方解析接口（不写 project_relation）
+        ParseSubmitReqDTO submit = ParseSubmitReqDTO.builder()
+                .reportId(reportId)
+                .reportType(reqVO.getReportType())
+                .fileUrl(reqVO.getFileUrl())
+                .fileName(reqVO.getFileName())
+                .callbackUrl(reportParseConfig.getCallbackUrl())
+                .build();
+        String taskId = reportParseClient.submitParse(submit);
+
+        // 3. 条件更新解析状态（PENDING -> PARSING / FAILED），幂等
+        LambdaUpdateWrapper<AiProjectReport> updateWrapper = Wrappers.lambdaUpdate(AiProjectReport.class)
+                .eq(AiProjectReport::getId, reportId)
+                .eq(AiProjectReport::getParseStatus, ReportParseStatusEnum.PENDING.getCode());
+        if (taskId != null) {
+            Map<String, Object> requestJson = new LinkedHashMap<>();
+            requestJson.put("reportId", reportId);
+            requestJson.put("reportType", reqVO.getReportType());
+            requestJson.put("fileUrl", reqVO.getFileUrl());
+            requestJson.put("fileName", reqVO.getFileName());
+            requestJson.put("callbackUrl", reportParseConfig.getCallbackUrl());
+            updateWrapper.set(AiProjectReport::getParseStatus, ReportParseStatusEnum.PARSING.getCode())
+                    .set(AiProjectReport::getParseTaskId, taskId)
+                    .set(AiProjectReport::getParseRequestJson, JsonUtils.toJsonString(requestJson));
+            reportMapper.update(null, updateWrapper);
+            log.info("[报告上传] 解析任务已提交, reportId={}, taskId={}", reportId, taskId);
+        } else {
+            updateWrapper.set(AiProjectReport::getParseStatus, ReportParseStatusEnum.FAILED.getCode())
+                    .set(AiProjectReport::getStatus, ReportStatusEnum.FAILED.getCode())
+                    .set(AiProjectReport::getParseErrorMsg, "三方解析接口调用失败");
+            reportMapper.update(null, updateWrapper);
+            log.error("[报告上传] 三方解析提交失败, reportId={}", reportId);
+        }
+        return reportId;
+    }
+
+    @Override
+    public void handleParseCallback(ParseCallbackReqDTO reqVO) {
+        if (reqVO.getReportId() == null) {
+            log.warn("[解析回调] reportId 为空, 忽略");
+            return;
+        }
+        AiProjectReport report = reportMapper.selectById(reqVO.getReportId());
+        if (report == null) {
+            log.warn("[解析回调] 报告不存在, reportId={}", reqVO.getReportId());
+            return;
+        }
+        // 幂等：仅 PARSING 状态处理，重复回调直接跳过
+        if (!ReportParseStatusEnum.PARSING.getCode().equals(report.getParseStatus())) {
+            log.warn("[解析回调] 报告不在解析中, 跳过重复回调, reportId={}, parseStatus={}",
+                    report.getId(), report.getParseStatus());
+            return;
+        }
+
+        // 1. 提取结构化结果（提取失败不影响原始 JSON 落库）
+        boolean parseSuccess = StrUtil.isBlank(reqVO.getErrorMsg())
+                && ReportParseStatusEnum.SUCCESS.getCode().equalsIgnoreCase(reqVO.getParseStatus());
+        ParsedDataDTO parsed = null;
+        String extractError = null;
+        if (parseSuccess && StrUtil.isNotBlank(reqVO.getRawData())) {
+            try {
+                ReportParseResultHandler handler = reportParseResultHandlerFactory.getHandler(report.getReportType());
+                parsed = handler.extract(reqVO.getRawData());
+            } catch (Exception e) {
+                log.error("[解析回调] 结果提取失败, reportId={}", report.getId(), e);
+                extractError = "解析结果提取失败: " + e.getMessage();
+            }
+        }
+        boolean finalSuccess = parseSuccess && parsed != null;
+
+        // 2. 条件更新（幂等）：只有 PARSING 才允许流转，原始 JSON 完整保存
+        LambdaUpdateWrapper<AiProjectReport> updateWrapper = Wrappers.lambdaUpdate(AiProjectReport.class)
+                .eq(AiProjectReport::getId, report.getId())
+                .eq(AiProjectReport::getParseStatus, ReportParseStatusEnum.PARSING.getCode())
+                .set(AiProjectReport::getParseResultJson, reqVO.getRawData())
+                .set(AiProjectReport::getParseStatus, finalSuccess
+                        ? ReportParseStatusEnum.SUCCESS.getCode()
+                        : ReportParseStatusEnum.FAILED.getCode())
+                .set(AiProjectReport::getStatus, finalSuccess
+                        ? ReportStatusEnum.COMPLETED.getCode()
+                        : ReportStatusEnum.FAILED.getCode());
+        if (finalSuccess) {
+            updateWrapper.set(AiProjectReport::getParsedDataJson, JsonUtils.toJsonString(parsed.getParsedData()))
+                    .set(AiProjectReport::getTotalCapacityMw, parsed.getTotalCapacityMw())
+                    .set(AiProjectReport::getCurrentCapacityMw, parsed.getCurrentCapacityMw())
+                    .set(AiProjectReport::getCapitalFinancialRate, parsed.getCapitalFinancialRate())
+                    .set(AiProjectReport::getDeclaringUnit, parsed.getDeclaringUnit())
+                    .set(AiProjectReport::getParseErrorMsg, null);
+        } else {
+            String errorMsg = StrUtil.blankToDefault(reqVO.getErrorMsg(),
+                    StrUtil.blankToDefault(extractError, "解析失败"));
+            updateWrapper.set(AiProjectReport::getParseErrorMsg, StrUtil.sub(errorMsg, 0, 1000));
+        }
+        int rows = reportMapper.update(null, updateWrapper);
+        if (rows == 0) {
+            log.warn("[解析回调] 状态流转失败（已被处理或非 PARSING）, reportId={}", report.getId());
+            return;
+        }
+        log.info("[解析回调] 处理完成, reportId={}, 结果={}, 提取关键字段: totalCapacityMw={}, currentCapacityMw={}, capitalFinancialRate={}, declaringUnit={}",
+                report.getId(), finalSuccess ? "SUCCESS" : "FAILED",
+                finalSuccess ? parsed.getTotalCapacityMw() : null,
+                finalSuccess ? parsed.getCurrentCapacityMw() : null,
+                finalSuccess ? parsed.getCapitalFinancialRate() : null,
+                finalSuccess ? parsed.getDeclaringUnit() : null);
+    }
+
+    @Resource
+    private CommonReportParamProviderFactory commonReportParamProviderFactory;
+
+    @Override
+    public CommonReportParamVO getCommonParams(CommonParamReqVO reqVO) {
+        if (reqVO.getAiProjectId() == null || reqVO.getParamSourceReportId() == null) {
+            throw new IllegalArgumentException("aiProjectId 与 paramSourceReportId 均不能为空");
+        }
+        // 1. 查询参数源报告
+        AiProjectReport report = reportMapper.selectById(reqVO.getParamSourceReportId());
+        if (report == null) {
+            throw new IllegalArgumentException("参数源报告不存在, id: " + reqVO.getParamSourceReportId());
+        }
+        // 2. 校验归属项目与报告类型
+        if (!reqVO.getAiProjectId().equals(report.getAiProjectId())) {
+            throw new IllegalArgumentException("参数源报告不属于当前项目");
+        }
+        if (!ReportTypeEnum.FEASIBILITY_STUDY.getCode().equals(report.getReportType())) {
+            throw new IllegalArgumentException("参数源必须是可研报告, 当前类型: " + report.getReportType());
+        }
+        // 3. 按 source_type 路由到唯一 provider（二选一，不合并来源，不做默认参数源）
+        ReportSourceTypeEnum sourceType = ReportSourceTypeEnum.getByCode(report.getSourceType());
+        CommonReportParamProvider provider = commonReportParamProviderFactory.getProvider(sourceType);
+        if (provider == null) {
+            throw new IllegalArgumentException("不支持的报告来源: " + report.getSourceType());
+        }
+        try {
+            CommonReportParamVO result = provider.fetch(report);
+            log.info("[公共参数] 获取成功, sourceReportId={}, sourceType={}",
+                    report.getId(), report.getSourceType());
+            return result;
+        } catch (Exception e) {
+            log.error("[公共参数] 获取失败, sourceReportId={}, sourceType={}",
+                    report.getId(), report.getSourceType(), e);
+            throw new IllegalArgumentException("获取公共参数失败: " + e.getMessage());
+        }
+    }
+
+    @Override
+    public List<ParamSourceCandidateVO> listParamSourceCandidates(Long aiProjectId) {
+        if (aiProjectId == null) {
+            throw new IllegalArgumentException("aiProjectId 不能为空");
+        }
+        List<AiProjectReport> list = reportMapper.selectList(Wrappers.lambdaQuery(AiProjectReport.class)
+                .eq(AiProjectReport::getAiProjectId, aiProjectId)
+                .eq(AiProjectReport::getReportType, ReportTypeEnum.FEASIBILITY_STUDY.getCode())
+                .eq(AiProjectReport::getStatus, ReportStatusEnum.COMPLETED.getCode())
+                .orderByDesc(AiProjectReport::getIsSelected)
+                .orderByDesc(AiProjectReport::getCreateTime));
+        return list.stream().map(report -> {
+            ParamSourceCandidateVO vo = new ParamSourceCandidateVO();
+            vo.setId(report.getId());
+            vo.setSourceType(report.getSourceType());
+            vo.setFileName(report.getFileName());
+            vo.setTotalCapacityMw(report.getTotalCapacityMw());
+            vo.setCurrentCapacityMw(report.getCurrentCapacityMw());
+            vo.setCapitalFinancialRate(report.getCapitalFinancialRate());
+            vo.setIsSelected(report.getIsSelected());
+            return vo;
+        }).collect(Collectors.toList());
+    }
+
+    @Resource
+    private AiProjectFileService aiProjectFileService;
+
+    @Override
+    public GenerateFormSchemaVO getGenerateFormSchema(String reportType) {
+        ReportTypeEnum typeEnum = ReportTypeEnum.getByCode(reportType);
+        if (typeEnum == null) {
+            throw new IllegalArgumentException("非法的报告类型: " + reportType);
+        }
+        ReportTypeMeta meta = ReportTypeMeta.getByReportTypeCode(reportType);
+        boolean supportGenerate = meta != null && meta.getSupportDetailTypes().contains("GENERATED");
+        return GenerateFormSchemaVO.builder()
+                .reportType(reportType)
+                .reportTypeDesc(typeEnum.getDesc())
+                .supportGenerate(supportGenerate)
+                .fields(ReportGenerateFormSchemaEnum.getFields(reportType))
+                .build();
+    }
+
+    @Override
+    public String generateReport(GenerateReportReqVO reqVO) {
+        // 改动点1：校验 reportType 是否支持系统生成
+        ReportTypeEnum typeEnum = ReportTypeEnum.getByCode(reqVO.getReportType());
+        if (typeEnum == null) {
+            throw new IllegalArgumentException("非法的报告类型: " + reqVO.getReportType());
+        }
+        ReportTypeMeta meta = ReportTypeMeta.getByReportTypeCode(reqVO.getReportType());
+        if (meta == null || !meta.getSupportDetailTypes().contains("GENERATED")) {
+            throw new IllegalArgumentException("该报告类型不支持系统生成: " + reqVO.getReportType());
+        }
+        // 改动点2：needCommonParams=true 时，调公共参数入口校验 paramSourceReportId 有效
+        if (meta.isNeedCommonParams()) {
+            if (reqVO.getParamSourceReportId() == null) {
+                throw new IllegalArgumentException("该报告类型生成依赖公共参数，必须指定 paramSourceReportId");
+            }
+            CommonParamReqVO check = new CommonParamReqVO();
+            check.setAiProjectId(reqVO.getAiProjectId());
+            check.setParamSourceReportId(reqVO.getParamSourceReportId());
+            getCommonParams(check);
+        }
+        // 改动点3：定位/创建 ai_project_file
+        AiProjectFile projectFile;
+        if (reqVO.getAiProjectFileId() != null) {
+            projectFile = aiProjectFileService.getAiProjectFile(reqVO.getAiProjectFileId());
+            if (projectFile == null || !reqVO.getAiProjectId().equals(projectFile.getAiProjectId())) {
+                throw new IllegalArgumentException("AI项目文件不存在或不属于当前项目, id: " + reqVO.getAiProjectFileId());
+            }
+        } else {
+            projectFile = new AiProjectFile();
+            projectFile.setAiProjectId(reqVO.getAiProjectId());
+            projectFile.setFirstBusinessTitle(typeEnum.getDesc());
+            projectFile.setFileTypeTag(reqVO.getReportType());
+            projectFile.setIsRequiredUpload(false);
+            projectFile.setIsVisible(true);
+            projectFile.setNotes("报告中心生成载体");
+            aiProjectFileService.createAiProjectFile(projectFile);
+        }
+        // 改动点4：upsert 报告记录，置为 GENERATING（供终止计算与失败回写定位）
+        AiProjectReport report = reportMapper.selectOne(Wrappers.lambdaQuery(AiProjectReport.class)
+                .eq(AiProjectReport::getAiProjectFileId, projectFile.getId())
+                .eq(AiProjectReport::getReportType, reqVO.getReportType())
+                .last("LIMIT 1"));
+        if (report == null) {
+            report = new AiProjectReport();
+            report.setAiProjectId(reqVO.getAiProjectId());
+            report.setAiProjectFileId(projectFile.getId());
+            report.setReportType(reqVO.getReportType());
+            report.setSourceType(ReportSourceTypeEnum.SYSTEM_GENERATE.getCode());
+            report.setStatus(ReportStatusEnum.GENERATING.getCode());
+            report.setParseStatus(ReportParseStatusEnum.NOT_REQUIRED.getCode());
+            report.setIsSelected(false);
+            report.setParamSourceReportId(reqVO.getParamSourceReportId());
+            reportMapper.insert(report);
+        } else {
+            reportMapper.update(null, Wrappers.lambdaUpdate(AiProjectReport.class)
+                    .eq(AiProjectReport::getId, report.getId())
+                    .set(AiProjectReport::getStatus, ReportStatusEnum.GENERATING.getCode())
+                    .set(AiProjectReport::getParamSourceReportId, reqVO.getParamSourceReportId()));
+        }
+        // 改动点5：创建生成任务，params = formData + paramSourceReportId（便于追溯）
+        Map<String, Object> params = new LinkedHashMap<>(
+                reqVO.getFormData() == null ? Collections.emptyMap() : reqVO.getFormData());
+        if (reqVO.getParamSourceReportId() != null) {
+            params.put("paramSourceReportId", reqVO.getParamSourceReportId());
+        }
+        AiFileGenerateTask task = new AiFileGenerateTask();
+        task.setGenerateType(reqVO.getReportType());
+        task.setAiProjectId(reqVO.getAiProjectId());
+        task.setProjectFileId(projectFile.getId());
+        task.setParams(JsonUtils.toJsonString(params));
+        String taskNo = aiFileGenerateTaskService.createTask(task);
+        // 改动点6：回填 ai_project_file.generate_status / task_id（与 startGenerate 同款条件更新）
+        aiProjectFileService.update(Wrappers.lambdaUpdate(AiProjectFile.class)
+                .eq(AiProjectFile::getId, projectFile.getId())
+                .and(w -> w.isNull(AiProjectFile::getGenerateStatus)
+                        .or().ne(AiProjectFile::getGenerateStatus, AiGenerateStatusEnum.GENERATING.getStatus()))
+                .set(AiProjectFile::getGenerateStatus, AiGenerateStatusEnum.GENERATING.getStatus())
+                .set(AiProjectFile::getTaskId, taskNo)
+                .set(AiProjectFile::getGenerateErrorMsg, null));
+        log.info("[报告生成] 触发生成成功, taskNo={}, reportType={}, aiProjectFileId={}, paramSourceReportId={}",
+                taskNo, reqVO.getReportType(), projectFile.getId(), reqVO.getParamSourceReportId());
+        return taskNo;
+    }
+
+    @Override
+    public void upsertFromGenerateTask(AiFileGenerateTask task, boolean isSuccess,
+                                       List<FileInfoDTO> fileList, String errorMsg) {
+        if (task == null || task.getProjectFileId() == null) {
+            return;
+        }
+        String reportType = task.getGenerateType();
+        AiProjectReport exist = reportMapper.selectOne(Wrappers.lambdaQuery(AiProjectReport.class)
+                .eq(AiProjectReport::getAiProjectFileId, task.getProjectFileId())
+                .eq(AiProjectReport::getReportType, reportType)
+                .last("LIMIT 1"));
+        Map<String, Object> params = parseToMap(task.getParams());
+        Long paramSourceReportId = params != null && params.get("paramSourceReportId") != null
+                ? Long.valueOf(String.valueOf(params.get("paramSourceReportId"))) : null;
+        if (exist == null) {
+            // 不存在：仅成功时插入，失败无痕可跳过
+            if (!isSuccess) {
+                log.warn("[报告联动] 任务失败且报告记录不存在, 跳过, taskNo={}, projectFileId={}",
+                        task.getTaskNo(), task.getProjectFileId());
+                return;
+            }
+            AiProjectReport insert = new AiProjectReport();
+            insert.setAiProjectId(task.getAiProjectId());
+            insert.setAiProjectFileId(task.getProjectFileId());
+            insert.setReportType(reportType);
+            insert.setSourceType(ReportSourceTypeEnum.SYSTEM_GENERATE.getCode());
+            insert.setStatus(ReportStatusEnum.COMPLETED.getCode());
+            insert.setParseStatus(ReportParseStatusEnum.NOT_REQUIRED.getCode());
+            insert.setFileName(extractFileInfoField(fileList, "fileName"));
+            insert.setFileUrl(extractFileInfoField(fileList, "fileUrl"));
+            insert.setFileSuffix(extractFileInfoField(fileList, "fileSuffix"));
+            insert.setIsSelected(false);
+            insert.setParamSourceReportId(paramSourceReportId);
+            reportMapper.insert(insert);
+            log.info("[报告联动] 报告库插入完成, taskNo={}, reportType={}", task.getTaskNo(), reportType);
+            return;
+        }
+        // 已存在：按成功/失败更新（按主键条件更新，重复回调结果一致，幂等）
+        LambdaUpdateWrapper<AiProjectReport> updateWrapper = Wrappers.lambdaUpdate(AiProjectReport.class)
+                .eq(AiProjectReport::getId, exist.getId());
+        if (isSuccess) {
+            updateWrapper.set(AiProjectReport::getStatus, ReportStatusEnum.COMPLETED.getCode())
+                    .set(AiProjectReport::getFileName, extractFileInfoField(fileList, "fileName"))
+                    .set(AiProjectReport::getFileUrl, extractFileInfoField(fileList, "fileUrl"))
+                    .set(AiProjectReport::getFileSuffix, extractFileInfoField(fileList, "fileSuffix"))
+                    .set(AiProjectReport::getParamSourceReportId, paramSourceReportId);
+        } else {
+            updateWrapper.set(AiProjectReport::getStatus, ReportStatusEnum.FAILED.getCode())
+                    .set(AiProjectReport::getRemark, StrUtil.sub("生成失败: "
+                            + StrUtil.blankToDefault(errorMsg, "未知原因"), 0, 1000));
+        }
+        reportMapper.update(null, updateWrapper);
+        log.info("[报告联动] 报告库更新完成, taskNo={}, reportType={}, 结果={}",
+                task.getTaskNo(), reportType, isSuccess ? "COMPLETED" : "FAILED");
+    }
+
+    /**
+     * 从结果文件列表首项按属性名反射取值，规避对 FileInfoDTO 具体字段名的编译期依赖
+     */
+    private String extractFileInfoField(List<FileInfoDTO> fileList, String property) {
+        if (CollUtil.isEmpty(fileList)) {
+            return null;
+        }
+        try {
+            Object value = BeanUtil.getProperty(fileList.get(0), property);
+            return value != null ? String.valueOf(value) : null;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    @Resource
+    private ProjectRelationMapper projectRelationMapper;
+
+    @Resource
+    private ReportProjectService reportProjectService;
+
+    /**
+     * reportItemType → ReportTypeEnum 映射
+     * 项目建议书 → PROJECT_PROPOSAL；其余可研类（WIND_POWER_PROJECT / _2 / _5）→ FEASIBILITY_STUDY
+     */
+    private String mapItemTypeToReportType(Integer itemType) {
+        if (itemType == null) {
+            return null;
+        }
+        if (ProjectTypeEnum.PROPOSAL_PROJECT.getCode().equals(itemType)) {
+            return ReportTypeEnum.PROJECT_PROPOSAL.getCode();
+        }
+        return ReportTypeEnum.FEASIBILITY_STUDY.getCode();
+    }
+
+    @Override
+    public void upsertFromProjectRelation(ProjectRelation relation, ReportProjectPO reportProject,
+                                          boolean calculationCompleted) {
+        if (relation == null || relation.getAiProjectId() == null || relation.getId() == null) {
+            return;
+        }
+        String reportType = mapItemTypeToReportType(relation.getReportItemType());
+        if (reportType == null) {
+            log.warn("[报告联动-关联同步] reportItemType 为空, 跳过, relationId={}", relation.getId());
+            return;
+        }
+        // 幂等定位：project_relation_id + report_type
+        AiProjectReport exist = reportMapper.selectOne(Wrappers.lambdaQuery(AiProjectReport.class)
+                .eq(AiProjectReport::getProjectRelationId, relation.getId())
+                .eq(AiProjectReport::getReportType, reportType)
+                .last("LIMIT 1"));
+        String fileUrl = relation.getReportUrl();
+        String fileName = relation.getReportProjectName();
+        BigDecimal totalCapacity = relation.getTotalProjectCapacity() != null
+                ? relation.getTotalProjectCapacity()
+                : (reportProject != null ? reportProject.getTotalProjectCapacity() : null);
+        BigDecimal currentCapacity = relation.getCurrentProjectCapacity() != null
+                ? relation.getCurrentProjectCapacity()
+                : (reportProject != null ? reportProject.getCurrentProjectCapacity() : null);
+        BigDecimal rate = relation.getCapitalFinancialRate();
+        if (rate == null && reportProject != null && reportProject.getInternalRateReturnBeforeTax() != null) {
+            try {
+                rate = new BigDecimal(String.valueOf(reportProject.getInternalRateReturnBeforeTax()).trim());
+            } catch (NumberFormatException ignore) {
+                log.warn("[报告联动-关联同步] 收益率无法解析: {}", reportProject.getInternalRateReturnBeforeTax());
+            }
+        }
+        if (exist == null) {
+            AiProjectReport insert = new AiProjectReport();
+            insert.setAiProjectId(relation.getAiProjectId());
+            insert.setProjectRelationId(relation.getId());
+            insert.setReportType(reportType);
+            insert.setSourceType(ReportSourceTypeEnum.SYSTEM_GENERATE.getCode());
+            insert.setStatus(calculationCompleted
+                    ? ReportStatusEnum.COMPLETED.getCode()
+                    : ReportStatusEnum.GENERATING.getCode());
+            insert.setParseStatus(ReportParseStatusEnum.NOT_REQUIRED.getCode());
+            insert.setFileName(fileName);
+            insert.setFileUrl(fileUrl);
+            insert.setTotalCapacityMw(totalCapacity);
+            insert.setCurrentCapacityMw(currentCapacity);
+            insert.setCapitalFinancialRate(rate);
+            insert.setIsSelected(Boolean.TRUE.equals(relation.getIsSelected()));
+            reportMapper.insert(insert);
+            log.info("[报告联动-关联同步] 报告库插入完成, relationId={}, reportType={}, status={}",
+                    relation.getId(), reportType, insert.getStatus());
+            return;
+        }
+        LambdaUpdateWrapper<AiProjectReport> updateWrapper = Wrappers.lambdaUpdate(AiProjectReport.class)
+                .eq(AiProjectReport::getId, exist.getId())
+                .set(AiProjectReport::getFileName, fileName)
+                .set(AiProjectReport::getFileUrl, fileUrl)
+                .set(AiProjectReport::getTotalCapacityMw, totalCapacity)
+                .set(AiProjectReport::getCurrentCapacityMw, currentCapacity)
+                .set(AiProjectReport::getCapitalFinancialRate, rate)
+                .set(AiProjectReport::getIsSelected, Boolean.TRUE.equals(relation.getIsSelected()));
+        if (calculationCompleted) {
+            updateWrapper.set(AiProjectReport::getStatus, ReportStatusEnum.COMPLETED.getCode());
+        } else if (StrUtil.isBlank(exist.getStatus())) {
+            updateWrapper.set(AiProjectReport::getStatus, ReportStatusEnum.GENERATING.getCode());
+        }
+        reportMapper.update(null, updateWrapper);
+        log.info("[报告联动-关联同步] 报告库更新完成, relationId={}, reportType={}", relation.getId(), reportType);
+    }
+
+    @Override
+    public void syncReportSelectionFromRelation(ProjectRelation relation) {
+        if (relation == null || relation.getAiProjectId() == null || relation.getId() == null) {
+            return;
+        }
+        String reportType = mapItemTypeToReportType(relation.getReportItemType());
+        if (reportType == null) {
+            return;
+        }
+        reportMapper.update(null, Wrappers.lambdaUpdate(AiProjectReport.class)
+                .eq(AiProjectReport::getAiProjectId, relation.getAiProjectId())
+                .eq(AiProjectReport::getReportType, reportType)
+                .set(AiProjectReport::getIsSelected, false));
+        reportMapper.update(null, Wrappers.lambdaUpdate(AiProjectReport.class)
+                .eq(AiProjectReport::getProjectRelationId, relation.getId())
+                .eq(AiProjectReport::getReportType, reportType)
+                .set(AiProjectReport::getIsSelected, true));
+        log.info("[报告定稿同步] relationId={}, aiProjectId={}, reportType={}",
+                relation.getId(), relation.getAiProjectId(), reportType);
+    }
+
+    @Override
+    public AiProjectReport getFinalizedFeasibilityReport(Long aiProjectId) {
+        if (aiProjectId == null) {
+            return null;
+        }
+        return reportMapper.selectOne(Wrappers.lambdaQuery(AiProjectReport.class)
+                .eq(AiProjectReport::getAiProjectId, aiProjectId)
+                .eq(AiProjectReport::getReportType, ReportTypeEnum.FEASIBILITY_STUDY.getCode())
+                .eq(AiProjectReport::getIsSelected, true)
+                .last("LIMIT 1"));
+    }
+
+    private boolean isTerminableReportType(String reportType) {
+        return ReportTypeEnum.FEASIBILITY_STUDY.getCode().equals(reportType)
+                || ReportTypeEnum.PROJECT_PROPOSAL.getCode().equals(reportType);
+    }
+
+    /**
+     * 归属校验（读/写通用入口，供后续接入用户级权限时扩展）
+     * 当前实现：报告存在性 + 可选 aiProjectId 一致性；
+     * 接入权限中心后在方法首行补充当前用户与 aiProjectId 的数据权限判断。
+     */
+    private AiProjectReport checkReportOwnership(Long reportId, Long aiProjectId) {
+        AiProjectReport report = getExistReport(reportId);
+        if (aiProjectId != null && !aiProjectId.equals(report.getAiProjectId())) {
+            throw new IllegalArgumentException("报告不属于当前项目, reportId: " + reportId);
+        }
+        return report;
+    }
+
+    /** Object → BigDecimal 安全转换（上传详情编辑回填用） */
+    private BigDecimal toBigDecimalObject(Object value) {
+        if (value == null) {
+            return null;
+        }
+        try {
+            return new BigDecimal(String.valueOf(value).trim());
+        } catch (NumberFormatException e) {
+            log.warn("[上传详情编辑] 数值字段无法解析: {}", value);
+            return null;
+        }
+    }
+}

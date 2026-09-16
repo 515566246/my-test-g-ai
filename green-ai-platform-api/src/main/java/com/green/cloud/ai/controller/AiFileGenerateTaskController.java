@@ -1,13 +1,18 @@
 package com.green.cloud.ai.controller;
 
+import com.green.cloud.ai.api.dto.req.report.GenerateTaskPageReqVO;
+import com.green.cloud.ai.api.dto.resp.report.GenerateTaskPageItemVO;
 import com.green.cloud.ai.entity.AiFileGenerateTask;
 import com.green.cloud.ai.service.AiFileGenerateTaskService;
 import com.green.cloud.framework.common.pojo.CommonResult;
+import com.green.cloud.framework.common.pojo.PageResult;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
+import io.swagger.v3.oas.annotations.Operation;
 import org.springframework.web.bind.annotation.*;
 
 import javax.annotation.Resource;
+import java.util.List;
 
 /**
  * 文件生成任务通用接口（非绑定型）
@@ -43,5 +48,17 @@ public class AiFileGenerateTaskController {
     @ApiOperation("重试失败任务(新建任务,历史留痕)")
     public CommonResult<String> retry(@RequestParam("taskNo") String taskNo) {
         return CommonResult.success(taskService.retryTask(taskNo));
+    }
+
+    @GetMapping("/page")
+    @Operation(summary = "生成任务分页")
+    public CommonResult<PageResult<GenerateTaskPageItemVO>> page(GenerateTaskPageReqVO pageQuery) {
+        return CommonResult.success(taskService.pageGenerateTasks(pageQuery));
+    }
+
+    @GetMapping("/list-by-project-file")
+    @Operation(summary = "按AI项目文件ID查询生成任务列表")
+    public CommonResult<List<GenerateTaskPageItemVO>> listByProjectFileId(@RequestParam("projectFileId") Long projectFileId) {
+        return CommonResult.success(taskService.listByProjectFileId(projectFileId));
     }
 }

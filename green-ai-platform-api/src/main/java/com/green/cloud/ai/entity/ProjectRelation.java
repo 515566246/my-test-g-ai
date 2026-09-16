@@ -66,7 +66,7 @@ public class ProjectRelation extends BaseEntity {
      */
     @Schema(description = "创建的项目类型对应reporti.item_type 对应  com.green.cloud.product.wind.enums.project.ProjectTypeEnum 枚举" +
             " WIND_POWER_PROJECT(1, \"一键风电可研（集中式）\"), AUTO_DEVICE_POINT_PROJECT(2, \"AI找风资源\"), PROPOSAL_PROJECT(3, \"项目建议书\" ) , WIND_POWER_PROJECT_2(4, \"一键风电可研（分散式）\"), WIND_POWER_PROJECT_5(5, \"一键风电可研（基地项目）\")")
-    private Short reportItemType;
+    private Integer reportItemType;
 
     /*public enum ProjectStatusEnum {
         DRAFT(1, "草稿"),

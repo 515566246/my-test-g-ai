@@ -6,6 +6,7 @@ import com.green.cloud.ai.entity.ProjectRelation;
 import com.green.cloud.ai.entity.ReportProjectPO;
 import com.green.cloud.ai.enums.CreateFromEnum;
 import com.green.cloud.ai.enums.ProjectRelationCreateTypeEnum;
+import com.green.cloud.ai.service.AiProjectReportService;
 import com.green.cloud.ai.service.AiProjectService;
 import com.green.cloud.ai.service.ProjectRelationService;
 import com.green.cloud.ai.service.ReportProjectService;
@@ -126,8 +127,9 @@ public class AiProjectReturnScheduledTask {
         Long reportProjectId = relation.getReportProjectId();
         ReportProjectPO reportProject = reportProjectService.getById(reportProjectId);
         if (Objects.isNull(reportProject)) {
-            log.warn("[关联同步] 可研项目不存在,关系表记录将被删除, relationId={}, reportProjectId={}", relation.getId(), reportProjectId);
-//            projectRelationService.deleteProjectRelation(relation.getId());
+            log.warn("[关联同步] 可研项目不存在,关系表记录将被删除, relationId={}, reportProjectId={}",
+                    relation.getId(), reportProjectId);
+            projectRelationService.removeById(relation.getId());
             return;
         }
         Integer projectStatus = reportProject.getProjectStatus();
@@ -135,6 +137,7 @@ public class AiProjectReturnScheduledTask {
         if (isCalculationCompleted(itemType, projectStatus)) {
             log.info("[关联同步] 计算完成, itemType={}, projectStatus={}, relationId={}, reportProjectId={}",
                     itemType, projectStatus, relation.getId(), reportProjectId);
+            // 计算完成：fetchReportResult 内部已 upsert 报告库
             projectRelationService.fetchReportResult(relation);
             log.info("[关联同步] 计算完成参数同步成功(含资本金财务内部收益率), relationId={}, reportProjectId={}",
                     relation.getId(), reportProjectId);
@@ -146,17 +149,24 @@ public class AiProjectReturnScheduledTask {
                 projectRelationService.update(Wrappers.lambdaUpdate(ProjectRelation.class)
                         .eq(ProjectRelation::getId, relation.getId())
                         .set(ProjectRelation::getReportProjectStatus, projectStatus)
-                        .set(ProjectRelation::getReportProjectCode,reportProject.getProjectCode())
-                        .set(ProjectRelation::getReportProjectName,reportProject.getProjectName())
-                        .set(ProjectRelation::getReportItemType,reportProject.getItemType())
+                        .set(ProjectRelation::getReportProjectCode, reportProject.getProjectCode())
+                        .set(ProjectRelation::getReportProjectName, reportProject.getProjectName())
+                        .set(ProjectRelation::getReportItemType, reportProject.getItemType())
                         .set(ProjectRelation::getCurrentProjectCapacity, reportProject.getCurrentProjectCapacity())
-                        .set(ProjectRelation::getTotalProjectCapacity, reportProject.getTotalProjectCapacity()))
-                ;
+                        .set(ProjectRelation::getTotalProjectCapacity, reportProject.getTotalProjectCapacity()));
                 log.info("[关联同步] 状态刷新, relationId={}, reportProjectId={}, {} -> {}",
                         relation.getId(), reportProjectId, relation.getReportProjectStatus(), projectStatus);
             }
+            // ===== 改动点：计算未完成也同步报告库（status=GENERATING，幂等） =====
+            try {
+                aiProjectReportService.upsertFromProjectRelation(relation, reportProject, false);
+            } catch (Exception e) {
+                log.error("[关联同步] 报告库 upsert 失败, relationId={}, reportProjectId={}",
+                        relation.getId(), reportProjectId, e);
+            }
         }
     }
+
 
 
 
@@ -186,4 +196,7 @@ public class AiProjectReturnScheduledTask {
     }
 
 
+
+    @Resource
+    private AiProjectReportService aiProjectReportService;
 }

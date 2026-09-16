@@ -14,6 +14,7 @@ import com.green.cloud.ai.enums.geography.AiGenerateStatusEnum;
 import com.green.cloud.ai.mapper.AiProjectFileMapper;
 import com.green.cloud.ai.service.AiFileGenerateTaskService;
 import com.green.cloud.ai.service.AiProjectFileService;
+import com.green.cloud.ai.service.AiProjectReportService;
 import com.green.cloud.ai.service.ConfigDataService;
 import com.green.cloud.framework.common.exception.ServiceException;
 import com.green.cloud.framework.common.pojo.PageResult;
@@ -38,6 +39,8 @@ import java.util.concurrent.CompletableFuture;
 public class AiProjectFileServiceImpl extends ServiceImpl<AiProjectFileMapper, AiProjectFile> implements AiProjectFileService {
     @Autowired
     private ConfigDataService configDataService;
+    @Autowired
+    private AiProjectReportService aiProjectReportService;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -302,20 +305,25 @@ public class AiProjectFileServiceImpl extends ServiceImpl<AiProjectFileMapper, A
                 .eq(AiProjectFile::getTaskId, taskId)
                 .last("LIMIT 1"));
         if (file == null) {
-            // 行已被重新触发（task_id 已指向新任务）：本次回调结果只保留在任务表，不写行
             log.warn("[文件生成] 回调未找到绑定行（可能已被重新触发）, taskId: {}", taskId);
             return;
         }
+        // ===== 改动点：报告库 upsert（幂等，与 writeBack 重复调用安全） =====
+        try {
+            AiFileGenerateTask task = aiFileGenerateTaskService.getByTaskNo(taskId);
+            if (task != null) {
+                aiProjectReportService.upsertFromGenerateTask(task, isSuccess, fileList, errorMsg);
+            }
+        } catch (Exception e) {
+            log.error("[文件生成] 报告库联动失败, taskId: {}", taskId, e);
+        }
+        List<FileInfoDTO> urlList = new ArrayList<>(file.getFileUrlList() == null ? Collections.emptyList() : file.getFileUrlList());
+        urlList.removeIf(item -> taskId.equals(item.getFileId()));
+        urlList.addAll(fileList == null ? Collections.emptyList() : fileList);
         if (isSuccess) {
-            // 生成文件追加进 fileUrlList：先按 fileId=taskId 移除旧产物（替换定位统一），再追加新产物；手动上传文件不受影响
-            List<FileInfoDTO> urlList = new ArrayList<>(file.getFileUrlList() == null
-                    ? Collections.emptyList() : file.getFileUrlList());
-            urlList.removeIf(item -> taskId.equals(item.getFileId()));
-            urlList.addAll(fileList == null ? Collections.emptyList() : fileList);
             baseMapper.update(null, Wrappers.lambdaUpdate(AiProjectFile.class)
                     .eq(AiProjectFile::getId, file.getId())
                     .eq(AiProjectFile::getGenerateStatus, AiGenerateStatusEnum.GENERATING.getStatus())
-                    // 若实体 fileUrlList 声明为 String(JSON)，此行改为 JsonUtils.toJsonString(urlList)
                     .set(AiProjectFile::getFileUrlList, urlList)
                     .set(AiProjectFile::getGenerateStatus, AiGenerateStatusEnum.SUCCESS.getStatus())
                     .set(AiProjectFile::getGeneratedTime, LocalDateTime.now()));
@@ -323,13 +331,13 @@ public class AiProjectFileServiceImpl extends ServiceImpl<AiProjectFileMapper, A
             baseMapper.update(null, Wrappers.lambdaUpdate(AiProjectFile.class)
                     .eq(AiProjectFile::getId, file.getId())
                     .eq(AiProjectFile::getGenerateStatus, AiGenerateStatusEnum.GENERATING.getStatus())
+                    .set(AiProjectFile::getFileUrlList, urlList)
                     .set(AiProjectFile::getGenerateStatus, AiGenerateStatusEnum.FAILED.getStatus())
-                    .set(AiProjectFile::getGenerateErrorMsg,
-                            errorMsg == null ? "生成失败" : StrUtil.sub(errorMsg, 0, 500)));
+                    .set(AiProjectFile::getGenerateErrorMsg, errorMsg == null ? "生成失败" : StrUtil.sub(errorMsg, 0, 500)));
         }
-        log.info("[文件生成] 行表回调完成, taskId: {}, fileId: {}, 结果: {}",
-                taskId, file.getId(), isSuccess ? "SUCCESS" : "FAILED");
+        log.info("[文件生成] 行表回调完成, taskId: {}, fileId: {}, 结果: {}", taskId, file.getId(), isSuccess ? "SUCCESS" : "FAILED");
     }
+
 
 
 
