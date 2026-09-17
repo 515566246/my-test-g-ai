@@ -16,22 +16,25 @@ import java.util.stream.Collectors;
 public enum ProjectStageFileEnum {
 
     // ==================== 项目立项 ====================
-    PROJECT_INITIATION_MATERIALS("PROJECT_INITIATION_MATERIALS", "立项材料", ProjectStageEnum.PROJECT_INITIATION),
-    PROJECT_INITIATION_MEETING_MATERIALS("PROJECT_INITIATION_MEETING_MATERIALS", "立项上会材料", ProjectStageEnum.PROJECT_INITIATION),
+    PROJECT_INITIATION_MATERIALS("PROJECT_INITIATION_MATERIALS", "立项材料",103L, ProjectStageEnum.PROJECT_INITIATION),//字典已给
+    PROJECT_INITIATION_MEETING_MATERIALS("PROJECT_INITIATION_MEETING_MATERIALS", "立项上会材料", -1L,ProjectStageEnum.PROJECT_INITIATION),
 
     // ==================== 可研审查 ====================
-    PROJECT_FEASIBILITY_MATERIALS("PROJECT_FEASIBILITY_MATERIALS", "可研材料", ProjectStageEnum.FEASIBILITY_REVIEW),
-    FEASIBILITY_REVIEW_MATERIALS("FEASIBILITY_REVIEW_MATERIALS", "可研审查材料", ProjectStageEnum.FEASIBILITY_REVIEW),
+    PROJECT_FEASIBILITY_MATERIALS("PROJECT_FEASIBILITY_MATERIALS", "可研材料",-1L, ProjectStageEnum.FEASIBILITY_REVIEW),
+    FEASIBILITY_REVIEW_MATERIALS("FEASIBILITY_REVIEW_MATERIALS", "可研审查材料", -1L,ProjectStageEnum.FEASIBILITY_REVIEW),
 
     // ==================== 投资决策 ====================
-    INVESTMENT_DECISION_MATERIALS("INVESTMENT_DECISION_MATERIALS", "投决材料", ProjectStageEnum.INVESTMENT_DECISION),
-    INVESTMENT_DECISION_MEETING_MATERIALS("INVESTMENT_DECISION_MEETING_MATERIALS", "投决上会材料", ProjectStageEnum.INVESTMENT_DECISION),
+    INVESTMENT_DECISION_MATERIALS("INVESTMENT_DECISION_MATERIALS", "投决材料", 105L, ProjectStageEnum.INVESTMENT_DECISION), //字典已给
+    INVESTMENT_DECISION_MEETING_MATERIALS("INVESTMENT_DECISION_MEETING_MATERIALS", "投决上会材料",-1L, ProjectStageEnum.INVESTMENT_DECISION),
     ;
 
     private final String code;
     private final String desc;
+    /** 大类：初始化配置的字典id */
+    private final Long configDataId;
     /** 大类：所属项目阶段 */
     private final ProjectStageEnum stage;
+
 
     /** 按"大类"分组的缓存：阶段 -> 该阶段下所有材料（类加载时构建一次） */
     private static final Map<ProjectStageEnum, List<ProjectStageFileEnum>> STAGE_FILE_MAP;
@@ -41,7 +44,21 @@ public enum ProjectStageFileEnum {
                 .collect(Collectors.groupingBy(ProjectStageFileEnum::getStage));
     }
 
-    // getByDesc / fromCode / getAllCodes 三个方法保持原样不动 ......
+
+    /**
+     * 根据 code 或 desc 查找枚举（支持传英文 code 或中文描述）
+     * 场景：前端可能传 "PROJECT_INITIATION_MATERIALS"，也可能传 "立项材料"
+     */
+    public static ProjectStageFileEnum fromCodeOrDesc(String str) {
+        if (str == null || str.isEmpty()) {
+            return null;
+        }
+        return Arrays.stream(values())
+                .filter(e -> e.getCode().equals(str) || e.getDesc().equals(str))
+                .findFirst()
+                .orElse(null);
+    }
+
 
     /**
      * 【大类查询】获取某项目阶段下的所有材料枚举
@@ -69,17 +86,6 @@ public enum ProjectStageFileEnum {
         return listByStage(stage).stream()
                 .map(ProjectStageFileEnum::getCode)
                 .collect(Collectors.toList());
-    }
-
-    /**
-     * 【流程校验】项目当前阶段是否已"到达"该材料所属阶段
-     * 场景：项目在"可研审查"阶段可传可研材料，不允许传投决材料
-     */
-    public boolean isStageReached(ProjectStageEnum currentStage) {
-        if (currentStage == null || this.stage == null) {
-            return false;
-        }
-        return currentStage.ordinal() >= this.stage.ordinal();
     }
 
     public static List<Map<String, Object>> buildDictTree() {

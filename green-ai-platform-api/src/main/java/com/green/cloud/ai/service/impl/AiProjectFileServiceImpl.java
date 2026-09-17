@@ -118,22 +118,22 @@ public class AiProjectFileServiceImpl extends ServiceImpl<AiProjectFileMapper, A
         baseMapper.updateById(entity);
     }
 
+    @Transactional
     @Override
     public List<AiProjectFileRespDTO> getListByProjectIdAndStage(Long aiProjectId, String firstBusinessTitle) {
         LambdaQueryWrapperX<AiProjectFile> wrapper = new LambdaQueryWrapperX<>();
         wrapper.eq(AiProjectFile::getAiProjectId, aiProjectId);
         wrapper.eqIfPresent(AiProjectFile::getFirstBusinessTitle, firstBusinessTitle);
         // 可以根据需要按 is_visible 过滤 / 用户移除文件类型，不删除文件，只隐藏
-        wrapper.eqIfPresent(AiProjectFile::getIsVisible, true);
+//        wrapper.eqIfPresent(AiProjectFile::getIsVisible, true);
         wrapper.orderByDesc(AiProjectFile::getCreateTime);
 
         List<AiProjectFile> list = baseMapper.selectList(wrapper);
         if (CollUtil.isEmpty(list)) {
-            if (Objects.equals(firstBusinessTitle, ProjectStageFileEnum.PROJECT_INITIATION_MATERIALS.getCode())) {
-                initByConfigDataParentId(aiProjectId, ProjectStageFileEnum.PROJECT_INITIATION_MATERIALS.getCode(), "必要文件", 103L);
-            }
-            if (Objects.equals(firstBusinessTitle, ProjectStageFileEnum.INVESTMENT_DECISION_MATERIALS.getCode())) {
-                initByConfigDataParentId(aiProjectId, ProjectStageFileEnum.INVESTMENT_DECISION_MATERIALS.getCode(), "必要文件", 105L);
+
+            ProjectStageFileEnum fileEnum = ProjectStageFileEnum.fromCodeOrDesc(firstBusinessTitle);
+            if (fileEnum != null) {
+                initByConfigDataParentId(aiProjectId, fileEnum.getCode(), "必要文件", fileEnum.getConfigDataId());
             }
         }
         list = baseMapper.selectList(wrapper);
