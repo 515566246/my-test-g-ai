@@ -5,6 +5,7 @@ import com.green.cloud.ai.api.dto.req.ai.AiProjectFilePageReqVO;
 import com.green.cloud.ai.api.dto.req.ai.AiProjectFileSaveReqVO;
 import com.green.cloud.ai.api.dto.resp.ai.AiProjectFileRespDTO;
 import com.green.cloud.ai.entity.AiProjectFile;
+import com.green.cloud.ai.enums.ProjectStageFileEnum;
 import com.green.cloud.ai.infrastructure.RouteConstant;
 import com.green.cloud.ai.service.AiProjectFileService;
 import com.green.cloud.framework.common.pojo.CommonResult;
@@ -17,6 +18,7 @@ import org.springframework.web.bind.annotation.*;
 
 import javax.annotation.security.PermitAll;
 import java.util.List;
+import java.util.Map;
 
 /**
  *  控制器
@@ -45,6 +47,14 @@ public class AiProjectFileController {
 //            service.updateAiProjectFile(updateReqDTO);
 //            return CommonResult.success(true);
 //        }
+
+    @ApiOperation(value = "0.查询流程文件材料类型枚举关系",notes = "[{\"stageCode\":\"PROJECT_INITIATION\",\"stageDesc\":\"项目立项\",\"children\":[{\"fileDesc\":\"立项材料\",\"fileCode\":\"PROJECT_INITIATION_MATERIALS\"},{\"fileDesc\":\"立项上会材料\",\"fileCode\":\"PROJECT_INITIATION_MEETING_MATERIALS\"}]},{\"stageCode\":\"FEASIBILITY_REVIEW\",\"stageDesc\":\"可研审查\",\"children\":[{\"fileDesc\":\"可研材料\",\"fileCode\":\"PROJECT_FEASIBILITY_MATERIALS\"},{\"fileDesc\":\"可研审查材料\",\"fileCode\":\"FEASIBILITY_REVIEW_MATERIALS\"}]},{\"stageCode\":\"INVESTMENT_DECISION\",\"stageDesc\":\"投资决策\",\"children\":[{\"fileDesc\":\"投决材料\",\"fileCode\":\"INVESTMENT_DECISION_MATERIALS\"},{\"fileDesc\":\"投决上会材料\",\"fileCode\":\"INVESTMENT_DECISION_MEETING_MATERIALS\"}]}]")
+    @GetMapping("/projectStageFileEnum")
+    @PermitAll
+    public CommonResult< List<Map<String, Object>>> projectFileEnum() {
+        List<Map<String, Object>> maps = ProjectStageFileEnum.buildDictTree();
+        return CommonResult.success(maps);
+    }
 
     @ApiOperation("1. 根据项目ID和阶段查询文件列表")
     @GetMapping("/list-by-project")

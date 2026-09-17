@@ -10,6 +10,7 @@ import com.green.cloud.ai.api.dto.resp.ai.AiProjectFileRespDTO;
 import com.green.cloud.ai.entity.AiFileGenerateTask;
 import com.green.cloud.ai.entity.AiProjectFile;
 import com.green.cloud.ai.entity.ConfigData;
+import com.green.cloud.ai.enums.ProjectStageFileEnum;
 import com.green.cloud.ai.enums.geography.AiGenerateStatusEnum;
 import com.green.cloud.ai.mapper.AiProjectFileMapper;
 import com.green.cloud.ai.service.AiFileGenerateTaskService;
@@ -127,6 +128,15 @@ public class AiProjectFileServiceImpl extends ServiceImpl<AiProjectFileMapper, A
         wrapper.orderByDesc(AiProjectFile::getCreateTime);
 
         List<AiProjectFile> list = baseMapper.selectList(wrapper);
+        if (CollUtil.isEmpty(list)) {
+            if (Objects.equals(firstBusinessTitle, ProjectStageFileEnum.PROJECT_INITIATION_MATERIALS.getCode())) {
+                initByConfigDataParentId(aiProjectId, ProjectStageFileEnum.PROJECT_INITIATION_MATERIALS.getCode(), "必要文件", 103L);
+            }
+            if (Objects.equals(firstBusinessTitle, ProjectStageFileEnum.INVESTMENT_DECISION_MATERIALS.getCode())) {
+                initByConfigDataParentId(aiProjectId, ProjectStageFileEnum.INVESTMENT_DECISION_MATERIALS.getCode(), "必要文件", 105L);
+            }
+        }
+        list = baseMapper.selectList(wrapper);
         return BeanUtil.copyToList(list, AiProjectFileRespDTO.class);
     }
 
