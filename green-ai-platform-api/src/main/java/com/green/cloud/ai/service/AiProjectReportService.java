@@ -1,12 +1,16 @@
 package com.green.cloud.ai.service;
 
+import com.green.cloud.ai.api.dto.req.ai.FileInfoDTO;
 import com.green.cloud.ai.api.dto.req.report.*;
 import com.green.cloud.ai.api.dto.resp.report.*;
 import com.green.cloud.ai.entity.AiFileGenerateTask;
 import com.green.cloud.ai.entity.AiProjectReport;
+import com.green.cloud.ai.entity.ProjectRelation;
+import com.green.cloud.ai.entity.ReportProjectPO;
 import com.green.cloud.framework.common.pojo.PageResult;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * AI项目报告 Service
@@ -129,11 +133,8 @@ public interface AiProjectReportService {
      * @param fileList  结果文件列表（成功时）
      * @param errorMsg  错误信息（失败时）
      */
-    void upsertFromGenerateTask(AiFileGenerateTask task, boolean isSuccess,
-                                java.util.List<com.green.cloud.ai.api.dto.req.ai.FileInfoDTO> fileList, String errorMsg);
-
-    void upsertFromProjectRelation(com.green.cloud.ai.entity.ProjectRelation relation,
-                                   com.green.cloud.ai.entity.ReportProjectPO reportProject,
+    void upsertFromProjectRelation(ProjectRelation relation,
+                                   ReportProjectPO reportProject,
                                    boolean calculationCompleted);
 
     /**
@@ -142,7 +143,7 @@ public interface AiProjectReportService {
      *
      * @param relation 已定稿的关联记录
      */
-    void syncReportSelectionFromRelation(com.green.cloud.ai.entity.ProjectRelation relation);
+    void syncReportSelectionFromRelation(ProjectRelation relation);
 
     /**
      * 查询项目下已定稿的可研报告（is_selected=true）
@@ -150,5 +151,11 @@ public interface AiProjectReportService {
      * @param aiProjectId AI项目ID
      * @return 定稿可研报告，不存在返回 null
      */
-    com.green.cloud.ai.entity.AiProjectReport getFinalizedFeasibilityReport(Long aiProjectId);
+    AiProjectReport getFinalizedFeasibilityReport(Long aiProjectId);
+
+    void upsertFromGenerateTask(AiFileGenerateTask task, boolean isSuccess,
+                                List<FileInfoDTO> fileList,
+                                Map<String, Object> parsedData, String errorMsg);
+
+    void reprocessParams(Long id);
 }

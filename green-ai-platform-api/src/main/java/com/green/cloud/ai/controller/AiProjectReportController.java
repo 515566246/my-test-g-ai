@@ -138,7 +138,14 @@ public class AiProjectReportController {
 
     @PostMapping("/generate")
     @Operation(summary = "触发生成（返回 taskNo）")
-    public CommonResult<String> generate(@Valid @RequestBody GenerateReportReqVO reqVO) {
-        return CommonResult.success(reportService.generateReport(reqVO));
-    }
+public CommonResult<String> generate(@Valid @RequestBody GenerateReportReqVO reqVO) {
+    return CommonResult.success(reportService.generateReport(reqVO));
+}
+
+@PostMapping("/{id}/reprocess-params")
+@Operation(summary = "重新处理报告参数")
+public CommonResult<Boolean> reprocessParams(@PathVariable("id") Long id) {
+    reportService.reprocessParams(id);
+    return CommonResult.success(true);
+}
 }

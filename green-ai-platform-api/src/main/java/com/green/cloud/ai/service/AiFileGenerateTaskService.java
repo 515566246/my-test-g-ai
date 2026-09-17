@@ -8,6 +8,7 @@ import com.green.cloud.ai.entity.AiFileGenerateTask;
 import com.green.cloud.framework.common.pojo.PageResult;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * 项目文件生成任务 Service
@@ -54,11 +55,6 @@ public interface AiFileGenerateTaskService extends IService<AiFileGenerateTask> 
      */
     void executeTask(AiFileGenerateTask task);
 
-    /**
-     * 回写：任务表 GENERATING -> 终态；绑定型任务（projectFileId 非空）回调行表 handleGenerateCallback
-     * 更新带 GENERATING 前置条件，与超时回收并发安全
-     */
-    void writeBack(AiFileGenerateTask task, boolean isSuccess, List<FileInfoDTO> fileList, String errorMsg);
 
     /**
      * 超时恢复：GENERATING 超过阈值的任务强制置 FAILED，避免僵死
@@ -74,4 +70,7 @@ public interface AiFileGenerateTaskService extends IService<AiFileGenerateTask> 
      * @return 任务列表
      */
     java.util.List<GenerateTaskPageItemVO> listByProjectFileId(Long projectFileId);
+
+    void writeBack(AiFileGenerateTask task, boolean isSuccess,
+                   List<FileInfoDTO> fileList, Map<String, Object> parsedData, String errorMsg);
 }

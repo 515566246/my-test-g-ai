@@ -20,6 +20,7 @@ import com.green.cloud.ai.service.AiProjectFileService;
 import com.green.cloud.ai.service.AiProjectReportService;
 import com.green.cloud.ai.service.generate.AiFileGenerateHandler;
 import com.green.cloud.ai.service.generate.AiFileGenerateHandlerFactory;
+import com.green.cloud.ai.service.generate.AiFileGenerateResult;
 import com.green.cloud.framework.common.exception.ServiceException;
 import com.green.cloud.framework.common.pojo.PageResult;
 import com.green.cloud.framework.common.util.json.JsonUtils;
@@ -33,6 +34,7 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 
 @Slf4j
 @Service
@@ -133,78 +135,85 @@ public class AiFileGenerateTaskServiceImpl extends ServiceImpl<AiFileGenerateTas
     }
 
     @Override
-    public void executeTask(AiFileGenerateTask task) {
-        AiFileGenerateHandler handler = handlerFactory.getHandler(task.getGenerateType());
-        if (handler == null) {
-            // 工厂约定：未注册类型不静默，直接置任务失败
-            writeBack(task, false, null, "未注册的生成类型: " + task.getGenerateType());
+public void executeTask(AiFileGenerateTask task) {
+    AiFileGenerateHandler handler = handlerFactory.getHandler(task.getGenerateType());
+    if (handler == null) {
+        writeBack(task, false, null, null, "未注册的生成类型: " + task.getGenerateType());
+        return;
+    }
+    try {
+        AiFileGenerateResult result = handler.doGenerate(task);
+        if (result == null || CollUtil.isEmpty(result.getFileList())) {
+            writeBack(task, false,
+                    result != null ? result.getFileList() : null,
+                    result != null ? result.getParsedData() : null,
+                    "生成完成但未返回任何文件");
             return;
         }
-        try {
-            List<FileInfoDTO> fileList = handler.doGenerate(task);
-            if (CollUtil.isEmpty(fileList)) {
-                // 成功但零产物视为失败，避免行表出现 SUCCESS 但无文件的歧义状态
-                writeBack(task, false, null, "生成完成但未返回任何文件");
-                return;
-            }
-            writeBack(task, true, fileList, null);
-        } catch (Exception e) {
-            log.error("[生成任务] 执行异常, taskNo: {}, generateType: {}", task.getTaskNo(), task.getGenerateType(), e);
-            writeBack(task, false, null, "生成异常: " + e.getMessage());
-        }
+        writeBack(task, true, result.getFileList(), result.getParsedData(), null);
+    } catch (Exception e) {
+        log.error("[生成任务] 执行异常, taskNo: {}, generateType: {}",
+                task.getTaskNo(), task.getGenerateType(), e);
+        writeBack(task, false, null, null, "生成异常: " + e.getMessage());
     }
+}
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void writeBack(AiFileGenerateTask task, boolean isSuccess, List<FileInfoDTO> fileList, String errorMsg) {
-        String targetStatus = isSuccess ? AiGenerateStatusEnum.SUCCESS.getStatus() : AiGenerateStatusEnum.FAILED.getStatus();
-        int rows = baseMapper.update(null, Wrappers.lambdaUpdate(AiFileGenerateTask.class)
-                .eq(AiFileGenerateTask::getId, task.getId())
-                .eq(AiFileGenerateTask::getStatus, AiGenerateStatusEnum.GENERATING.getStatus())
-                .set(AiFileGenerateTask::getStatus, targetStatus)
-                .set(AiFileGenerateTask::getResultFileList, isSuccess ? JsonUtils.toJsonString(fileList == null ? Collections.emptyList() : fileList) : null)
-                .set(AiFileGenerateTask::getErrorMsg, errorMsg)
-                .set(AiFileGenerateTask::getUpdateTime, LocalDateTime.now()));
-        if (rows == 0) {
-            log.warn("[生成任务] 回写跳过（任务已非GENERATING）, taskNo: {}, 期望终态: {}", task.getTaskNo(), targetStatus);
-            return;
-        }
-        // ===== 改动点：联动报告库 upsert（幂等，失败不影响主流程） =====
-        try {
-            aiProjectReportService.upsertFromGenerateTask(task, isSuccess, fileList, errorMsg);
-        } catch (Exception e) {
-            log.error("[生成任务] 报告库联动失败, taskNo: {}", task.getTaskNo(), e);
-        }
-        if (task.getProjectFileId() != null) {
-            try {
-                aiProjectFileService.handleGenerateCallback(task.getTaskNo(), isSuccess, fileList, errorMsg);
-            } catch (Exception e) {
-                log.error("[生成任务] 行表回调失败, taskNo: {}, projectFileId: {}", task.getTaskNo(), task.getProjectFileId(), e);
-            }
-        }
-        log.info("[生成任务] 回写完成, taskNo: {}, 状态: {}", task.getTaskNo(), targetStatus);
+public void writeBack(AiFileGenerateTask task, boolean isSuccess,
+                      List<FileInfoDTO> fileList, Map<String, Object> parsedData, String errorMsg) {
+    String targetStatus = isSuccess
+            ? AiGenerateStatusEnum.SUCCESS.getStatus()
+            : AiGenerateStatusEnum.FAILED.getStatus();
+    int rows = baseMapper.update(null, Wrappers.lambdaUpdate(AiFileGenerateTask.class)
+            .eq(AiFileGenerateTask::getId, task.getId())
+            .eq(AiFileGenerateTask::getStatus, AiGenerateStatusEnum.GENERATING.getStatus())
+            .set(AiFileGenerateTask::getStatus, targetStatus)
+            .set(AiFileGenerateTask::getResultFileList, isSuccess
+                    ? JsonUtils.toJsonString(fileList == null ? Collections.emptyList() : fileList)
+                    : null)
+            .set(AiFileGenerateTask::getErrorMsg, errorMsg)
+            .set(AiFileGenerateTask::getUpdateTime, LocalDateTime.now()));
+    if (rows == 0) {
+        log.warn("[生成任务] 回写跳过（任务已非GENERATING）, taskNo: {}, 期望终态: {}",
+                task.getTaskNo(), targetStatus);
+        return;
     }
+    try {
+        aiProjectReportService.upsertFromGenerateTask(task, isSuccess, fileList, parsedData, errorMsg);
+    } catch (Exception e) {
+        log.error("[生成任务] 报告库联动失败, taskNo: {}", task.getTaskNo(), e);
+    }
+    if (task.getProjectFileId() != null) {
+        try {
+            aiProjectFileService.handleGenerateCallback(task.getTaskNo(), isSuccess, fileList, errorMsg);
+        } catch (Exception e) {
+            log.error("[生成任务] 行表回调失败, taskNo: {}, projectFileId: {}",
+                    task.getTaskNo(), task.getProjectFileId(), e);
+        }
+    }
+    log.info("[生成任务] 回写完成, taskNo: {}, 状态: {}", task.getTaskNo(), targetStatus);
+}
 
     @Override
-    public void recoverTimeoutTasks() {
-        LocalDateTime deadline = LocalDateTime.now().minusMinutes(GENERATE_TIMEOUT_MINUTES);
-        List<AiFileGenerateTask> timeoutTasks = baseMapper.selectList(Wrappers.lambdaQuery(AiFileGenerateTask.class)
-                .eq(AiFileGenerateTask::getStatus, AiGenerateStatusEnum.GENERATING.getStatus())
-                .le(AiFileGenerateTask::getUpdateTime, deadline)
-                .last("LIMIT " + SCAN_BATCH_SIZE));
-        if (CollUtil.isEmpty(timeoutTasks)) {
-            return;
-        }
-        log.warn("[生成任务] 扫描到 {} 条超时任务, 将强制置为FAILED", timeoutTasks.size());
-        for (AiFileGenerateTask task : timeoutTasks) {
-            try {
-                writeBack(task, false, null,
-                        "生成超时（超过" + GENERATE_TIMEOUT_MINUTES + "分钟），任务已被系统回收，请重试");
-            } catch (Exception e) {
-                log.error("[生成任务] 超时回收异常, taskNo: {}", task.getTaskNo(), e);
-            }
+public void recoverTimeoutTasks() {
+    LocalDateTime deadline = LocalDateTime.now().minusMinutes(GENERATE_TIMEOUT_MINUTES);
+    List<AiFileGenerateTask> timeoutTasks = baseMapper.selectList(Wrappers.lambdaQuery(AiFileGenerateTask.class)
+            .eq(AiFileGenerateTask::getStatus, AiGenerateStatusEnum.GENERATING.getStatus())
+            .le(AiFileGenerateTask::getUpdateTime, deadline)
+            .last("LIMIT " + SCAN_BATCH_SIZE));
+    if (CollUtil.isEmpty(timeoutTasks)) {
+        return;
+    }
+    log.warn("[生成任务] 扫描到 {} 条超时任务, 将强制置为FAILED", timeoutTasks.size());
+    for (AiFileGenerateTask task : timeoutTasks) {
+        try {
+            writeBack(task, false, null, null, "任务超时未完成，已强制置为失败");
+        } catch (Exception e) {
+            log.error("[生成任务] 超时回收异常, taskNo: {}", task.getTaskNo(), e);
         }
     }
+}
 
     private synchronized String generateTaskNo() {
         for (int i = 0; i < 3; i++) {
