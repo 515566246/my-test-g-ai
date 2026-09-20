@@ -10,6 +10,7 @@ import com.green.cloud.ai.api.dto.req.ai.FileInfoDTO;
 import com.green.cloud.ai.api.dto.req.report.*;
 import com.green.cloud.ai.api.dto.resp.report.*;
 import com.green.cloud.ai.entity.*;
+import com.green.cloud.ai.enums.ProjectRelationCreateTypeEnum;
 import com.green.cloud.ai.enums.geography.AiGenerateStatusEnum;
 import com.green.cloud.ai.enums.report.*;
 import com.green.cloud.ai.infrastructure.client.ReportParseClient;
@@ -909,6 +910,14 @@ public void upsertFromProjectRelation(ProjectRelation relation, ReportProjectPO 
     if (relation == null || relation.getAiProjectId() == null || relation.getId() == null) {
         return;
     }
+
+    if (ProjectRelationCreateTypeEnum.AI_CALCULATION.getCode()
+            .equals(relation.getCreateType())) {
+        log.info("[报告联动-关联同步] 智能选址来源跳过报告库写入, relationId={}, reportProjectId={}",
+                relation.getId(), relation.getReportProjectId());
+        return;
+    }
+
     String reportType = mapItemTypeToReportType(relation.getReportItemType());
     if (StrUtil.isBlank(reportType)) {
         log.warn("[报告联动-关联同步] reportItemType 为空, 跳过, relationId={}", relation.getId());
@@ -916,26 +925,29 @@ public void upsertFromProjectRelation(ProjectRelation relation, ReportProjectPO 
     }
     AiProjectReport exist = reportMapper.selectOne(Wrappers.lambdaQuery(AiProjectReport.class)
             .eq(AiProjectReport::getProjectRelationId, relation.getId())
-            .eq(AiProjectReport::getReportType, reportType)
             .last("LIMIT 1"));
+
     String reportParamResultJson = toJsonStringIfNeeded(relation.getReportParamResult());
-    Map<String, Object> parsedData = null;
+
+    java.util.Map<String, Object> parsedData = null;
     if (StrUtil.isNotBlank(reportParamResultJson)) {
-        ReportParseResultHandler handler = reportParseResultHandlerFactory.getHandler(reportType);
-        if (handler != null) {
-            try {
+        try {
+            ReportParseResultHandler handler = reportParseResultHandlerFactory.getHandler(reportType);
+            if (handler != null) {
                 ParsedDataDTO dto = handler.extract(reportParamResultJson);
                 parsedData = dto != null ? dto.getParsedData() : null;
-            } catch (Exception e) {
-                log.warn("[报告联动-关联同步] 参数处理失败，兜底存原始 JSON, relationId={}",
-                        relation.getId(), e);
-                parsedData = parseToMap(reportParamResultJson);
             }
-        } else {
+        } catch (Exception e) {
+            log.warn("[报告联动-关联同步] 参数处理失败，兜底存原始 JSON, relationId={}",
+                    relation.getId(), e);
+            parsedData = parseToMap(reportParamResultJson);
+        }
+        if (parsedData == null || parsedData.isEmpty()) {
             parsedData = parseToMap(reportParamResultJson);
         }
     }
     String parsedDataJson = parsedData != null ? JsonUtils.toJsonString(parsedData) : null;
+
     String fileUrl = relation.getReportUrl();
     String fileName = relation.getReportProjectName();
     BigDecimal totalCapacity = relation.getTotalProjectCapacity() != null
@@ -972,10 +984,12 @@ public void upsertFromProjectRelation(ProjectRelation relation, ReportProjectPO 
         insert.setParsedDataJson(parsedDataJson);
         insert.setParseResultJson(reportParamResultJson);
         reportMapper.insert(insert);
-        log.info("[报告联动-关联同步] 报告库插入完成, relationId={}, reportType={}, status={}",
-                relation.getId(), reportType, insert.getStatus());
+        log.info("[报告联动-关联同步] 报告库插入完成, relationId={}, reportType={}, status={}, paramCount={}",
+                relation.getId(), reportType, insert.getStatus(),
+                parsedData != null ? parsedData.size() : 0);
         return;
     }
+
     LambdaUpdateWrapper<AiProjectReport> updateWrapper = Wrappers.lambdaUpdate(AiProjectReport.class)
             .eq(AiProjectReport::getId, exist.getId())
             .set(AiProjectReport::getFileName, fileName)
@@ -984,7 +998,8 @@ public void upsertFromProjectRelation(ProjectRelation relation, ReportProjectPO 
             .set(AiProjectReport::getCurrentCapacityMw, currentCapacity)
             .set(AiProjectReport::getCapitalFinancialRate, rate)
             .set(AiProjectReport::getIsSelected, Boolean.TRUE.equals(relation.getIsSelected()));
-    if (parsedDataJson != null) {
+
+    if (StrUtil.isNotBlank(parsedDataJson)) {
         updateWrapper.set(AiProjectReport::getParsedDataJson, parsedDataJson);
     }
     if (StrUtil.isNotBlank(reportParamResultJson)) {
@@ -995,9 +1010,10 @@ public void upsertFromProjectRelation(ProjectRelation relation, ReportProjectPO 
     } else if (StrUtil.isBlank(exist.getStatus())) {
         updateWrapper.set(AiProjectReport::getStatus, ReportStatusEnum.GENERATING.getCode());
     }
+
     reportMapper.update(null, updateWrapper);
-    log.info("[报告联动-关联同步] 报告库更新完成, relationId={}, reportType={}",
-            relation.getId(), reportType);
+    log.info("[报告联动-关联同步] 报告库更新完成, relationId={}, reportType={}, paramCount={}",
+            relation.getId(), reportType, parsedData != null ? parsedData.size() : 0);
 }
 
     @Override

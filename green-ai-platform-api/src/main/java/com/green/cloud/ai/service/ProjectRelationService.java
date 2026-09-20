@@ -4,9 +4,9 @@ import com.baomidou.mybatisplus.extension.service.IService;
 import com.green.cloud.ai.api.dto.req.ProjectRelationPageReqVO;
 import com.green.cloud.ai.api.dto.resp.ProjectMainInfoRespDTO;
 import com.green.cloud.ai.api.dto.resp.ProjectRelationRespDTO;
+import com.green.cloud.ai.api.dto.resp.ReportParamResultDTO;
 import com.green.cloud.ai.entity.ProjectRelation;
 import com.green.cloud.framework.common.pojo.PageResult;
-import com.green.cloud.sx.dto.SxProjectResultDTO;
 
 import java.util.List;
 
@@ -38,7 +38,10 @@ public interface ProjectRelationService extends IService<ProjectRelation>{
  * @param relation The project relation object containing necessary information to fetch the report
  * @return SxProjectResultDTO containing the fetched project result data
  */
-    SxProjectResultDTO fetchReportResult(ProjectRelation relation);
+// Method declaration for fetching report results
+// This method takes a ProjectRelation object as parameter
+// Returns a list of SxProjectResultDTO objects containing project result data
+    List<ReportParamResultDTO> fetchReportResult(ProjectRelation relation);
 
 
     /**

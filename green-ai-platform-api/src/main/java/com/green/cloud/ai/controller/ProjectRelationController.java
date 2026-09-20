@@ -3,13 +3,13 @@ package com.green.cloud.ai.controller;
 import com.green.cloud.ai.api.dto.req.ProjectRelationPageReqVO;
 import com.green.cloud.ai.api.dto.resp.ProjectMainInfoRespDTO;
 import com.green.cloud.ai.api.dto.resp.ProjectRelationRespDTO;
+import com.green.cloud.ai.api.dto.resp.ReportParamResultDTO;
 import com.green.cloud.ai.entity.ProjectRelation;
 import com.green.cloud.ai.infrastructure.RouteConstant;
 import com.green.cloud.ai.service.ProjectRelationService;
 import com.green.cloud.framework.common.pojo.CommonResult;
 import com.green.cloud.framework.common.pojo.PageResult;
 import com.green.cloud.product.wind.enums.project.ProjectStatusEnum;
-import com.green.cloud.sx.dto.SxProjectResultDTO;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import io.swagger.v3.oas.annotations.Operation;
@@ -75,10 +75,10 @@ public class ProjectRelationController {
     @ApiOperation("手动同步可研主要数据")
     @GetMapping("/synAiProjectRelation")
     @PermitAll
-    public CommonResult<SxProjectResultDTO> synAiProjectRelationId(Long projectRelationId) {
+    public CommonResult<List<ReportParamResultDTO>> synAiProjectRelationId(Long projectRelationId) {
         ProjectRelation byId = service.getById(projectRelationId);
-        SxProjectResultDTO sxProjectResultDTO = service.fetchReportResult(byId);
-        return CommonResult.success(sxProjectResultDTO);
+        List<ReportParamResultDTO> resultDTOList = service.fetchReportResult(byId);
+        return CommonResult.success(resultDTOList);
     }
 
 

@@ -1,11 +1,13 @@
 package com.green.cloud.ai.service.impl;
 
 import cn.hutool.core.bean.BeanUtil;
+import cn.hutool.json.JSONUtil;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.green.cloud.ai.api.dto.req.ProjectRelationPageReqVO;
 import com.green.cloud.ai.api.dto.resp.ProjectMainInfoRespDTO;
 import com.green.cloud.ai.api.dto.resp.ProjectRelationRespDTO;
+import com.green.cloud.ai.api.dto.resp.ReportParamResultDTO;
 import com.green.cloud.ai.domain.rpc.ProductProjectReportApi;
 import com.green.cloud.ai.domain.rpc.ReportSxResultApi;
 import com.green.cloud.ai.entity.AiProject;
@@ -21,7 +23,6 @@ import com.green.cloud.ai.service.ProjectRelationService;
 import com.green.cloud.ai.service.ReportProjectService;
 import com.green.cloud.framework.common.exception.ServiceException;
 import com.green.cloud.framework.common.pojo.PageResult;
-import com.green.cloud.framework.common.util.json.JsonUtils;
 import com.green.cloud.framework.mybatis.core.query.LambdaQueryWrapperX;
 import com.green.cloud.product.wind.api.project.dto.resp.ProjectReportRespDTO;
 import com.green.cloud.product.wind.enums.project.ProjectStatusEnum;
@@ -163,37 +164,41 @@ public class ProjectRelationServiceImpl extends ServiceImpl<ProjectRelationMappe
     }
 
     @Override
-    public SxProjectResultDTO fetchReportResult(ProjectRelation relation) {
-        Long reportProjectId = relation.getReportProjectId();
-        log.info("[关联同步] 调用结果接口(Feign), reportProjectId={}", reportProjectId);
-        SxProjectResultDTO result = reportSxResultApi.getSxProjectResult(reportProjectId).getCheckedData();
-        log.info("[关联同步] 调用结果接口(Feign), result={}", result);
-        if (result == null) {
-            throw new IllegalStateException("结果接口返回data为空, reportProjectId=" + reportProjectId);
-        }
-        ProjectReportRespDTO projectReport = productProjectReportApi.getByProjectId(reportProjectId).getCheckedData();
-        String reportUrl = null;
-        if (!Objects.isNull(projectReport)) {
-            reportUrl = projectReport.getWordReportPath();
-        }
-        this.update(Wrappers.lambdaUpdate(ProjectRelation.class)
-                .eq(ProjectRelation::getId, relation.getId())
-                .set(ProjectRelation::getReportProjectStatus, 9)
-                .set(ProjectRelation::getIsSynCompleted, 1)
-                .set(ProjectRelation::getReportUrl, reportUrl)
-                .set(ProjectRelation::getReportParamResult, JsonUtils.toJsonString(result)));
-        // 同步内存对象，供后续 upsert 使用最新值
-        relation.setReportUrl(reportUrl);
-        ReportProjectPO reportProject = reportProjectService.getById(reportProjectId);
-        syncCapitalFinancialRate(relation, reportProject);
-        // ===== 改动点：计算完成，upsert 报告库（幂等，失败不阻断主流程） =====
-        try {
-            aiProjectReportService.upsertFromProjectRelation(relation, reportProject, true);
-        } catch (Exception e) {
-            log.error("[关联同步] 报告库 upsert 失败, relationId={}, reportProjectId={}", relation.getId(), reportProjectId, e);
-        }
-        return result;
+public List<ReportParamResultDTO> fetchReportResult(ProjectRelation relation) {
+    Long reportProjectId = relation.getReportProjectId();
+    log.info("[关联同步] 调用结果接口(Feign), reportProjectId={}", reportProjectId);
+
+/*    SxProjectResultDTO result = reportSxResultApi.getSxProjectResult(reportProjectId).getCheckedData();
+    log.info("[关联同步] 调用结果接口(Feign), result={}", result);
+    if (Objects.isNull(result)) {
+        throw new IllegalStateException("结果接口返回data为空, reportProjectId=" + reportProjectId);
+    }*/
+
+    List<ReportParamResultDTO> resultParamList = reportSxResultApi.listReportParamResult(reportProjectId).getCheckedData();
+    log.info("[关联同步] 获取完整参数完成, reportProjectId={}, paramCount={}",
+            reportProjectId, resultParamList.size());
+
+    String reportUrl = null;
+    ProjectReportRespDTO projectReport = productProjectReportApi.getByProjectId(reportProjectId).getCheckedData();
+    if (!Objects.isNull(projectReport)) {
+        reportUrl = projectReport.getWordReportPath();
     }
+
+    this.update(Wrappers.lambdaUpdate(ProjectRelation.class)
+            .eq(ProjectRelation::getId, relation.getId())
+            .set(ProjectRelation::getReportProjectStatus, 9)
+            .set(ProjectRelation::getIsSynCompleted, 1)
+            .set(ProjectRelation::getReportUrl, reportUrl)
+            .set(ProjectRelation::getReportParamResult, JSONUtil.toJsonStr(resultParamList)));
+
+    relation.setReportUrl(reportUrl);
+    relation.setReportParamResult(resultParamList);
+
+    ReportProjectPO reportProject = reportProjectService.getById(reportProjectId);
+    syncCapitalFinancialRate(relation, reportProject);
+    aiProjectReportService.upsertFromProjectRelation(relation, reportProject, true);
+    return resultParamList;
+}
 
 
 
@@ -236,7 +241,8 @@ public ProjectMainInfoRespDTO getProjectMainInfo(Long aiProjectId) {
     ProjectMainInfoRespDTO respDTO = new ProjectMainInfoRespDTO();
     BeanUtil.copyProperties(relation, respDTO);
     respDTO.setRelationId(relation.getId());
-    respDTO.setReportParamResult(relation.getReportParamResult());
+    SxProjectResultDTO result = reportSxResultApi.getSxProjectResult(relation.getReportProjectId()).getCheckedData();
+    respDTO.setReportParamResult(result);
     respDTO.setStageTimeList(buildStageTimeList(aiProject));
     log.info("[项目主要信息] 查询完成, aiProjectId={}, relationId={}, reportProjectId={}, isSelected={}",
             aiProjectId, relation.getId(), relation.getReportProjectId(), relation.getIsSelected());
