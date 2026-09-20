@@ -10,7 +10,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 /**
  * green-report 服务 - 山西可研项目结果查询
  */
-@FeignClient(name = "green-product-api", contextId = "productProjectReportApi", url = "http://172.16.14.71:10004")
+@FeignClient(name = "green-product-api", contextId = "productProjectReportApi")
 public interface ProductProjectReportApi {
 
     @ApiOperation("查询项目报告")
