@@ -3,7 +3,6 @@ package com.green.cloud.ai.controller;
 import com.green.cloud.ai.api.dto.req.ProjectRelationPageReqVO;
 import com.green.cloud.ai.api.dto.resp.ProjectMainInfoRespDTO;
 import com.green.cloud.ai.api.dto.resp.ProjectRelationRespDTO;
-import com.green.cloud.ai.api.dto.resp.ReportParamResultDTO;
 import com.green.cloud.ai.entity.ProjectRelation;
 import com.green.cloud.ai.infrastructure.RouteConstant;
 import com.green.cloud.ai.service.ProjectRelationService;
@@ -20,6 +19,7 @@ import org.springframework.web.bind.annotation.*;
 
 import javax.annotation.security.PermitAll;
 import java.util.List;
+import java.util.Map;
 
 /**
  * 项目关联关系表：用于AI项目与外部可研项目的关联绑定 控制器
@@ -75,9 +75,9 @@ public class ProjectRelationController {
     @ApiOperation("手动同步可研主要数据")
     @GetMapping("/synAiProjectRelation")
     @PermitAll
-    public CommonResult<List<ReportParamResultDTO>> synAiProjectRelationId(Long projectRelationId) {
+    public CommonResult<Map<String,String>> synAiProjectRelationId(Long projectRelationId) {
         ProjectRelation byId = service.getById(projectRelationId);
-        List<ReportParamResultDTO> resultDTOList = service.fetchReportResult(byId);
+        Map<String,String> resultDTOList = service.fetchReportResult(byId);
         return CommonResult.success(resultDTOList);
     }
 

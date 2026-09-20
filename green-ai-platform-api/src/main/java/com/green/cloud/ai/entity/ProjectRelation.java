@@ -1,11 +1,8 @@
 package com.green.cloud.ai.entity;
 
 import com.baomidou.mybatisplus.annotation.IdType;
-import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
-import com.baomidou.mybatisplus.extension.handlers.JacksonTypeHandler;
-import com.green.cloud.ai.api.dto.resp.ReportParamResultDTO;
 import com.green.cloud.framework.mybatis.core.dataobject.BaseEntity;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Getter;
@@ -13,7 +10,6 @@ import lombok.Setter;
 import lombok.experimental.Accessors;
 
 import java.math.BigDecimal;
-import java.util.List;
 
 /**
  * <p>
@@ -85,9 +81,9 @@ public class ProjectRelation extends BaseEntity {
     @Schema(description = "参数同步标记:0-未同步 1-已同步")
     private Integer isSynCompleted;
 
-    @Schema(description = "可研计算结果完整参数JSON(ReportParamResultDTO)")
-    @TableField(typeHandler = JacksonTypeHandler.class)
-    private List<ReportParamResultDTO> reportParamResult;
+    @Schema(description = "可研计算结果完整参数JSON()")
+//    @TableField(typeHandler = JacksonTypeHandler.class)
+    private String reportParamResult;
 
     /**
      * 创建源

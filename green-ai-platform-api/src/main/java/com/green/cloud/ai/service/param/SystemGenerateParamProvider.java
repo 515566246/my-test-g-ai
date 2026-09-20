@@ -3,7 +3,6 @@ package com.green.cloud.ai.service.param;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.json.JSONUtil;
-import com.green.cloud.ai.api.dto.resp.ReportParamResultDTO;
 import com.green.cloud.ai.api.dto.resp.report.CommonReportParamVO;
 import com.green.cloud.ai.domain.rpc.ReportSxResultApi;
 import com.green.cloud.ai.entity.AiProjectReport;
@@ -65,16 +64,16 @@ public CommonReportParamVO fetch(AiProjectReport report) throws Exception {
     Long reportProjectId = relation.getReportProjectId();
     log.info("[公共参数-系统生成] parsed_data_json 为空, 兜底调用 ReportSxResultApi, "
             + "reportProjectId={}, reportId={}", reportProjectId, report.getId());
-    List<ReportParamResultDTO> params = reportSxResultApi.listReportParamResult(reportProjectId).getCheckedData();
+    Map<String,String> params = reportSxResultApi.listReportParamResult(reportProjectId).getCheckedData();
     Map<String, String> paramMap = new LinkedHashMap<>();
     List<CommonReportParamVO.ParamItemVO> rawParams = new ArrayList<>();
     if (CollUtil.isNotEmpty(params)) {
-        for (ReportParamResultDTO dto : params) {
-            if (dto != null && StrUtil.isNotBlank(dto.getParamName())) {
-                paramMap.putIfAbsent(dto.getParamName(), dto.getContentData());
+        for (Map.Entry<String, String> entry : params.entrySet()) {
+            if (entry != null && StrUtil.isNotBlank(entry.getKey())) {
+                paramMap.putIfAbsent(entry.getKey(), entry.getValue());
                 rawParams.add(CommonReportParamVO.ParamItemVO.builder()
-                        .paramName(dto.getParamName())
-                        .paramValue(dto.getContentData())
+                        .paramName(entry.getKey())
+                        .paramValue(entry.getValue())
                         .build());
             }
         }

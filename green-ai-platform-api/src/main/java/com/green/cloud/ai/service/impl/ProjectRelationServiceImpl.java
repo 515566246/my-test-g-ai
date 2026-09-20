@@ -7,7 +7,6 @@ import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.green.cloud.ai.api.dto.req.ProjectRelationPageReqVO;
 import com.green.cloud.ai.api.dto.resp.ProjectMainInfoRespDTO;
 import com.green.cloud.ai.api.dto.resp.ProjectRelationRespDTO;
-import com.green.cloud.ai.api.dto.resp.ReportParamResultDTO;
 import com.green.cloud.ai.domain.rpc.ProductProjectReportApi;
 import com.green.cloud.ai.domain.rpc.ReportSxResultApi;
 import com.green.cloud.ai.entity.AiProject;
@@ -164,7 +163,7 @@ public class ProjectRelationServiceImpl extends ServiceImpl<ProjectRelationMappe
     }
 
     @Override
-public List<ReportParamResultDTO> fetchReportResult(ProjectRelation relation) {
+    public Map<String,String> fetchReportResult(ProjectRelation relation) {
     Long reportProjectId = relation.getReportProjectId();
     log.info("[关联同步] 调用结果接口(Feign), reportProjectId={}", reportProjectId);
 
@@ -174,7 +173,7 @@ public List<ReportParamResultDTO> fetchReportResult(ProjectRelation relation) {
         throw new IllegalStateException("结果接口返回data为空, reportProjectId=" + reportProjectId);
     }*/
 
-    List<ReportParamResultDTO> resultParamList = reportSxResultApi.listReportParamResult(reportProjectId).getCheckedData();
+    Map<String,String> resultParamList = reportSxResultApi.listReportParamResult(reportProjectId).getCheckedData();
     log.info("[关联同步] 获取完整参数完成, reportProjectId={}, paramCount={}",
             reportProjectId, resultParamList.size());
 
@@ -192,7 +191,7 @@ public List<ReportParamResultDTO> fetchReportResult(ProjectRelation relation) {
             .set(ProjectRelation::getReportParamResult, JSONUtil.toJsonStr(resultParamList)));
 
     relation.setReportUrl(reportUrl);
-    relation.setReportParamResult(resultParamList);
+    relation.setReportParamResult(JSONUtil.toJsonStr(resultParamList));
 
     ReportProjectPO reportProject = reportProjectService.getById(reportProjectId);
     syncCapitalFinancialRate(relation, reportProject);
