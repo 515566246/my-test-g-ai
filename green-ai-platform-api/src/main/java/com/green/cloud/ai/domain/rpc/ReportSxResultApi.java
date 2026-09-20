@@ -14,7 +14,7 @@ import java.util.Map;
 /**
  * green-report 服务 - 山西可研项目结果查询
  */
-@FeignClient(name = "green-report-api", contextId = "reportSxResultApi")
+@FeignClient(name = "green-report-api", contextId = "reportSxResultApi", url = "http://172.16.14.71:10002")
 public interface ReportSxResultApi {
     //通过可研项目iD 获取主要信息参数
     @GetMapping("/rpc-api/report/sx/project/{projectId}/result")

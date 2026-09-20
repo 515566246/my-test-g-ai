@@ -4,6 +4,7 @@ import com.green.cloud.ai.api.dto.req.report.*;
 import com.green.cloud.ai.api.dto.resp.report.*;
 import com.green.cloud.ai.entity.AiProjectReport;
 import com.green.cloud.ai.enums.report.ReportTypeMeta;
+import com.green.cloud.ai.infrastructure.RouteConstant;
 import com.green.cloud.ai.service.AiProjectReportService;
 import com.green.cloud.framework.common.pojo.CommonResult;
 import com.green.cloud.framework.common.pojo.PageResult;
@@ -14,6 +15,7 @@ import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 import javax.annotation.Resource;
+import javax.annotation.security.PermitAll;
 import javax.validation.Valid;
 import java.util.Arrays;
 import java.util.List;
@@ -26,7 +28,7 @@ import java.util.List;
 @Tag(name = "AI项目报告")
 @RestController
 @Validated
-@RequestMapping("/ai-project/report")
+@RequestMapping(RouteConstant.API_PREFIX + "/ai-project/report")
 public class AiProjectReportController {
 
     @Resource
@@ -112,6 +114,7 @@ public class AiProjectReportController {
 
     @PostMapping("/parse/callback")
     @Operation(summary = "三方解析结果回调（幂等）")
+    @PermitAll
     public CommonResult<Boolean> parseCallback(@RequestBody ParseCallbackReqDTO reqVO) {
         log.info("[解析回调] 收到三方回调, reportId={}, parseStatus={}", reqVO.getReportId(), reqVO.getParseStatus());
         reportService.handleParseCallback(reqVO);
@@ -138,14 +141,14 @@ public class AiProjectReportController {
 
     @PostMapping("/generate")
     @Operation(summary = "触发生成（返回 taskNo）")
-public CommonResult<String> generate(@Valid @RequestBody GenerateReportReqVO reqVO) {
-    return CommonResult.success(reportService.generateReport(reqVO));
-}
+    public CommonResult<String> generate(@Valid @RequestBody GenerateReportReqVO reqVO) {
+        return CommonResult.success(reportService.generateReport(reqVO));
+    }
 
-@PostMapping("/{id}/reprocess-params")
-@Operation(summary = "重新处理报告参数")
-public CommonResult<Boolean> reprocessParams(@PathVariable("id") Long id) {
-    reportService.reprocessParams(id);
-    return CommonResult.success(true);
-}
+    @PostMapping("/{id}/reprocess-params")
+    @Operation(summary = "重新处理报告参数")
+    public CommonResult<Boolean> reprocessParams(@PathVariable("id") Long id) {
+        reportService.reprocessParams(id);
+        return CommonResult.success(true);
+    }
 }
