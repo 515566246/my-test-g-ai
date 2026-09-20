@@ -307,7 +307,9 @@ public ProjectMainInfoRespDTO getProjectMainInfo(Long aiProjectId) {
                 .eq(ProjectRelation::getId, relation.getId())
                 .set(ProjectRelation::getCurrentProjectCapacity, reportProjectPO.getCurrentProjectCapacity())
                 .set(ProjectRelation::getTotalProjectCapacity, reportProjectPO.getTotalProjectCapacity())
-                .set(ProjectRelation::getCapitalFinancialRate, internalRateReturnBeforeTax));
+                .set(ProjectRelation::getCapitalFinancialRate, internalRateReturnBeforeTax)
+                .set(ProjectRelation::getReportProjectCode, reportProjectPO.getProjectCode())
+                .set(ProjectRelation::getReportProjectName, reportProjectPO.getProjectName()));
 
         log.info("[关联同步] 资本金财务内部收益率，容量 同步完成, relationId={}, reportProjectId={}, capitalFinancialRate={}",
                 relation.getId(), relation.getReportProjectId(), internalRateReturnBeforeTax);
