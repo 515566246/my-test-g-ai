@@ -667,8 +667,12 @@ public class AiProjectReportServiceImpl implements AiProjectReportService {
         }
         List<AiProjectReport> list = reportMapper.selectList(Wrappers.lambdaQuery(AiProjectReport.class)
                 .eq(AiProjectReport::getAiProjectId, aiProjectId)
-                .eq(AiProjectReport::getReportType, ReportTypeEnum.FEASIBILITY_STUDY.getCode())
+                .in(AiProjectReport::getReportType,
+                        ReportTypeEnum.FEASIBILITY_STUDY.getCode(),
+                        ReportTypeEnum.PROJECT_PROPOSAL.getCode())
                 .eq(AiProjectReport::getStatus, ReportStatusEnum.COMPLETED.getCode())
+                .isNotNull(AiProjectReport::getFileUrl)
+                .ne(AiProjectReport::getFileUrl, "")
                 .orderByDesc(AiProjectReport::getIsSelected)
                 .orderByDesc(AiProjectReport::getCreateTime));
         return list.stream().map(report -> {
@@ -1258,4 +1262,18 @@ public class AiProjectReportServiceImpl implements AiProjectReportService {
 
     @Resource
     private com.green.cloud.ai.service.param.process.ReportParamProcessService reportParamProcessService;
+
+    @Override
+    public List<AiProjectReport> listFeasibilityAndProposalReports(Long aiProjectId) {
+        if (aiProjectId == null) {
+            return Collections.emptyList();
+        }
+        return reportMapper.selectList(Wrappers.lambdaQuery(AiProjectReport.class)
+                .eq(AiProjectReport::getAiProjectId, aiProjectId)
+                .in(AiProjectReport::getReportType,
+                        ReportTypeEnum.FEASIBILITY_STUDY.getCode(),
+                        ReportTypeEnum.PROJECT_PROPOSAL.getCode())
+                .orderByDesc(AiProjectReport::getIsSelected)
+                .orderByDesc(AiProjectReport::getCreateTime));
+    }
 }

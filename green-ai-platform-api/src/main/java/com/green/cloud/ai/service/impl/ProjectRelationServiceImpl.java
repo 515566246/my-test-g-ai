@@ -1,6 +1,7 @@
 package com.green.cloud.ai.service.impl;
 
 import cn.hutool.core.bean.BeanUtil;
+import cn.hutool.core.util.StrUtil;
 import cn.hutool.json.JSONUtil;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
@@ -204,49 +205,76 @@ public class ProjectRelationServiceImpl extends ServiceImpl<ProjectRelationMappe
 
 
     @Override
-public ProjectMainInfoRespDTO getProjectMainInfo(Long aiProjectId) {
-    ProjectRelation relation = null;
-    AiProjectReport finalizedReport = aiProjectReportService.getFinalizedFeasibilityReport(aiProjectId);
-    if (finalizedReport != null && finalizedReport.getProjectRelationId() != null) {
-        relation = baseMapper.selectById(finalizedReport.getProjectRelationId());
-        if (relation != null && Objects.isNull(relation.getReportParamResult())) {
-            // 定稿关系缺少参数结果时，回退到同项目下携带参数的关系记录
-            ProjectRelation withParam = baseMapper.selectOne(Wrappers.lambdaQuery(ProjectRelation.class)
-                    .eq(ProjectRelation::getAiProjectId, aiProjectId)
-                    .isNotNull(ProjectRelation::getReportParamResult)
-                    .orderByDesc(ProjectRelation::getIsSelected)
-                    .orderByDesc(ProjectRelation::getUpdateTime)
-                    .last("LIMIT 1"));
-            if (withParam != null) {
-                relation = withParam;
+    public ProjectMainInfoRespDTO getProjectMainInfo(Long aiProjectId) {
+        if (aiProjectId == null) {
+            log.warn("[项目主要信息] aiProjectId 为空");
+            return null;
+        }
+        ProjectRelation relation = null;
+        List<AiProjectReport> reports = aiProjectReportService.listFeasibilityAndProposalReports(aiProjectId);
+        for (AiProjectReport report : reports) {
+            if (!Boolean.TRUE.equals(report.getIsSelected())) {
+                continue;
+            }
+            ProjectRelation candidate = resolveRelationWithParam(report);
+            if (candidate != null) {
+                relation = candidate;
+                break;
             }
         }
+        if (relation == null) {
+            for (AiProjectReport report : reports) {
+                if (Boolean.TRUE.equals(report.getIsSelected())) {
+                    continue;
+                }
+                ProjectRelation candidate = resolveRelationWithParam(report);
+                if (candidate == null) {
+                    continue;
+                }
+                if (ProjectRelationCreateTypeEnum.AI_CALCULATION.getCode().equals(candidate.getCreateType())) {
+                    continue;
+                }
+                relation = candidate;
+                break;
+            }
+        }
+        if (relation == null) {
+            relation = baseMapper.selectOne(Wrappers.lambdaQuery(ProjectRelation.class)
+                    .eq(ProjectRelation::getAiProjectId, aiProjectId)
+                    .eq(ProjectRelation::getCreateType, ProjectRelationCreateTypeEnum.AI_CALCULATION.getCode())
+                    .isNotNull(ProjectRelation::getReportParamResult)
+                    .orderByDesc(ProjectRelation::getUpdateTime)
+                    .last("LIMIT 1"));
+        }
+        if (Objects.isNull(relation)) {
+            log.warn("[项目主要信息] AI项目未关联报告,或主要信息暂未生成，aiProjectId: {}", aiProjectId);
+            return null;
+        }
+        AiProject aiProject = aiProjectService.getAiProject(relation.getAiProjectId());
+        if (Objects.isNull(aiProject)) {
+            throw new ServiceException(400, "AI项目不存在，ID: " + relation.getAiProjectId());
+        }
+        ProjectMainInfoRespDTO respDTO = new ProjectMainInfoRespDTO();
+        BeanUtil.copyProperties(relation, respDTO);
+        respDTO.setRelationId(relation.getId());
+        SxProjectResultDTO result = reportSxResultApi.getSxProjectResult(relation.getReportProjectId()).getCheckedData();
+        respDTO.setReportParamResult(result);
+        respDTO.setStageTimeList(buildStageTimeList(aiProject));
+        log.info("[项目主要信息] 查询完成, aiProjectId={}, relationId={}, reportProjectId={}, isSelected={}",
+                aiProjectId, relation.getId(), relation.getReportProjectId(), relation.getIsSelected());
+        return respDTO;
     }
-    if (Objects.isNull(relation)) {
-        relation = baseMapper.selectOne(Wrappers.lambdaQuery(ProjectRelation.class)
-                .eq(ProjectRelation::getAiProjectId, aiProjectId)
-                .isNotNull(ProjectRelation::getReportParamResult)
-                .orderByDesc(ProjectRelation::getIsSelected)
-                .last("LIMIT 1"));
+
+    private ProjectRelation resolveRelationWithParam(AiProjectReport report) {
+        if (report == null || report.getProjectRelationId() == null) {
+            return null;
+        }
+        ProjectRelation relation = baseMapper.selectById(report.getProjectRelationId());
+        if (relation == null || StrUtil.isBlank(relation.getReportParamResult())) {
+            return null;
+        }
+        return relation;
     }
-    if (Objects.isNull(relation)) {
-        log.warn("[项目主要信息] AI项目未关联报告,或主要信息暂未生成，aiProjectId: {}", aiProjectId);
-        return null;
-    }
-    AiProject aiProject = aiProjectService.getAiProject(relation.getAiProjectId());
-    if (Objects.isNull(aiProject)) {
-        throw new ServiceException(400, "AI项目不存在，ID: " + relation.getAiProjectId());
-    }
-    ProjectMainInfoRespDTO respDTO = new ProjectMainInfoRespDTO();
-    BeanUtil.copyProperties(relation, respDTO);
-    respDTO.setRelationId(relation.getId());
-    SxProjectResultDTO result = reportSxResultApi.getSxProjectResult(relation.getReportProjectId()).getCheckedData();
-    respDTO.setReportParamResult(result);
-    respDTO.setStageTimeList(buildStageTimeList(aiProject));
-    log.info("[项目主要信息] 查询完成, aiProjectId={}, relationId={}, reportProjectId={}, isSelected={}",
-            aiProjectId, relation.getId(), relation.getReportProjectId(), relation.getIsSelected());
-    return respDTO;
-}
 
 
 

@@ -165,4 +165,6 @@ public interface AiProjectReportService {
      * 编辑报告小参数（仅上传解析场景），编辑后自动触发重新组合
      */
     void editSmallParams(Long reportId, Map<String, Object> editedKv);
+
+    List<AiProjectReport> listFeasibilityAndProposalReports(Long aiProjectId);
 }
