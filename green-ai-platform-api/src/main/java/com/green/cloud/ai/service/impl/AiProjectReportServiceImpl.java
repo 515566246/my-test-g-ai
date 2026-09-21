@@ -927,14 +927,12 @@ public class AiProjectReportServiceImpl implements AiProjectReportService {
         if (relation == null || relation.getAiProjectId() == null || relation.getId() == null) {
             return;
         }
-
         if (ProjectRelationCreateTypeEnum.AI_CALCULATION.getCode()
                 .equals(relation.getCreateType())) {
             log.info("[报告联动-关联同步] 智能选址来源跳过报告库写入, relationId={}, reportProjectId={}",
                     relation.getId(), relation.getReportProjectId());
             return;
         }
-
         String reportType = mapItemTypeToReportType(relation.getReportItemType());
         if (StrUtil.isBlank(reportType)) {
             log.warn("[报告联动-关联同步] reportItemType 为空, 跳过, relationId={}", relation.getId());
@@ -943,9 +941,7 @@ public class AiProjectReportServiceImpl implements AiProjectReportService {
         AiProjectReport exist = reportMapper.selectOne(Wrappers.lambdaQuery(AiProjectReport.class)
                 .eq(AiProjectReport::getProjectRelationId, relation.getId())
                 .last("LIMIT 1"));
-
         String reportParamResultJson = toJsonStringIfNeeded(relation.getReportParamResult());
-
         java.util.Map<String, Object> parsedData = null;
         if (StrUtil.isNotBlank(reportParamResultJson)) {
             try {
@@ -964,7 +960,6 @@ public class AiProjectReportServiceImpl implements AiProjectReportService {
             }
         }
         String parsedDataJson = parsedData != null ? JsonUtils.toJsonString(parsedData) : null;
-
         String fileUrl = relation.getReportUrl();
         String fileName = relation.getReportProjectName();
         BigDecimal totalCapacity = relation.getTotalProjectCapacity() != null
@@ -982,6 +977,7 @@ public class AiProjectReportServiceImpl implements AiProjectReportService {
                         reportProject.getInternalRateReturnBeforeTax());
             }
         }
+        Long targetReportId;
         if (exist == null) {
             AiProjectReport insert = new AiProjectReport();
             insert.setAiProjectId(relation.getAiProjectId());
@@ -1001,37 +997,45 @@ public class AiProjectReportServiceImpl implements AiProjectReportService {
             insert.setParsedDataJson(parsedDataJson);
             insert.setParseResultJson(reportParamResultJson);
             reportMapper.insert(insert);
+            targetReportId = insert.getId();
             log.info("[报告联动-关联同步] 报告库插入完成, relationId={}, reportType={}, status={}, paramCount={}",
                     relation.getId(), reportType, insert.getStatus(),
                     parsedData != null ? parsedData.size() : 0);
-            return;
-        }
-
-        LambdaUpdateWrapper<AiProjectReport> updateWrapper = Wrappers.lambdaUpdate(AiProjectReport.class)
-                .eq(AiProjectReport::getId, exist.getId())
-                .set(AiProjectReport::getFileName, fileName)
-                .set(AiProjectReport::getFileUrl, fileUrl)
-                .set(AiProjectReport::getTotalCapacityMw, totalCapacity)
-                .set(AiProjectReport::getCurrentCapacityMw, currentCapacity)
-                .set(AiProjectReport::getCapitalFinancialRate, rate)
-                .set(AiProjectReport::getIsSelected, Boolean.TRUE.equals(relation.getIsSelected()));
-
-        if (StrUtil.isNotBlank(parsedDataJson)) {
-            updateWrapper.set(AiProjectReport::getParsedDataJson, parsedDataJson);
-        }
-        if (StrUtil.isNotBlank(reportParamResultJson)) {
-            updateWrapper.set(AiProjectReport::getParseResultJson, reportParamResultJson);
+        } else {
+            LambdaUpdateWrapper<AiProjectReport> updateWrapper = Wrappers.lambdaUpdate(AiProjectReport.class)
+                    .eq(AiProjectReport::getId, exist.getId())
+                    .set(AiProjectReport::getFileName, fileName)
+                    .set(AiProjectReport::getFileUrl, fileUrl)
+                    .set(AiProjectReport::getTotalCapacityMw, totalCapacity)
+                    .set(AiProjectReport::getCurrentCapacityMw, currentCapacity)
+                    .set(AiProjectReport::getCapitalFinancialRate, rate)
+                    .set(AiProjectReport::getIsSelected, Boolean.TRUE.equals(relation.getIsSelected()));
+            if (StrUtil.isNotBlank(parsedDataJson)) {
+                updateWrapper.set(AiProjectReport::getParsedDataJson, parsedDataJson);
+            }
+            if (StrUtil.isNotBlank(reportParamResultJson)) {
+                updateWrapper.set(AiProjectReport::getParseResultJson, reportParamResultJson);
+            }
+            if (calculationCompleted) {
+                updateWrapper.set(AiProjectReport::getStatus, ReportStatusEnum.COMPLETED.getCode());
+            } else if (StrUtil.isBlank(exist.getStatus())) {
+                updateWrapper.set(AiProjectReport::getStatus, ReportStatusEnum.GENERATING.getCode());
+            }
+            reportMapper.update(null, updateWrapper);
+            targetReportId = exist.getId();
+            log.info("[报告联动-关联同步] 报告库更新完成, relationId={}, reportType={}, paramCount={}",
+                    relation.getId(), reportType, parsedData != null ? parsedData.size() : 0);
         }
         if (calculationCompleted) {
-            updateWrapper.set(AiProjectReport::getStatus, ReportStatusEnum.COMPLETED.getCode());
-        } else if (StrUtil.isBlank(exist.getStatus())) {
-            updateWrapper.set(AiProjectReport::getStatus, ReportStatusEnum.GENERATING.getCode());
+            try {
+                reportParamProcessService.process(targetReportId,
+                        com.green.cloud.ai.service.param.process.ProcessTrigger.SYNC_COMPLETE);
+            } catch (Exception e) {
+                log.error("[报告联动-关联同步] 参数处理失败, reportId={}", targetReportId, e);
+            }
         }
-
-        reportMapper.update(null, updateWrapper);
-        log.info("[报告联动-关联同步] 报告库更新完成, relationId={}, reportType={}, paramCount={}",
-                relation.getId(), reportType, parsedData != null ? parsedData.size() : 0);
     }
+
 
     @Override
     public void syncReportSelectionFromRelation(ProjectRelation relation) {
