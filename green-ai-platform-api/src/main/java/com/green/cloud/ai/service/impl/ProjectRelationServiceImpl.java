@@ -224,7 +224,7 @@ public class ProjectRelationServiceImpl extends ServiceImpl<ProjectRelationMappe
         }
         if (relation == null) {
             for (AiProjectReport report : reports) {
-                if (Boolean.TRUE.equals(report.getIsSelected())) {
+                if (StrUtil.isBlank(report.getFileUrl())) {
                     continue;
                 }
                 ProjectRelation candidate = resolveRelationWithParam(report);
@@ -255,7 +255,7 @@ public class ProjectRelationServiceImpl extends ServiceImpl<ProjectRelationMappe
             throw new ServiceException(400, "AI项目不存在，ID: " + relation.getAiProjectId());
         }
         ProjectMainInfoRespDTO respDTO = new ProjectMainInfoRespDTO();
-        BeanUtil.copyProperties(relation, respDTO);
+        BeanUtil.copyProperties(relation, respDTO, "reportParamResult");
         respDTO.setRelationId(relation.getId());
         SxProjectResultDTO result = reportSxResultApi.getSxProjectResult(relation.getReportProjectId()).getCheckedData();
         respDTO.setReportParamResult(result);

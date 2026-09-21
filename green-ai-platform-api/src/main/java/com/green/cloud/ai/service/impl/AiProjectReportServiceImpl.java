@@ -1271,8 +1271,8 @@ public class AiProjectReportServiceImpl implements AiProjectReportService {
         return reportMapper.selectList(Wrappers.lambdaQuery(AiProjectReport.class)
                 .eq(AiProjectReport::getAiProjectId, aiProjectId)
                 .in(AiProjectReport::getReportType,
-                        ReportTypeEnum.FEASIBILITY_STUDY.getCode(),
-                        ReportTypeEnum.PROJECT_PROPOSAL.getCode())
+                        ReportTypeEnum.FEASIBILITY_STUDY.getCode())
+//                        ReportTypeEnum.PROJECT_PROPOSAL.getCode())
                 .orderByDesc(AiProjectReport::getIsSelected)
                 .orderByDesc(AiProjectReport::getCreateTime));
     }
