@@ -10,7 +10,6 @@ import com.green.cloud.ai.api.dto.req.ai.FileInfoDTO;
 import com.green.cloud.ai.api.dto.req.report.*;
 import com.green.cloud.ai.api.dto.resp.report.*;
 import com.green.cloud.ai.entity.*;
-import com.green.cloud.ai.enums.ProjectRelationCreateTypeEnum;
 import com.green.cloud.ai.enums.geography.AiGenerateStatusEnum;
 import com.green.cloud.ai.enums.report.*;
 import com.green.cloud.ai.infrastructure.client.ReportParseClient;
@@ -927,12 +926,12 @@ public class AiProjectReportServiceImpl implements AiProjectReportService {
         if (relation == null || relation.getAiProjectId() == null || relation.getId() == null) {
             return;
         }
-        if (ProjectRelationCreateTypeEnum.AI_CALCULATION.getCode()
+/*        if (ProjectRelationCreateTypeEnum.AI_CALCULATION.getCode()
                 .equals(relation.getCreateType())) {
             log.info("[报告联动-关联同步] 智能选址来源跳过报告库写入, relationId={}, reportProjectId={}",
                     relation.getId(), relation.getReportProjectId());
             return;
-        }
+        }*/
         String reportType = mapItemTypeToReportType(relation.getReportItemType());
         if (StrUtil.isBlank(reportType)) {
             log.warn("[报告联动-关联同步] reportItemType 为空, 跳过, relationId={}", relation.getId());
