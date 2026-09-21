@@ -568,7 +568,6 @@ public class AiProjectReportServiceImpl implements AiProjectReportService {
                 extractError = "解析结果提取失败: " + e.getMessage();
             }
         }
-        // 兜底：parsed 为空或 parsedData 为空时，直接把 rawData 作为 parsedData
         if (parseSuccess && (parsed == null || CollUtil.isEmpty(parsed.getParsedData()))) {
             Map<String, Object> fallback = parseToMap(reqVO.getRawData());
             parsed = ParsedDataDTO.builder()
@@ -614,6 +613,14 @@ public class AiProjectReportServiceImpl implements AiProjectReportService {
                 finalSuccess ? parsed.getCurrentCapacityMw() : null,
                 finalSuccess ? parsed.getCapitalFinancialRate() : null,
                 finalSuccess ? parsed.getDeclaringUnit() : null);
+        if (finalSuccess) {
+            try {
+                reportParamProcessService.process(report.getId(),
+                        com.green.cloud.ai.service.param.process.ProcessTrigger.PARSE_COMPLETE);
+            } catch (Exception e) {
+                log.error("[解析回调] 参数处理失败, reportId={}", report.getId(), e);
+            }
+        }
     }
 
     @Resource
@@ -674,6 +681,7 @@ public class AiProjectReportServiceImpl implements AiProjectReportService {
             vo.setCurrentCapacityMw(report.getCurrentCapacityMw());
             vo.setCapitalFinancialRate(report.getCapitalFinancialRate());
             vo.setIsSelected(report.getIsSelected());
+            vo.setHasAdjustedParams(StrUtil.isNotBlank(report.getParsedDataJson()));
             return vo;
         }).collect(Collectors.toList());
     }
@@ -801,7 +809,6 @@ public class AiProjectReportServiceImpl implements AiProjectReportService {
         Map<String, Object> params = parseToMap(task.getParams());
         Long paramSourceReportId = params != null && params.get("paramSourceReportId") != null
                 ? Long.valueOf(String.valueOf(params.get("paramSourceReportId"))) : null;
-        // parsedData 兜底：为空时用 task.params
         Map<String, Object> finalParsedData = CollUtil.isNotEmpty(parsedData) ? parsedData : params;
         String parsedDataJson = finalParsedData != null ? JsonUtils.toJsonString(finalParsedData) : null;
         BigDecimal totalCapacityMw = extractBigDecimal(finalParsedData, "totalCapacityMw");
@@ -813,6 +820,7 @@ public class AiProjectReportServiceImpl implements AiProjectReportService {
                     task.getTaskNo(), task.getProjectFileId());
             return;
         }
+        Long targetReportId;
         if (exist == null) {
             AiProjectReport insert = new AiProjectReport();
             insert.setAiProjectId(task.getAiProjectId());
@@ -832,40 +840,50 @@ public class AiProjectReportServiceImpl implements AiProjectReportService {
             insert.setCapitalFinancialRate(capitalFinancialRate);
             insert.setDeclaringUnit(declaringUnit);
             reportMapper.insert(insert);
+            targetReportId = insert.getId();
             log.info("[报告联动] 报告库插入完成, taskNo={}, reportType={}", task.getTaskNo(), reportType);
-            return;
-        }
-        LambdaUpdateWrapper<AiProjectReport> updateWrapper = Wrappers.lambdaUpdate(AiProjectReport.class)
-                .eq(AiProjectReport::getId, exist.getId());
-        if (isSuccess) {
-            updateWrapper.set(AiProjectReport::getStatus, ReportStatusEnum.COMPLETED.getCode())
-                    .set(AiProjectReport::getFileName, extractFileInfoField(fileList, "fileName"))
-                    .set(AiProjectReport::getFileUrl, extractFileInfoField(fileList, "fileUrl"))
-                    .set(AiProjectReport::getFileSuffix, extractFileInfoField(fileList, "fileSuffix"))
-                    .set(AiProjectReport::getParamSourceReportId, paramSourceReportId);
-            if (parsedDataJson != null) {
-                updateWrapper.set(AiProjectReport::getParsedDataJson, parsedDataJson);
-            }
-            if (totalCapacityMw != null) {
-                updateWrapper.set(AiProjectReport::getTotalCapacityMw, totalCapacityMw);
-            }
-            if (currentCapacityMw != null) {
-                updateWrapper.set(AiProjectReport::getCurrentCapacityMw, currentCapacityMw);
-            }
-            if (capitalFinancialRate != null) {
-                updateWrapper.set(AiProjectReport::getCapitalFinancialRate, capitalFinancialRate);
-            }
-            if (StrUtil.isNotBlank(declaringUnit)) {
-                updateWrapper.set(AiProjectReport::getDeclaringUnit, declaringUnit);
-            }
         } else {
-            updateWrapper.set(AiProjectReport::getStatus, ReportStatusEnum.FAILED.getCode())
-                    .set(AiProjectReport::getRemark, StrUtil.sub("生成失败: "
-                            + StrUtil.blankToDefault(errorMsg, "未知原因"), 0, 1000));
+            LambdaUpdateWrapper<AiProjectReport> updateWrapper = Wrappers.lambdaUpdate(AiProjectReport.class)
+                    .eq(AiProjectReport::getId, exist.getId());
+            if (isSuccess) {
+                updateWrapper.set(AiProjectReport::getStatus, ReportStatusEnum.COMPLETED.getCode())
+                        .set(AiProjectReport::getFileName, extractFileInfoField(fileList, "fileName"))
+                        .set(AiProjectReport::getFileUrl, extractFileInfoField(fileList, "fileUrl"))
+                        .set(AiProjectReport::getFileSuffix, extractFileInfoField(fileList, "fileSuffix"))
+                        .set(AiProjectReport::getParamSourceReportId, paramSourceReportId);
+                if (parsedDataJson != null) {
+                    updateWrapper.set(AiProjectReport::getParsedDataJson, parsedDataJson);
+                }
+                if (totalCapacityMw != null) {
+                    updateWrapper.set(AiProjectReport::getTotalCapacityMw, totalCapacityMw);
+                }
+                if (currentCapacityMw != null) {
+                    updateWrapper.set(AiProjectReport::getCurrentCapacityMw, currentCapacityMw);
+                }
+                if (capitalFinancialRate != null) {
+                    updateWrapper.set(AiProjectReport::getCapitalFinancialRate, capitalFinancialRate);
+                }
+                if (StrUtil.isNotBlank(declaringUnit)) {
+                    updateWrapper.set(AiProjectReport::getDeclaringUnit, declaringUnit);
+                }
+            } else {
+                updateWrapper.set(AiProjectReport::getStatus, ReportStatusEnum.FAILED.getCode())
+                        .set(AiProjectReport::getRemark, StrUtil.sub("生成失败: "
+                                + StrUtil.blankToDefault(errorMsg, "未知原因"), 0, 1000));
+            }
+            reportMapper.update(null, updateWrapper);
+            targetReportId = exist.getId();
+            log.info("[报告联动] 报告库更新完成, taskNo={}, reportType={}, 结果={}",
+                    task.getTaskNo(), reportType, isSuccess ? "COMPLETED" : "FAILED");
         }
-        reportMapper.update(null, updateWrapper);
-        log.info("[报告联动] 报告库更新完成, taskNo={}, reportType={}, 结果={}",
-                task.getTaskNo(), reportType, isSuccess ? "COMPLETED" : "FAILED");
+        if (isSuccess) {
+            try {
+                reportParamProcessService.process(targetReportId,
+                        com.green.cloud.ai.service.param.process.ProcessTrigger.SYNC_COMPLETE);
+            } catch (Exception e) {
+                log.error("[报告联动] 参数处理失败, reportId={}", targetReportId, e);
+            }
+        }
     }
 
     /**
@@ -1164,6 +1182,29 @@ public class AiProjectReportServiceImpl implements AiProjectReportService {
         reportMapper.update(null, updateWrapper);
         log.info("[参数重处理] 处理完成, reportId={}, reportType={}, sourceType={}",
                 id, reportType, report.getSourceType());
+        try {
+            com.green.cloud.ai.service.param.process.ProcessTrigger trigger =
+                    sourceType == ReportSourceTypeEnum.SYSTEM_GENERATE
+                            ? com.green.cloud.ai.service.param.process.ProcessTrigger.SYNC_COMPLETE
+                            : com.green.cloud.ai.service.param.process.ProcessTrigger.PARSE_COMPLETE;
+            reportParamProcessService.process(id, trigger);
+        } catch (Exception e) {
+            log.error("[参数重处理] 参数后处理失败, reportId={}", id, e);
+        }
+    }
+
+    @Override
+    public Map<String, Object> getAdjustedParams(Long reportId) {
+        return reportParamProcessService.getEffectiveParams(reportId);
+    }
+
+    @Override
+    public void editSmallParams(Long reportId, Map<String, Object> editedKv) {
+        AiProjectReport report = getExistReport(reportId);
+        if (!ReportSourceTypeEnum.UPLOAD_PARSE.getCode().equals(report.getSourceType())) {
+            throw new IllegalArgumentException("仅上传解析的报告支持编辑小参数, 当前来源: " + report.getSourceType());
+        }
+        reportParamProcessService.editSmallParams(reportId, editedKv);
     }
 
     private BigDecimal extractBigDecimal(Map<String, Object> map, String key) {
@@ -1211,4 +1252,7 @@ public class AiProjectReportServiceImpl implements AiProjectReportService {
             return null;
         }
     }
+
+    @Resource
+    private com.green.cloud.ai.service.param.process.ReportParamProcessService reportParamProcessService;
 }

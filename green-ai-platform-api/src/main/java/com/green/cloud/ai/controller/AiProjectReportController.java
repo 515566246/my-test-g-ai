@@ -151,4 +151,18 @@ public class AiProjectReportController {
         reportService.reprocessParams(id);
         return CommonResult.success(true);
     }
+
+    @GetMapping("/{id}/params")
+    @Operation(summary = "获取报告的调整后完整参数（parsed_data_json 业务视图）")
+    public CommonResult<java.util.Map<String, Object>> getAdjustedParams(@PathVariable("id") Long id) {
+        return CommonResult.success(reportService.getAdjustedParams(id));
+    }
+
+    @PutMapping("/{id}/edit-params")
+    @Operation(summary = "编辑报告小参数（仅上传解析场景），编辑后自动触发重新组合")
+    public CommonResult<Boolean> editSmallParams(@PathVariable("id") Long id,
+                                                  @RequestBody java.util.Map<String, Object> editedKv) {
+        reportService.editSmallParams(id, editedKv);
+        return CommonResult.success(true);
+    }
 }

@@ -158,4 +158,11 @@ public interface AiProjectReportService {
                                 Map<String, Object> parsedData, String errorMsg);
 
     void reprocessParams(Long id);
+
+    Map<String, Object> getAdjustedParams(Long reportId);
+
+    /**
+     * 编辑报告小参数（仅上传解析场景），编辑后自动触发重新组合
+     */
+    void editSmallParams(Long reportId, Map<String, Object> editedKv);
 }
