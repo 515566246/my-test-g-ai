@@ -40,4 +40,10 @@ public class ShanxiReportParamCalcController {
     public CommonResult<Map<String, Object>> calcCompetitiveAllocation(@RequestParam Long aiProjectId) {
         return CommonResult.success(shanxiReportParamCalcService.calcCompetitiveAllocation(aiProjectId));
     }
+
+    /** 企业信息 - 参数计算 */
+    @GetMapping("/enterprise-info/calc")
+    public CommonResult<Map<String, Object>> calcEnterpriseInfo(@RequestParam Long enterpriseId) {
+        return CommonResult.success(shanxiReportParamCalcService.calcEnterpriseInfo(enterpriseId));
+    }
 }
