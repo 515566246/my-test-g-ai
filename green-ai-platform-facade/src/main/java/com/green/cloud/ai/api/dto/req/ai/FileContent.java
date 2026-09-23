@@ -21,7 +21,9 @@ import java.time.LocalDateTime;
 public class FileContent implements java.io.Serializable {
 
     // ==================== 通用字段（所有文件类型均使用） ====================
-
+    @Schema(description = "固定文件标题【通用字段：贷款意向/用地预审/水保批复/环保批复/接入批复均使用】[例如:环保批复.pdf]",
+            example = "文件标题", required = false)
+    private String fixedFileTitle;
     /** 文件类型：通用字段，六类文件均使用 */
     @Schema(description = "文件类型【通用字段：贷款意向/用地预审/水保批复/环保批复/接入批复均使用】",
             example = "接入批复文件", required = false)
@@ -81,6 +83,9 @@ public class FileContent implements java.io.Serializable {
     private String accessStationName;
 
     /** 接入位置：仅【接入批复文件】使用 */
+    @Schema(description = "接入批复投资【接入批复文件专用】", example = "500.00万元", required = false)
+    private String accessApprovalInvestment;
+
     @Schema(description = "接入位置【接入批复文件专用】", example = "XX市XX区XX镇", required = false)
     private String accessLocation;
 
