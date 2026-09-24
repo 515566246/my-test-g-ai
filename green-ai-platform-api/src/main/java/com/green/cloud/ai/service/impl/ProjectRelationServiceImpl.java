@@ -178,6 +178,11 @@ public class ProjectRelationServiceImpl extends ServiceImpl<ProjectRelationMappe
     log.info("[关联同步] 获取完整参数完成, reportProjectId={}, paramCount={}",
             reportProjectId, resultParamList.size());
 
+    Map<String,String> newSplitParamList = reportSxResultApi.mapSplitParamResult(reportProjectId).getCheckedData();
+    log.info("[关联同步] 获取新拆分参数完成, reportProjectId={}, paramCount={}",
+            reportProjectId, newSplitParamList.size());
+    resultParamList.putAll(newSplitParamList);
+
     String reportUrl = null;
     ProjectReportRespDTO projectReport = productProjectReportApi.getByProjectId(reportProjectId).getCheckedData();
     if (!Objects.isNull(projectReport)) {
