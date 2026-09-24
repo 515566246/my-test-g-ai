@@ -28,4 +28,7 @@ public interface ReportSxResultApi {
             @PathVariable("projectId") Long projectId,
             @RequestParam("paramNames") List<String> paramNames);
 
+    //通过可研项目iD 获取所有新增拆分参数
+    @GetMapping("/rpc-api/report/sx/project/mapSplitParamResult/{projectId}")
+    CommonResult<Map<String,String>> mapSplitParamResult(@PathVariable("projectId") Long projectId);
 }
