@@ -25,7 +25,7 @@ public class IntelligentReviewParamCalController {
 
     /** 智能审查文件 - 参数计算 */
     @GetMapping("/calc")
-    public CommonResult<Map<String, Object>> calcIntelligentReview(@RequestParam Long aiProjectId, @RequestParam String reviewProjectId) {
+    public CommonResult<Map<String, Object>> calcIntelligentReview(@RequestParam Long aiProjectId, @RequestParam Long reviewProjectId) {
         return CommonResult.success(intelligentReviewParamCalcService.calcIntelligentReview(aiProjectId,reviewProjectId));
     }
 }

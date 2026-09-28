@@ -9,6 +9,6 @@ import java.util.Map;
  */
 public interface IntelligentReviewParamCalcService {
 
-    Map<String, Object> calcIntelligentReview(Long aiProjectId, String reviewProjectId);
+    Map<String, Object> calcIntelligentReview(Long aiProjectId, Long reviewProjectId);
 
 }

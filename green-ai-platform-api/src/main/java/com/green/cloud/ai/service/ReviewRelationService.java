@@ -4,6 +4,7 @@ import com.green.cloud.ai.api.dto.req.ReviewRelationAddReqDTO;
 import com.green.cloud.ai.api.dto.req.ReviewRelationPageReqVO;
 import com.green.cloud.ai.api.dto.resp.ProjectRelationRespDTO;
 import com.green.cloud.ai.api.dto.resp.ReviewRelationVO;
+import com.green.cloud.ai.entity.ReviewRelation;
 import com.green.cloud.framework.common.pojo.PageResult;
 
 /**
@@ -40,6 +41,14 @@ public interface ReviewRelationService {
      * @return 是否成功
      */
     Boolean deleteByReviewProjectId(Long reviewProjectId);
+
+    /**
+     * 根据智能评审项目id查询
+     *
+     * @param reviewProjectId 智能评审项目id
+     * @return 是否成功
+     */
+    ReviewRelation getReviewRelationByReviewProjectId(Long reviewProjectId);
 
     /**
      * 根据ID获取智能评审报告关联详情

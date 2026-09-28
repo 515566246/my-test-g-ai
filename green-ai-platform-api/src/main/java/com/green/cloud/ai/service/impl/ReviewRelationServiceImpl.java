@@ -170,6 +170,15 @@ public class ReviewRelationServiceImpl implements ReviewRelationService {
     }
 
     @Override
+    public ReviewRelation getReviewRelationByReviewProjectId(Long reviewProjectId) {
+        LambdaQueryWrapper<ReviewRelation> wrapper = Wrappers.lambdaQuery();
+        wrapper.eq(ReviewRelation::getReviewProjectId, reviewProjectId);
+        List<ReviewRelation> list = reviewRelationMapper.selectList(wrapper);
+        ReviewRelation reviewRelation = list.get(0);
+        return reviewRelation;
+    }
+
+    @Override
     public ProjectRelationRespDTO getReviewRelationByReviewId(Long reviewProjectId) {
         LambdaQueryWrapper<ReviewRelation> wrapper = Wrappers.lambdaQuery();
         wrapper.eq(ReviewRelation::getReviewProjectId, reviewProjectId);
