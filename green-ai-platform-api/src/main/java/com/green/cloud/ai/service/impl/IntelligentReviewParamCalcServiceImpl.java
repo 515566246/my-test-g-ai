@@ -148,12 +148,12 @@ public class IntelligentReviewParamCalcServiceImpl implements IntelligentReviewP
         windItems.add(compareTurbulence(platformParams, reportParams));
         windItems.add(compareWindFarmType(platformParams, reportParams));
         windItems.add(compareWindShear(platformParams, reportParams));
-        result.put("${风资源评审}", joinWithIndex(windItems));
+        result.put("${windResourceReview}", joinWithIndex(windItems));
 
         // ---------- 发电量评审 ----------
         List<String> powerItems = new ArrayList<>();
         powerItems.add(comparePowerGeneration(platformParams, reportParams));
-        result.put("${发电量评审}", joinWithIndex(powerItems));
+        result.put("${powerGenerationReview}", joinWithIndex(powerItems));
 
         // ---------- 电气评审 ----------
         List<String> elecItems = new ArrayList<>();
@@ -167,44 +167,44 @@ public class IntelligentReviewParamCalcServiceImpl implements IntelligentReviewP
         elecItems.add(compareLightningRod(platformParams, reportParams));
         elecItems.add(compareCommunicationPower(platformParams, reportParams));
         elecItems.add(compareCollectorLine(platformParams, reportParams));
-        result.put("${电气评审}", joinWithIndex(elecItems));
+        result.put("${electricalReview}", joinWithIndex(elecItems));
 
         // ---------- 土建评审 ----------
         List<String> civilItems = new ArrayList<>();
         civilItems.add(compareTurbineFoundation(platformParams, reportParams));
         civilItems.add(compareEntranceRoad(platformParams, reportParams));
         civilItems.add(compareInternalRoad(platformParams, reportParams));
-        result.put("${土建评审}", joinWithIndex(civilItems));
+        result.put("${civilEngineeringReview}", joinWithIndex(civilItems));
 
         // ---------- 施工组织评审 ----------
         List<String> constItems = new ArrayList<>();
         constItems.add(compareLandArea(platformParams, reportParams));
         constItems.add(compareEarthwork(platformParams, reportParams));
-        result.put("${施工组织评审}", joinWithIndex(constItems));
+        result.put("${constructionOrganizationReview}", joinWithIndex(constItems));
 
         // ---------- 环保水保评审 ----------
         List<String> envItems = new ArrayList<>();
         envItems.add(compareEnvironmental(platformParams, reportParams));
-        result.put("${环保水保评审}", joinWithIndex(envItems));
+        result.put("${environmentalWaterConservationReview}", joinWithIndex(envItems));
 
         // ---------- 概算评审 ----------
         List<String> estItems = new ArrayList<>();
         estItems.add(compareCompilationBasis(platformParams, reportParams));
         estItems.add(compareEquipmentPrice(platformParams, reportParams));
         estItems.add(compareEstimate(platformParams, reportParams));
-        result.put("${概算评审}", joinWithIndex(estItems));
+        result.put("${budgetEstimateReview}", joinWithIndex(estItems));
 
         // ---------- 财务评审 ----------
         List<String> finItems = new ArrayList<>();
         finItems.add(compareFinance(platformParams, reportParams));
-        result.put("${财务评审}", joinWithIndex(finItems));
+        result.put("${financialReview}", joinWithIndex(finItems));
 
         // ---------- 通用顶层参数 ----------
         ReviewRelation reviewRelation = reviewRelationService.getReviewRelationByReviewProjectId(reviewProjectId);
         LocalDateTime createTime = reviewRelation.getCreateTime();
-        result.put("${报告名称}", buildReportName(platformParams));
-        result.put("${项目创建日期}", createTime.format(DateTimeFormatter.ofPattern("yyyy-MM-dd")));
-        result.put("${可研编制单位}", getStr(platformParams, "${design_unit_name}"));
+        result.put("${reportName}", buildReportName(platformParams));
+        result.put("${projectCreateDate}", createTime.format(DateTimeFormatter.ofPattern("yyyy-MM-dd")));
+        result.put("${design_unit_name}", getStr(platformParams, "${design_unit_name}"));
 
         result.put("aiProjectId", aiProjectId);
         return result;
