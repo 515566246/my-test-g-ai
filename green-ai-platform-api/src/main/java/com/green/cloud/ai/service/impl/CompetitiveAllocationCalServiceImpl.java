@@ -2,6 +2,7 @@ package com.green.cloud.ai.service.impl;
 
 import cn.hutool.core.util.StrUtil;
 import com.green.cloud.ai.api.dto.req.ai.FileInfoDTO;
+import com.green.cloud.ai.api.dto.resp.DeclarationYearSummaryRespDTO;
 import com.green.cloud.ai.api.dto.resp.ProjectPerformanceVO;
 import com.green.cloud.ai.api.dto.resp.ai.AiProjectFileRespDTO;
 import com.green.cloud.ai.entity.AiProject;
@@ -16,6 +17,7 @@ import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
@@ -38,19 +40,12 @@ public class CompetitiveAllocationCalServiceImpl implements CompetitiveAllocatio
 
     @Autowired
     private AiProjectService aiProjectService;
-    @Autowired
-    private CompanyBasicInfoService basicInfoService;
-    @Autowired
-    private CompanyFinancialAuditService financialAuditService;
-    @Autowired
-    private CompanyProjectPerformanceService performanceService;
-    @Autowired
-    private AiProjectFileService aiProjectFileService;
-    @Autowired
-    private CompanyFileService companyFileService;
 
     @Autowired
-    private ReportParamProcessService reportParamProcessService;
+    private AiProjectFileService aiProjectFileService;
+
+    @Autowired
+    private CompanyDeclarationSituationService companyDeclaSituatService;
 
 
     // 判断关键字常量（模糊匹配）
@@ -71,13 +66,23 @@ public class CompetitiveAllocationCalServiceImpl implements CompetitiveAllocatio
         String nickname = adminUser.getNickname();
         String mobile = adminUser.getMobile();
 
+        Long enterpriseId = (Long) params.get("${enterpriseId}");//企业id
+
+
         Long fsProjectId = (Long) params.get("${FsProjectId}");//可研项目id
         //TODO:  获取  引用的报告处理后的参数需要完善
         Map<String, Object> reportParams=new HashMap<>();
 
+        String resourceReportId = (String) params.get("${resourceReportId}");
+        String resourceReportName = (String) params.get("${resourceReportName}");
+
+
         Long aiProjectId = (Long) params.get("${aiProjectId}");
         Map<String, Object> resultMap = new HashMap<>();
         AiProject aiProject = aiProjectService.getAiProject(aiProjectId);
+
+        resultMap.put("${resourceReportId}", resourceReportId);
+        resultMap.put("${resourceReportName}", resourceReportName);
 
         LocalDate now = LocalDate.now();
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy年M月d日");
@@ -99,12 +104,7 @@ public class CompetitiveAllocationCalServiceImpl implements CompetitiveAllocatio
         // 支持性文件处理
         Map<String, Object> supportFilesMap = calcSupportFiles(aiProjectId);
 
-        // TODO:  竞争配置自评分 与 报告相关
-        // ${竞争配置自评分表} | ${selfScore}
-        resultMap.put("${selfScore}", "");
-
-
-        // TODO:与报告有关
+        // 与报告有关
         // 从参数中取出设计单位名称和设计资质等级
         Object designUnitNameObj = reportParams.get("${design_unit_name}");
         Object designQualificationLevelObj = reportParams.get("${design_qualification_level}");
@@ -127,7 +127,7 @@ public class CompetitiveAllocationCalServiceImpl implements CompetitiveAllocatio
         resultMap.put("${techAdv}", techAdv);
 
 
-        //todo 可能有多个，根据多个进行判断
+        //测风塔周期可能有多个
         Object windPeriodObj = reportParams.get("${wind_measurement_period}");
         String windPeriodStr = windPeriodObj == null ? "" : windPeriodObj.toString();
         String windMeasurementPeriod = judgeWindPeriod(windPeriodStr);
@@ -142,6 +142,7 @@ public class CompetitiveAllocationCalServiceImpl implements CompetitiveAllocatio
 
         // ${是否有合同发票} | ${has_contract_invoice}
         Object contractObj = params.get("${has_contract_invoice}");
+        resultMap.put("${has_contract_invoice}", contractObj);
         boolean hasContractInvoice = contractObj != null
                 && ("是".equals(contractObj.toString())
                 || "true".equalsIgnoreCase(contractObj.toString())
@@ -171,16 +172,254 @@ public class CompetitiveAllocationCalServiceImpl implements CompetitiveAllocatio
         resultMap.put("${windTower}", sb.toString());
 
 
-        // TODO: 2026/9/21
+        //province-省, city-市
+        String declarationLevel = (String) params.get("${declarationLevel}");
+        String enterpriseName = (String) params.get("${enterpriseName}");
+        List<DeclarationYearSummaryRespDTO> declarationYearSummaryResp = companyDeclaSituatService.summaryByYear(enterpriseId, declarationLevel);
+        String projStatus = buildDeclarationSummary(enterpriseName, declarationYearSummaryResp);
         // ${项目推进情况} | ${projStatus}
-        resultMap.put("${projStatus}", "");
-
+        resultMap.put("${projStatus}", projStatus);
 
         //陕西华电新能源发电有限公司 默认这个企业
         Map<String, Object> enterpriseMap = shanxiReportParamCalcService.calcEnterpriseInfo(ENTERPRISE_ID);
         resultMap.putAll(enterpriseMap);
+
+        //业绩内容 ${performanceDesc}
+        String performanceDesc = getStr(resultMap, "${domPerfTbl}") + "；\n" + getStr(resultMap, "${domPerf}");
+        resultMap.put("${performanceDesc}", performanceDesc);
+
+        List<String> overrideKeys = Arrays.asList(
+                // 得分
+                "${totalAssetsScore}",
+                "${netAssetsScore}",
+                "${performanceScore}",
+                "${localGovernmentScore}",
+                "${naturalResourcesDeptScore}",
+                "${forestryDeptScore}",
+                "${environmentalDeptScore}",
+                "${otherDeptScore}",
+                "${gridAccessRationalityScore}",
+                "${projectTechnicalSchemeScore}",
+                "${technicalEquipmentAdvancementScore}",
+                "${windTowerDataScore}",
+                "${projectProgressScore}",
+                // 描述
+                "${totalAssetsDesc}",
+                "${netAssetsDesc}",
+                "${gridAccessRationalityDesc}",
+                "${techPlan}",
+                "${windOrLand}",
+                "${techAdv}",
+                "${projStatus}"
+
+        );
+
+        for (String key : overrideKeys) {
+            overrideIfPresent(params, resultMap, key);
+        }
+
+        // 竞争配置自评分
+        // ==================== 表格内容 ====================
+        List<List<String>> selfScoreTable = new ArrayList<>();
+
+    // ---------- 表头 ----------
+        selfScoreTable.add(Arrays.asList("序号", "项目", "子项", "内容描述", "得分"));
+
+    // ---------- 1. 企业能力 ----------
+        selfScoreTable.add(Arrays.asList(
+                "1", "企业能力（35）", "总资产",
+                getStr(resultMap, "${totalAssetsDesc}"),
+                getStr(resultMap, "${totalAssetsScore}")
+        ));
+        selfScoreTable.add(Arrays.asList(
+                "", "", "净资产",
+                getStr(resultMap, "${netAssetsDesc}"),
+                getStr(resultMap, "${netAssetsScore}")
+        ));
+        selfScoreTable.add(Arrays.asList(
+                "", "", "业绩",
+                getStr(resultMap, "${performanceDesc}"),
+                getStr(resultMap, "${performanceScore}")
+        ));
+
+    // ---------- 2. 支持性文件 ----------
+        selfScoreTable.add(Arrays.asList(
+                "2", "支持性文件（25）", "地方政府",
+                getStr(resultMap, "${localGov}"),
+                getStr(resultMap, "${localGovernmentScore}")
+        ));
+        selfScoreTable.add(Arrays.asList(
+                "", "", "自然资源部门",
+                getStr(resultMap, "${natResDept}"),
+                getStr(resultMap, "${naturalResourcesDeptScore}")
+        ));
+        selfScoreTable.add(Arrays.asList(
+                "", "", "林业部门",
+                getStr(resultMap, "${forestryDept}"),
+                getStr(resultMap, "${forestryDeptScore}")
+        ));
+        selfScoreTable.add(Arrays.asList(
+                "", "", "环保部门",
+                getStr(resultMap, "${envDept}"),
+                getStr(resultMap, "${environmentalDeptScore}")
+        ));
+        selfScoreTable.add(Arrays.asList(
+                "", "", "其他部门",
+                getStr(resultMap, "${otherDept}"),
+                getStr(resultMap, "${otherDeptScore}")
+        ));
+
+    // ---------- 3. 电网接入 ----------
+        selfScoreTable.add(Arrays.asList(
+                "3", "电网接入（10）", "接入合理性",
+                getStr(resultMap, "${gridAccessRationalityDesc}"),
+                getStr(resultMap, "${gridAccessRationalityScore}")
+        ));
+
+    // ---------- 4. 前期工作和以往项目推进情况 ----------
+        selfScoreTable.add(Arrays.asList(
+                "4", "前期工作和以往项目推进情况（30）", "项目技术方案",
+                getStr(resultMap, "${techPlan}"),
+                getStr(resultMap, "${projectTechnicalSchemeScore}")
+        ));
+        selfScoreTable.add(Arrays.asList(
+                "", "", "技术设备先进性",
+                getStr(resultMap, "${techAdv}"),
+                getStr(resultMap, "${technicalEquipmentAdvancementScore}")
+        ));
+        selfScoreTable.add(Arrays.asList(
+                "", "", "测风塔数据",
+                getStr(resultMap, "${windOrLand}"),
+                getStr(resultMap, "${windTowerDataScore}")
+        ));
+        selfScoreTable.add(Arrays.asList(
+                "", "", "项目推进情况",
+                getStr(resultMap, "${projStatus}"),
+                getStr(resultMap, "${projectProgressScore}")
+        ));
+
+    // ==================== 放入结果 ====================
+        // ${竞争配置自评分表} | ${selfScoreTable}
+        resultMap.put("${selfScoreTable}", selfScoreTable);
+
         resultMap.putAll(supportFilesMap);
+
         return resultMap;
+    }
+
+    /**
+     * 如果 params 中该 key 的值不为空，则用它覆盖 resultMap 中已有的值
+     */
+    private void overrideIfPresent(Map<String, Object> params,
+                                          Map<String, Object> resultMap,
+                                          String key) {
+        if (params == null) return;
+        Object v = params.get(key);
+        if (v != null && !v.toString().trim().isEmpty()) {
+            resultMap.put(key, v.toString().trim());
+        }
+    }
+
+    private String getStr(Map<String, Object> map, String key) {
+        if (map == null) return "";
+        Object o = map.get(key);
+        return o == null ? "" : o.toString().trim();
+    }
+
+
+    /**
+     * 拼接申报企业并网规模描述
+     *
+     * 输出示例：
+     *   陕西华电新能源发电有限公司在陕取得2021-2023度并网规模234万千瓦，
+     *   其中风电70万千瓦；光伏173万千瓦；
+     *   建成并网规模198万千瓦，其中风电55万千瓦；光伏143万千瓦。
+     *   建成并网比例达到82%。
+     *
+     * 规则：
+     *   1. 年份范围 = List 里最小年 ~ 最大年
+     *   2. 各类型（风电、光伏、基地项目、风电并网、光伏并网）按所有年份累加
+     *   3. 总指标 = 风电 + 光伏 + 基地项目
+     *   4. 有基地项目则显示"和基地项目"
+     *   5. 比例固定 82%（或动态算）
+     */
+    private String buildDeclarationSummary(String enterpriseName,
+                                           List<DeclarationYearSummaryRespDTO> list) {
+        if (list == null || list.isEmpty()) return "";
+
+        // ---------- 1. 年份范围：最小年 ~ 最大年 ----------
+        Integer minYear = list.stream()
+                .filter(d -> d != null && d.getDeclarationYear() != null)
+                .map(DeclarationYearSummaryRespDTO::getDeclarationYear)
+                .min(Integer::compareTo)
+                .orElse(null);
+
+        Integer maxYear = list.stream()
+                .filter(d -> d != null && d.getDeclarationYear() != null)
+                .map(DeclarationYearSummaryRespDTO::getDeclarationYear)
+                .max(Integer::compareTo)
+                .orElse(null);
+
+        String declarationPeriod = (minYear != null && maxYear != null)
+                ? (minYear.equals(maxYear) ? String.valueOf(minYear) : minYear + "-" + maxYear)
+                : "";
+
+        // ---------- 2. 各类型按所有年份累加 ----------
+        BigDecimal windQuota = BigDecimal.ZERO;   // 风电指标
+        BigDecimal pvQuota = BigDecimal.ZERO;     // 光伏指标
+        BigDecimal baseQuota = BigDecimal.ZERO;   // 基地项目指标
+        BigDecimal windGrid = BigDecimal.ZERO;    // 风电并网
+        BigDecimal pvGrid = BigDecimal.ZERO;      // 光伏并网
+
+        for (DeclarationYearSummaryRespDTO dto : list) {
+            if (dto == null) continue;
+            windQuota = windQuota.add(nvl(dto.getTotalWindPowerQuota()));
+            pvQuota   = pvQuota.add(nvl(dto.getTotalPhotovoltaicQuota()));
+            baseQuota = baseQuota.add(nvl(dto.getTotalBaseProjectQuota()));
+            windGrid  = windGrid.add(nvl(dto.getTotalWindPowerGridConnected()));
+            pvGrid    = pvGrid.add(nvl(dto.getTotalPhotovoltaicGridConnected()));
+        }
+
+        // ---------- 3. 总指标 = 风电 + 光伏 + 基地项目；总并网 = 风电并网 + 光伏并网 ----------
+        BigDecimal totalQuota = windQuota.add(pvQuota).add(baseQuota);
+        BigDecimal totalGrid = windGrid.add(pvGrid);
+
+        // ---------- 4. 有基地项目则显示"和基地项目" ----------
+        String basePart = baseQuota.compareTo(BigDecimal.ZERO) > 0 ? "和基地项目" : "";
+
+        // ---------- 5. 拼接 ----------
+        StringBuilder sb = new StringBuilder();
+        sb.append(enterpriseName).append("在陕取得");
+        if (!declarationPeriod.isEmpty()) {
+            sb.append(declarationPeriod);
+        }
+        sb.append("度并网规模").append(basePart)
+                .append(format(totalQuota)).append("万千瓦，")
+                .append("其中风电").append(format(windQuota)).append("万千瓦；")
+                .append("光伏").append(format(pvQuota)).append("万千瓦；");
+
+        // 有基地项目时，把基地指标也列出来
+        if (baseQuota.compareTo(BigDecimal.ZERO) > 0) {
+            sb.append("基地项目").append(format(baseQuota)).append("万千瓦；");
+        }
+
+        sb.append("建成并网规模").append(format(totalGrid)).append("万千瓦，")
+                .append("其中风电").append(format(windGrid)).append("万千瓦；")
+                .append("光伏").append(format(pvGrid)).append("万千瓦。");
+
+        // 比例固定 82%
+        sb.append("建成并网比例达到82%。");
+
+        return sb.toString();
+    }
+
+    private  BigDecimal nvl(BigDecimal v) {
+        return v == null ? BigDecimal.ZERO : v;
+    }
+
+    private  String format(BigDecimal v) {
+        if (v == null) return "0";
+        return v.stripTrailingZeros().toPlainString();
     }
 
     public Map<String, Object> calcSupportFiles(Long aiProjectId) {
@@ -351,44 +590,6 @@ public class CompetitiveAllocationCalServiceImpl implements CompetitiveAllocatio
         } else {
             return "不满半年";
         }
-    }
-
-
-    private List<List<String>> buildPerfTable(List<ProjectPerformanceVO> list, String title) {
-        int colCount = 7; // 总列数
-
-        List<List<String>> table = new ArrayList<>();
-
-        // 第一行：合并标题行（标题占第1列，其余列补空，保证列数对齐）
-        List<String> titleRow = new ArrayList<>();
-        titleRow.add(StrUtil.blankToDefault(title, ""));
-        for (int i = 1; i < colCount; i++) {
-            titleRow.add("");
-        }
-        table.add(titleRow);
-
-        // 第二行：表头
-        table.add(Arrays.asList(
-                "序号", "项目名称", "类型", "装机容量(万KW)",
-                "电力业务许可证编号", "并网协议编号", "购售电合同编号"
-        ));
-
-        // 数据行
-        if (CollectionUtils.isNotEmpty(list)) {
-            int index = 1;
-            for (ProjectPerformanceVO vo : list) {
-                List<String> row = new ArrayList<>();
-                row.add(String.valueOf(index++));
-                row.add(StrUtil.blankToDefault(vo.getProjectName(), ""));
-                row.add(StrUtil.blankToDefault(vo.getProjectType(), ""));
-                row.add(vo.getInstalledCapacity() == null ? "" : vo.getInstalledCapacity().toPlainString());
-                row.add(StrUtil.blankToDefault(vo.getElectricityBusinessLicenseNo(), ""));
-                row.add(StrUtil.blankToDefault(vo.getGridConnectionAgreementNo(), ""));
-                row.add(StrUtil.blankToDefault(vo.getPurchaseSalesContractNo(), ""));
-                table.add(row);
-            }
-        }
-        return table;
     }
 
 }
