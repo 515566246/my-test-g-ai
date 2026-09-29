@@ -216,6 +216,63 @@ public class ShanxiReportParamCalcServiceImpl implements ShanxiReportParamCalcSe
         // ${审计报告} | ${auditRpt} | 审计报告
         resultMap.put("${auditRpt}", auditRptFilePaths);
 
+
+        //${totalAssetsDesc} 总资产描述
+        String totalAssetsDesc = "";
+            if (companyBasicInfo.getTotalAssets() != null) {
+            totalAssetsDesc = "截至" + perfDate + "年底"
+                    + "陕西华电新能源发电有限公司在陕总资产："
+                    + companyBasicInfo.getTotalAssets() + "亿元。";
+        }
+        resultMap.put("${totalAssetsDesc}", totalAssetsDesc);
+
+        //${netAssetsDesc} 净资产描述
+        String netAssetsDesc = "";
+        if (companyBasicInfo.getNetAssets() != null) {
+            netAssetsDesc = "截至" + perfDate + "年底"
+                    + "陕西华电新能源发电有限公司在陕净资产情况："
+                    + companyBasicInfo.getNetAssets() + "亿元。";
+        }
+        resultMap.put("${netAssetsDesc}", netAssetsDesc);
+
+        //${gridAccessRationalityDesc} 电网接入合理性描述
+        String gridAccessRationalityDesc = "项目已取得电网330kV汇集站，可以在本区域本电压等级就地平衡，不存在向上级电网反送电的情况；接入电网存有消纳空间，不增加同一供电区已投运项目弃电风险；可利用现有电力设施接入，并通过现有电力输送通道送出，不需要通过新建升压汇集站进行汇集上送；就近接入当地330千伏供电区，不需要跨区接入相邻330千伏供电区。";
+        resultMap.put("${gridAccessRationalityDesc}", gridAccessRationalityDesc);
+
+        // ==================== 企业能力 ====================
+        // ${totalAssetsScore} 总资产得分
+        resultMap.put("${totalAssetsScore}", "5");
+        // ${netAssetsScore} 净资产得分
+        resultMap.put("${netAssetsScore}", "10");
+        // ${performanceScore} 业绩得分
+        resultMap.put("${performanceScore}", "20");
+
+    // ==================== 支持性文件 ====================
+        // ${localGovernmentScore} 地方政府得分
+        resultMap.put("${localGovernmentScore}", "5");
+        // ${naturalResourcesDeptScore} 自然资源部门得分
+        resultMap.put("${naturalResourcesDeptScore}", "5");
+        // ${forestryDeptScore} 林业部门得分
+        resultMap.put("${forestryDeptScore}", "5");
+        // ${environmentalDeptScore} 环保部门得分
+        resultMap.put("${environmentalDeptScore}", "5");
+        // ${otherDeptScore} 其他部门得分
+        resultMap.put("${otherDeptScore}", "5");
+
+    // ==================== 电网接入 ====================
+        // ${gridAccessRationalityScore}  电网接入合理性得分
+        resultMap.put("${gridAccessRationalityScore}", "10");
+
+    // ==================== 前期工作和以往项目推进情况 ====================
+        // ${projectTechnicalSchemeScore} 项目技术方案得分
+        resultMap.put("${projectTechnicalSchemeScore}", "5");
+        // ${technicalEquipmentAdvancementScore}  技术设备先进性得分
+        resultMap.put("${technicalEquipmentAdvancementScore}", "7");
+        // ${windTowerDataScore}  测风塔数据得分
+        resultMap.put("${windTowerDataScore}", "8");
+        // ${projectProgressScore} 项目推进情况得分
+        resultMap.put("${projectProgressScore}", "10");
+
         return resultMap;
     }
 
