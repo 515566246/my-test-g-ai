@@ -30,23 +30,14 @@ import com.green.cloud.framework.common.pojo.PageResult;
 import com.green.cloud.framework.mybatis.core.query.LambdaQueryWrapperX;
 import jodd.util.StringUtil;
 import lombok.extern.slf4j.Slf4j;
+import org.locationtech.jts.geom.*;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.locationtech.jts.geom.Coordinate;
-import org.locationtech.jts.geom.Geometry;
-import org.locationtech.jts.geom.GeometryFactory;
-import org.locationtech.jts.geom.Polygon;
-import org.locationtech.jts.geom.PrecisionModel;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.*;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
 import java.util.stream.Collectors;
 
 /**
@@ -453,34 +444,28 @@ public class AiProjectServiceImpl extends ServiceImpl<AiProjectMapper, AiProject
 
     @Override
     public List<ProvinceStatisticsRespVO> getProvinceStatistics(ProvinceStatisticsReqVO reqVO) {
-        // 1. 构建查询条件
         LambdaQueryWrapper<AiProject> wrapper = new LambdaQueryWrapper<>();
-        // 筛选省份
         wrapper.eq(AiProject::getProvince, reqVO.getProvinceCode());
-        // 如果指定了阶段，则筛选阶段
         if (StrUtil.isNotBlank(reqVO.getProjectStage())) {
             wrapper.eq(AiProject::getProjectStage, reqVO.getProjectStage());
         }
-        // 只需要查询必要的字段以减少内存消耗（可选，视情况而定）
-        wrapper.select(AiProject::getCity, AiProject::getCurrentProjectCapacity);
-
-        // 2. 查询数据
+        // 修复①：把 cityName 一起 select 出来
+        wrapper.select(AiProject::getCity,
+                AiProject::getCityName,
+                AiProject::getCurrentProjectCapacity);
         List<AiProject> list = this.list(wrapper);
 
-        // 3. Java Stream 分组求和
-        // 按 City (城市编码) 分组
         Map<String, List<AiProject>> groupByCity = list.stream()
+                .filter(p -> StrUtil.isNotBlank(p.getCity()))   // 防 NPE
                 .collect(Collectors.groupingBy(AiProject::getCity));
 
-        // 4. 组装返回结果
         return groupByCity.entrySet().stream().map(entry -> {
                     String cityCode = entry.getKey();
                     List<AiProject> cityProjects = entry.getValue();
+                    // 修复②：优先取 cityName，兜底才回退 cityCode
+                    String cityName = StrUtil.blankToDefault(
+                            cityProjects.get(0).getCityName(), cityCode);
 
-                    // 取出城市名称（取第一条数据的名称即可）
-                    String cityName = CollUtil.isNotEmpty(cityProjects) ? cityProjects.get(0).getCity() : cityCode;
-
-                    // 累加容量
                     BigDecimal totalCapacity = cityProjects.stream()
                             .map(AiProject::getCurrentProjectCapacity)
                             .filter(java.util.Objects::nonNull)
@@ -491,7 +476,8 @@ public class AiProjectServiceImpl extends ServiceImpl<AiProjectMapper, AiProject
                     vo.setRegionName(cityName);
                     vo.setTotalCapacity(totalCapacity);
                     return vo;
-                }).sorted((e1, e2) -> e2.getTotalCapacity().compareTo(e1.getTotalCapacity())) // 按容量降序
+                })
+                .sorted((e1, e2) -> e2.getTotalCapacity().compareTo(e1.getTotalCapacity()))
                 .collect(Collectors.toList());
     }
 
