@@ -12,8 +12,8 @@ public enum CalculationTaskEnum {
 
 
     IN_PROGRESS("IN_PROGRESS", "计算中"),
-    CANCELED("IN_PROGRESS", "取消计算"),
-    FAILED("COMPLETED", "计算失败"),
+    CANCELED("CANCELED", "取消计算"),
+    FAILED("FAILED", "计算失败"),
     COMPLETED("COMPLETED", "计算完成");
 
     private final String code;
