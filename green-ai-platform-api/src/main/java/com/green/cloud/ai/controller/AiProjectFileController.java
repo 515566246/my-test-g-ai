@@ -5,7 +5,7 @@ import com.green.cloud.ai.api.dto.req.ai.AiProjectFilePageReqVO;
 import com.green.cloud.ai.api.dto.req.ai.AiProjectFileSaveReqVO;
 import com.green.cloud.ai.api.dto.resp.ai.AiProjectFileRespDTO;
 import com.green.cloud.ai.entity.AiProjectFile;
-import com.green.cloud.ai.enums.ProjectStageFileEnum;
+import com.green.cloud.ai.enums.ProjectStageFileSubEnum;
 import com.green.cloud.ai.infrastructure.RouteConstant;
 import com.green.cloud.ai.service.AiProjectFileService;
 import com.green.cloud.framework.common.pojo.CommonResult;
@@ -52,7 +52,7 @@ public class AiProjectFileController {
     @GetMapping("/projectStageFileEnum")
     @PermitAll
     public CommonResult< List<Map<String, Object>>> projectFileEnum() {
-        List<Map<String, Object>> maps = ProjectStageFileEnum.buildDictTree();
+        List<Map<String, Object>> maps = ProjectStageFileSubEnum.buildDictTree();
         return CommonResult.success(maps);
     }
 

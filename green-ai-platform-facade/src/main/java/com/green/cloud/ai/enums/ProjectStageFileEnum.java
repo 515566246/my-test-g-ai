@@ -21,7 +21,7 @@ public enum ProjectStageFileEnum {
 
     // ==================== 可研审查 ====================
     PROJECT_FEASIBILITY_MATERIALS("PROJECT_FEASIBILITY_MATERIALS", "可研材料",-1L, ProjectStageEnum.FEASIBILITY_REVIEW),
-    FEASIBILITY_REVIEW_MATERIALS("FEASIBILITY_REVIEW_MATERIALS", "可研审查材料", -1L,ProjectStageEnum.FEASIBILITY_REVIEW),
+    FEASIBILITY_REVIEW_MATERIALS("FEASIBILITY_REVIEW_MATERIALS", "可研审查上会材料", -1L,ProjectStageEnum.FEASIBILITY_REVIEW),
 
     // ==================== 投资决策 ====================
     INVESTMENT_DECISION_MATERIALS("INVESTMENT_DECISION_MATERIALS", "投决材料", 105L, ProjectStageEnum.INVESTMENT_DECISION), //字典已给
