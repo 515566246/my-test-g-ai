@@ -133,10 +133,10 @@ public enum ProjectStageFileSubEnum {
                         })
                         .collect(Collectors.toList());
                 // 如果业务要求"无子项就不输出 children"，改为：if (!children.isEmpty()) fileNode.put(...)
-                fileNode.put("children", children);
+                fileNode.put("secondary_business_title", children);
                 fileNodes.add(fileNode);
             }
-            stageNode.put("children", fileNodes);
+            stageNode.put("secondary_business_title", fileNodes);
             tree.add(stageNode);
         }
         return tree;
