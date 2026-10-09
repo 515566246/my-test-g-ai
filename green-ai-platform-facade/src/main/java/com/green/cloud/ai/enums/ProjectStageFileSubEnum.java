@@ -136,7 +136,7 @@ public enum ProjectStageFileSubEnum {
                 fileNode.put("secondaryBusinessTitle", children);
                 fileNodes.add(fileNode);
             }
-            stageNode.put("secondaryBusinessTitle", fileNodes);
+            stageNode.put("firstBusinessTitle", fileNodes);
             tree.add(stageNode);
         }
         return tree;
