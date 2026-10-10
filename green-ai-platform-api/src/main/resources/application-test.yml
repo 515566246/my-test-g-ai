@@ -68,4 +68,4 @@ wuhuan: #智能选址
 report: # 报告解析地址
   parse:
     url: http://third-party/api/parse/submit # 解析服务地址
-    callback-url: http://ai-platform-gateway/ai-project/report/parse/callback
+    callback-url: http://172.16.14.71:10100/ai/ai-project/report/parse/callback
