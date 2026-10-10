@@ -6,6 +6,7 @@ import cn.hutool.json.JSONUtil;
 import com.green.cloud.ai.api.dto.resp.report.CommonReportParamVO;
 import com.green.cloud.ai.entity.AiProjectReport;
 import com.green.cloud.ai.enums.report.ReportSourceTypeEnum;
+import com.green.cloud.framework.common.exception.ServiceException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
@@ -38,7 +39,7 @@ public class UploadParseParamProvider implements CommonReportParamProvider {
     public CommonReportParamVO fetch(AiProjectReport report) throws Exception {
         Object parsedDataJson = report.getParsedDataJson();
         if (parsedDataJson == null || StrUtil.isBlank(String.valueOf(parsedDataJson))) {
-            throw new IllegalStateException("上传解析的可研报告缺少 parsed_data_json, reportId: " + report.getId());
+            throw new ServiceException(400, "上传解析的可研报告缺少 parsed_data_json, reportId: " + report.getId());
         }
         JSONObject parsed;
         if (parsedDataJson instanceof Map) {

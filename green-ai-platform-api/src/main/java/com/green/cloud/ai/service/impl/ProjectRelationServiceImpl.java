@@ -171,7 +171,7 @@ public class ProjectRelationServiceImpl extends ServiceImpl<ProjectRelationMappe
 /*    SxProjectResultDTO result = reportSxResultApi.getSxProjectResult(reportProjectId).getCheckedData();
     log.info("[关联同步] 调用结果接口(Feign), result={}", result);
     if (Objects.isNull(result)) {
-        throw new IllegalStateException("结果接口返回data为空, reportProjectId=" + reportProjectId);
+        throw new ServiceException("结果接口返回data为空, reportProjectId=" + reportProjectId);
     }*/
 
     Map<String,String> resultParamList = reportSxResultApi.listReportParamResult(reportProjectId).getCheckedData();
