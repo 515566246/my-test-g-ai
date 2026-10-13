@@ -16,6 +16,7 @@ import com.green.cloud.ai.entity.ProjectRelation;
 import com.green.cloud.ai.entity.ReportProjectPO;
 import com.green.cloud.ai.enums.ProjectRelationCreateTypeEnum;
 import com.green.cloud.ai.enums.ProjectStageEnum;
+import com.green.cloud.ai.enums.report.ReportSourceTypeEnum;
 import com.green.cloud.ai.mapper.ProjectRelationMapper;
 import com.green.cloud.ai.service.AiProjectReportService;
 import com.green.cloud.ai.service.AiProjectService;
@@ -215,8 +216,27 @@ public class ProjectRelationServiceImpl extends ServiceImpl<ProjectRelationMappe
             log.warn("[项目主要信息] aiProjectId 为空");
             return null;
         }
-        ProjectRelation relation = null;
+        AiProject aiProject = aiProjectService.getAiProject(aiProjectId);
+        if (Objects.isNull(aiProject)) {
+            throw new ServiceException(400, "AI项目不存在，ID: " + aiProjectId);
+        }
+
         List<AiProjectReport> reports = aiProjectReportService.listFeasibilityAndProposalReports(aiProjectId);
+
+        // ============ 优先级 0：定稿的是「上传解析的可研报告」→ 从 parse_result_json 本地组装 SxProjectResultDTO ============
+        AiProjectReport finalizedUploadReport = reports.stream()
+                .filter(r -> Boolean.TRUE.equals(r.getIsSelected()))
+                .filter(r -> ReportSourceTypeEnum.UPLOAD_PARSE.getCode().equals(r.getSourceType()))
+                .findFirst()
+                .orElse(null);
+        if (finalizedUploadReport != null) {
+            ProjectMainInfoRespDTO respDTO = buildFromUploadReport(finalizedUploadReport, aiProject);
+            log.info("[项目主要信息] 定稿上传报告本地组装完成, aiProjectId={}, reportId={}, paramSource=parseResultJson",
+                    aiProjectId, finalizedUploadReport.getId());
+            return respDTO;
+        }
+
+        ProjectRelation relation = null;
         for (AiProjectReport report : reports) {
             if (!Boolean.TRUE.equals(report.getIsSelected())) {
                 continue;
@@ -254,10 +274,6 @@ public class ProjectRelationServiceImpl extends ServiceImpl<ProjectRelationMappe
         if (Objects.isNull(relation)) {
             log.warn("[项目主要信息] AI项目未关联报告,或主要信息暂未生成，aiProjectId: {}", aiProjectId);
             return null;
-        }
-        AiProject aiProject = aiProjectService.getAiProject(relation.getAiProjectId());
-        if (Objects.isNull(aiProject)) {
-            throw new ServiceException(400, "AI项目不存在，ID: " + relation.getAiProjectId());
         }
         ProjectMainInfoRespDTO respDTO = new ProjectMainInfoRespDTO();
         BeanUtil.copyProperties(relation, respDTO, "reportParamResult");
@@ -381,4 +397,97 @@ public class ProjectRelationServiceImpl extends ServiceImpl<ProjectRelationMappe
 
     @Resource
     private AiProjectReportService aiProjectReportService;
+
+    private ProjectMainInfoRespDTO buildFromUploadReport(AiProjectReport report, AiProject aiProject) {
+        ProjectMainInfoRespDTO respDTO = new ProjectMainInfoRespDTO();
+        respDTO.setAiProjectId(report.getAiProjectId());
+        respDTO.setIsSelected(1);
+        // 上传报告若通过 projectRelationId 关联了可研项目，则带出关联信息
+        if (report.getProjectRelationId() != null) {
+            ProjectRelation relation = baseMapper.selectById(report.getProjectRelationId());
+            if (relation != null) {
+                respDTO.setRelationId(relation.getId());
+                respDTO.setReportProjectId(relation.getReportProjectId());
+                respDTO.setReportProjectCode(relation.getReportProjectCode());
+                respDTO.setReportProjectName(relation.getReportProjectName());
+            }
+        }
+        respDTO.setReportParamResult(buildUploadResultDto(report, aiProject));
+        respDTO.setStageTimeList(buildStageTimeList(aiProject));
+        return respDTO;
+    }
+
+    /**
+     * 按 getProjectResult 的提取规则，从 parse_result_json 组装 SxProjectResultDTO。
+     */
+    private SxProjectResultDTO buildUploadResultDto(AiProjectReport report, AiProject aiProject) {
+        SxProjectResultDTO dto = new SxProjectResultDTO();
+        if (StrUtil.isBlank(report.getParseResultJson())) {
+            log.warn("[项目主要信息] 上传报告 parse_result_json 为空, reportId={}", report.getId());
+            return dto;
+        }
+        Map<String, Object> paramMap;
+        try {
+            paramMap = JSONUtil.parseObj(report.getParseResultJson());
+        } catch (Exception e) {
+            log.warn("[项目主要信息] 上传报告 parse_result_json 解析失败, reportId={}", report.getId(), e);
+            return dto;
+        }
+        dto.setProjectAddress(getParamStr(paramMap, "${project_township_areas}"));
+        dto.setTotalInvestment(getParamStr(paramMap, "${total_investment_in_project}"));
+        dto.setActualCapacity(getParamStr(paramMap, "${actual_capacity}"));
+        String turbineCount = getParamStr(paramMap, "${total_turbine_count}");
+        if (StrUtil.isBlank(turbineCount) && aiProject.getWindTurbinePoints() != null) {
+            turbineCount = String.valueOf(aiProject.getWindTurbinePoints().size());
+        }
+        dto.setTurbineCount(turbineCount);
+        dto.setRatedPower(getParamStr(paramMap, "${rated_power}"));
+        dto.setRotorDiameter(getParamStr(paramMap, "${wheel_diameter}"));
+        dto.setHubHeight(getParamStr(paramMap, "${hub_height}"));
+        dto.setAnnualEnergy(getParamStr(paramMap, "${projectSelectedDeviceYearPower}"));
+        dto.setAnnualHours(getParamStr(paramMap, "${projectSelectedDeviceFullLoadHours}"));
+        dto.setEquityIRR(getParamStr(paramMap, "${equity_after_tax_internal_rate}"));
+        dto.setSubstationVoltage(getParamStr(paramMap, "${proposed_connected_rated_voltage_substation}"));
+        dto.setMainTransformerParam(getParamStr(paramMap, "${main_transformer_parameters}"));
+        dto.setAccessStation(getParamStr(paramMap, "${access_substation_info}"));
+        dto.setCollectorVoltage(getParamStr(paramMap, "${box_transformer_voltage}"));
+        dto.setLineLayingMethod(getParamStr(paramMap, "${method_laying_collector_lines}"));
+        dto.setLineTotalLength(getParamStr(paramMap, "${collector_line_length_description}"));
+        dto.setLineLoopDesc(getParamStr(paramMap, "${circuits_collector_box_loops_desc}"));
+        dto.setNewRoadInfo(getParamStr(paramMap, "${new_road_information}"));
+        dto.setExpandRoadInfo(getParamStr(paramMap, "${expand_road_information}"));
+        dto.setEntryRoadInfo(getParamStr(paramMap, "${entry_road_information}"));
+        dto.setProjectWindPowerFarmPowerTableData(getParamStr(paramMap, "${projectWindPowerFarmPowerTableData}"));
+        // 上传场景无 project 表，升压站坐标从 ai_project 组装
+        dto.setSubstationCoord(buildSubstationCoordFromAiProject(aiProject));
+        // 本地无 geoFiles 数据源，返回空列表
+        dto.setGeoFiles(Collections.emptyList());
+        return dto;
+    }
+
+    /**
+     * 从 ai_project.boosterStationLocations 组装升压站坐标字符串。
+     */
+    private String buildSubstationCoordFromAiProject(AiProject aiProject) {
+        if (aiProject.getBoosterStationLocations() == null || aiProject.getBoosterStationLocations().isEmpty()) {
+            return null;
+        }
+        try {
+            return JSONUtil.toJsonStr(aiProject.getBoosterStationLocations());
+        } catch (Exception e) {
+            log.warn("[项目主要信息] 升压站坐标组装失败, aiProjectId={}", aiProject.getId(), e);
+            return null;
+        }
+    }
+
+    /**
+     * 从参数 Map 中取字符串值，缺失返回 null。
+     */
+    private String getParamStr(Map<String, Object> paramMap, String key) {
+        if (paramMap == null || key == null) {
+            return null;
+        }
+        Object value = paramMap.get(key);
+        return value == null ? null : String.valueOf(value);
+    }
 }
