@@ -9,6 +9,7 @@ import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.green.cloud.ai.api.dto.req.AiProjectReviewStatusUpdateReqVO;
+import com.green.cloud.ai.api.dto.req.ZwApprovalCallbackReqVO;
 import com.green.cloud.ai.api.dto.req.ai.*;
 import com.green.cloud.ai.api.dto.resp.ai.OverviewStatisticsRespVO;
 import com.green.cloud.ai.api.dto.resp.ai.ProjectOverlapRespVO;
@@ -1017,4 +1018,38 @@ public class AiProjectServiceImpl extends ServiceImpl<AiProjectMapper, AiProject
     }
 
 
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void handleZwApprovalCallback(ZwApprovalCallbackReqVO reqVO) {
+        AiProject project = baseMapper.selectById(reqVO.getId());
+        if (project == null) {
+            throw new ServiceException(400, "项目不存在, id=" + reqVO.getId());
+        }
+        ApprovalStatusEnum statusEnum = ApprovalStatusEnum.getByCode(reqVO.getApprovalStatus());
+        if (statusEnum == null) {
+            throw new ServiceException(400, "非法的审批状态: " + reqVO.getApprovalStatus());
+        }
+        if (statusEnum == ApprovalStatusEnum.APPROVED) {
+            // 审批通过：进入项目储备阶段
+            project.setApprovalStatus(ApprovalStatusEnum.APPROVED.getCode());
+            project.setIsReserved((byte) 1);
+            project.setProjectStage(ProjectStageEnum.PROJECT_RESERVE.getCode());
+            // PROJECT_RESERVE 分支会设置 projectReserveTime = now
+            handleStageTimeUpdate(project, ProjectStageEnum.PROJECT_RESERVE.getCode());
+            baseMapper.updateById(project);
+            log.info("[作为回调] 审批通过, aiProjectId={}, newStage={}, projectReserveTime={}",
+                    project.getId(), project.getProjectStage(), project.getProjectReserveTime());
+        } else {
+            // 审批不通过：停留当前阶段，清空储备时间与储备标记
+            // 注意：projectReserveTime 需要置空，直接用 updateById 因 null 字段策略不会更新，改用 LambdaUpdateWrapper
+            baseMapper.update(null, Wrappers.lambdaUpdate(AiProject.class)
+                    .eq(AiProject::getId, project.getId())
+                    .set(AiProject::getApprovalStatus, ApprovalStatusEnum.REJECTED.getCode())
+                    .set(AiProject::getIsReserved, (byte) 0)
+                    .set(AiProject::getProjectReserveTime, null));
+            log.info("[作为回调] 审批不通过, aiProjectId={}, 停留阶段={}",
+                    project.getId(), project.getProjectStage());
+        }
+    }
 }

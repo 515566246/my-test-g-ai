@@ -27,9 +27,10 @@ public class SecurityConfiguration {
                 registry.antMatchers("/druid/**").anonymous();
                 registry.antMatchers("/actuator").anonymous()
                         .antMatchers("/actuator/**").anonymous();
-                registry.antMatchers("/api/calculationTask" + "/**").permitAll();
+                                registry.antMatchers("/api/calculationTask" + "/**").permitAll();
                 registry.antMatchers(ApiConstants.PREFIX + "/**").permitAll();
                 registry.antMatchers("/ai/ai-project/report/parse/callback").permitAll();
+                registry.antMatchers("/api/zw/**").permitAll();
             }
         };
     }
