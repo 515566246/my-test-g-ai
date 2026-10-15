@@ -51,7 +51,7 @@ public class AiProjectReturnScheduledTask {
 
     // ==================== 任务1：重跑项目创建 ====================
 
-    @Scheduled(fixedDelay = 60_000, initialDelay = 10_000)
+    @Scheduled(fixedDelay = 600_000, initialDelay = 10_000)
     public void scanAndCreateReturnProject() {
         log.info("========== [重跑项目] 开始扫描 is_return_project=1 ==========");
         AiProject project = aiProjectService.getOne(Wrappers.lambdaQuery(AiProject.class)
@@ -92,7 +92,7 @@ public class AiProjectReturnScheduledTask {
 
     // ==================== 任务2：关联状态与参数同步 ====================
 
-    @Scheduled(fixedDelay = 60_000, initialDelay = 30_000)
+    @Scheduled(fixedDelay = 600_000, initialDelay = 30_000)
     public void syncProjectRelationStatus() {
         log.info("========== [关联同步] 开始扫描 project_relation 状态 ==========");
         // 前置条件：审核完成(COMPLETED=9) 或 计算终止(CALCULATION_TERMINATED=6) 的记录无需再同步
