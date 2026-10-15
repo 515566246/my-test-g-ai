@@ -69,7 +69,7 @@ green:
     version: 1.0.0-SNAPSHOT
     base-package: com.green.cloud.ai
   ai:
-    default-report-user-id: 1               # 默认可研项目创建用户ID
+    default-report-user-id: 888               # 默认可研项目创建用户ID
 report:
   parse:
     url: http://third-party/api/parse/submit # 解析服务地址
