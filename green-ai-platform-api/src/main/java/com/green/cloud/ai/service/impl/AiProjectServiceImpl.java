@@ -210,25 +210,22 @@ public class AiProjectServiceImpl extends ServiceImpl<AiProjectMapper, AiProject
 
     @Override
     public List<AiProject> listForConfig(Byte isAssigned, Byte isVerified) {
-        // 1. 构建 Wrapper
         LambdaQueryWrapperX<AiProject> wrapper = new LambdaQueryWrapperX<>();
-
+        // excludeAssigned=1 表示"排除已分配"，此时已分配的项目作为避让对象；
+        // excludeAssigned=0 表示"不排除已分配"，则不应把 isAssigned=0 的项目当作避让对象
+        boolean needAssign = isAssigned != null && isAssigned == 1;
+        boolean needVerify = isVerified != null && isVerified == 1;
         wrapper.and(w -> {
-            // 条件 1: isAssigned = 1
-            // 使用 eq 需要注意判空，如果不为空则加入 or 条件
-            w.eq(AiProject::getIsAssigned, isAssigned)
-                    // 条件 2: isVerified = 1
-                    .or()
-                    .eq(AiProject::getIsVerified, isVerified)
-                    // 条件 3: isReserved = 1
-                    .or()
-                    .eq(AiProject::getIsReserved, (byte) 1)
-                    // 条件 4: isEstablished = 1
-                    .or()
+            if (needAssign) {
+                w.eq(AiProject::getIsAssigned, (byte) 1).or();
+            }
+            if (needVerify) {
+                w.eq(AiProject::getIsVerified, (byte) 1).or();
+            }
+            w.eq(AiProject::getIsReserved, (byte) 1).or()
                     .eq(AiProject::getIsEstablished, (byte) 1);
         });
         return baseMapper.selectList(wrapper);
-
     }
 
 
@@ -1051,5 +1048,63 @@ public class AiProjectServiceImpl extends ServiceImpl<AiProjectMapper, AiProject
             log.info("[作为回调] 审批不通过, aiProjectId={}, 停留阶段={}",
                     project.getId(), project.getProjectStage());
         }
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public int deletePreliminaryProjectsByRegion(List<AiProjectCreateReqVO> callbackData) {
+        if (CollUtil.isEmpty(callbackData)) {
+            return 0;
+        }
+        // 按 province + city + district 去重
+        Set<String> regionKeys = new LinkedHashSet<>();
+        for (AiProjectCreateReqVO item : callbackData) {
+            if (item == null) {
+                continue;
+            }
+            String province = StrUtil.nullToEmpty(item.getProvince());
+            String city = StrUtil.nullToEmpty(item.getCity());
+            String district = StrUtil.nullToEmpty(item.getDistrict());
+            if (province.isEmpty() && city.isEmpty() && district.isEmpty()) {
+                // 全空时不处理，避免误删范围过大的数据
+                log.warn("[智能选址回调] 回调项 province/city/district 全为空，跳过, projectName={}",
+                        item.getProjectName());
+                continue;
+            }
+            regionKeys.add(province + "|" + city + "|" + district);
+        }
+        if (regionKeys.isEmpty()) {
+            return 0;
+        }
+
+        int totalDeleted = 0;
+        for (String key : regionKeys) {
+            String[] parts = key.split("\\|", -1);
+            String province = parts[0];
+            String city = parts[1];
+            String district = parts[2];
+
+            LambdaQueryWrapper<AiProject> wrapper = Wrappers.lambdaQuery(AiProject.class)
+                    .eq(AiProject::getProvince, province)
+                    .eq(AiProject::getCity, city)
+                    .eq(AiProject::getDistrict, district)
+                    .eq(AiProject::getProjectStage, ProjectStageEnum.PRELIMINARY_SELECTION.getCode())
+                    .eq(AiProject::getIsVerified, (byte) 0)
+                    .eq(AiProject::getIsAssigned, (byte) 0)
+                    .eq(AiProject::getCreateFrom, CreateFromEnum.AI_CALCULATION.getCode());
+
+            List<AiProject> toDelete = baseMapper.selectList(wrapper);
+            if (CollUtil.isEmpty(toDelete)) {
+                continue;
+            }
+            List<Long> ids = toDelete.stream()
+                    .map(AiProject::getId)
+                    .collect(Collectors.toList());
+            baseMapper.deleteBatchIds(ids);
+            totalDeleted += ids.size();
+            log.info("[智能选址回调] 清理旧智能选址项目完成, province={}, city={}, district={}, count={}, ids={}",
+                    province, city, district, ids.size(), ids);
+        }
+        return totalDeleted;
     }
 }
