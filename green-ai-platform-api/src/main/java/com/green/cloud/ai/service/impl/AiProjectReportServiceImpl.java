@@ -1338,28 +1338,29 @@ public class AiProjectReportServiceImpl implements AiProjectReportService {
         if (statusCode == null) {
             return null;
         }
-        for (ProjectStatusEnum status : ProjectStatusEnum.values()) {
-            try {
-                java.lang.reflect.Method getCodeMethod = ProjectStatusEnum.class.getMethod("getStatusCode");
-                Object code = getCodeMethod.invoke(status);
-                if (!statusCode.equals(code)) {
-                    continue;
-                }
-                for (String methodName : new String[]{"getStatusDesc", "getDesc", "getDescription", "getStatusName"}) {
-                    try {
-                        java.lang.reflect.Method getDescMethod = ProjectStatusEnum.class.getMethod(methodName);
-                        Object desc = getDescMethod.invoke(status);
-                        return desc == null ? String.valueOf(statusCode) : String.valueOf(desc);
-                    } catch (NoSuchMethodException ignore) {
-                        // 继续尝试下一个方法名
-                    }
-                }
-                return String.valueOf(statusCode);
-            } catch (Exception ignore) {
-                // 继续尝试下一个枚举值
-            }
+        switch (statusCode) {
+            case 1:
+                return "草稿";
+            case 2:
+                return "初始化";
+            case 3:
+                return "排队中";
+            case 4:
+                return "计算中";
+            case 5:
+                return "异常暂停";
+            case 6:
+                return "计算终止";
+            case 7:
+                return "计算完成";
+            case 8:
+                return "文件待解析";
+            case 9:
+                return "审核完成";
+            default:
+                log.warn("[报告分页] 未定义的可研计算状态码: {}，desc 返回 null", statusCode);
+                return null;
         }
-        return String.valueOf(statusCode);
     }
 
     @Override
