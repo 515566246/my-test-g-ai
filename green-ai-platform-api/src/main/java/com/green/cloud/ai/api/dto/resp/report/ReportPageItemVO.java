@@ -66,4 +66,23 @@ public class ReportPageItemVO {
 
     /** 按 ReportTypeMeta.listColumns 动态填充的扩展字段 */
     private Map<String, Object> extraFields;
+
+    private Long projectRelationId;
+    private Long reportProjectId;
+    private String reportProjectCode;
+    private String reportProjectName;
+
+    // ========== 创建来源（来自 project_relation.create_type） ==========
+    // 0-智能选址 1-界面创建 2-手动上传关联 3-智能评审
+    private Integer createType;
+    private String createTypeDesc;
+
+    // ========== 可研计算状态（来自 project_relation.report_project_status） ==========
+    // 注意：与报告生成状态 status 区分，status 是报告生成/解析状态
+    private Integer reportProjectStatus;
+    private String reportProjectStatusDesc;
+
+    // 别名，语义更清晰，前端展示"可研计算状态"使用这两个字段
+    private Integer calculationStatus;
+    private String calculationStatusDesc;
 }

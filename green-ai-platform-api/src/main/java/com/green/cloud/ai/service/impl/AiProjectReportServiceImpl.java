@@ -10,6 +10,7 @@ import com.green.cloud.ai.api.dto.req.ai.FileInfoDTO;
 import com.green.cloud.ai.api.dto.req.report.*;
 import com.green.cloud.ai.api.dto.resp.report.*;
 import com.green.cloud.ai.entity.*;
+import com.green.cloud.ai.enums.ProjectRelationCreateTypeEnum;
 import com.green.cloud.ai.enums.geography.AiGenerateStatusEnum;
 import com.green.cloud.ai.enums.report.*;
 import com.green.cloud.ai.infrastructure.client.ReportParseClient;
@@ -109,10 +110,28 @@ public class AiProjectReportServiceImpl implements AiProjectReportService {
                         .like(StrUtil.isNotBlank(reqVO.getFileName()), AiProjectReport::getFileName, reqVO.getFileName())
                         .orderByDesc(AiProjectReport::getCreateTime);
         com.baomidou.mybatisplus.extension.plugins.pagination.Page<AiProjectReport> pageResult = reportMapper.selectPage(page, wrapper);
-        List<ReportPageItemVO> voList = pageResult.getRecords().stream()
-                .map(this::buildPageItemVO)
+
+        List<AiProjectReport> records = pageResult.getRecords();
+        List<Long> relationIds = records.stream()
+                .map(AiProjectReport::getProjectRelationId)
+                .filter(Objects::nonNull)
+                .distinct()
                 .collect(Collectors.toList());
-        return new PageResult<>(voList, pageResult.getTotal());
+        Map<Long, ProjectRelation> relationMap = relationIds.isEmpty()
+                ? Collections.emptyMap()
+                : projectRelationMapper.selectBatchIds(relationIds).stream()
+                    .collect(Collectors.toMap(ProjectRelation::getId, r -> r));
+
+        List<ReportPageItemVO> voList = records.stream()
+                .map(report -> buildPageItemVO(report, relationMap.get(report.getProjectRelationId())))
+                .collect(Collectors.toList());
+
+        PageResult<ReportPageItemVO> result = new PageResult<>();
+        result.setList(voList);
+        result.setTotal(pageResult.getTotal());
+        result.setPageNo(pageResult.getCurrent());
+        result.setPageSize(pageResult.getSize());
+        return result;
     }
 
     @Override
@@ -348,7 +367,7 @@ public class AiProjectReportServiceImpl implements AiProjectReportService {
         return report;
     }
 
-    private ReportPageItemVO buildPageItemVO(AiProjectReport report) {
+    private ReportPageItemVO buildPageItemVO(AiProjectReport report, ProjectRelation relation) {
         ReportPageItemVO vo = BeanUtil.copyProperties(report, ReportPageItemVO.class);
         ReportTypeEnum typeEnum = ReportTypeEnum.getByCode(report.getReportType());
         ReportSourceTypeEnum sourceEnum = ReportSourceTypeEnum.getByCode(report.getSourceType());
@@ -356,8 +375,38 @@ public class AiProjectReportServiceImpl implements AiProjectReportService {
         vo.setReportTypeDesc(typeEnum != null ? typeEnum.getDesc() : report.getReportType());
         vo.setSourceTypeDesc(sourceEnum != null ? sourceEnum.getDesc() : report.getSourceType());
         vo.setStatusDesc(statusEnum != null ? statusEnum.getDesc() : report.getStatus());
+
         ReportTypeMeta meta = ReportTypeMeta.getByReportTypeCode(report.getReportType());
-        vo.setExtraFields(buildExtraFields(report, meta));
+        Map<String, Object> extraFields = buildExtraFields(report, meta);
+
+        if (relation != null) {
+            vo.setProjectRelationId(relation.getId());
+            vo.setReportProjectId(relation.getReportProjectId());
+            vo.setReportProjectCode(relation.getReportProjectCode());
+            vo.setReportProjectName(relation.getReportProjectName());
+
+            vo.setCreateType(relation.getCreateType());
+            vo.setCreateTypeDesc(ProjectRelationCreateTypeEnum.descOf(relation.getCreateType()));
+
+            Integer reportProjectStatus = relation.getReportProjectStatus();
+            String reportProjectStatusDesc = resolveReportProjectStatusDesc(reportProjectStatus);
+            vo.setReportProjectStatus(reportProjectStatus);
+            vo.setReportProjectStatusDesc(reportProjectStatusDesc);
+            vo.setCalculationStatus(reportProjectStatus);
+            vo.setCalculationStatusDesc(reportProjectStatusDesc);
+
+            // 仅覆盖原本就在 listColumns 里声明了 reportStatus 的报告类型（当前只有可研），
+            // 避免给其它报告凭空新增 key 影响前端 containsKey 判断
+            if (meta != null && meta.getListColumns() != null
+                    && meta.getListColumns().contains("reportStatus")) {
+                extraFields.put("reportStatus", reportProjectStatus);
+            }
+        } else {
+            // project_relation 缺失时不动 extraFields，保持原样（可研的 reportStatus 仍为 null）
+            log.warn("[报告分页] 报告未关联 project_relation, reportId={}, aiProjectId={}, sourceType={}",
+                    report.getId(), report.getAiProjectId(), report.getSourceType());
+        }
+        vo.setExtraFields(extraFields);
         return vo;
     }
 
@@ -1275,5 +1324,33 @@ public class AiProjectReportServiceImpl implements AiProjectReportService {
 //                        ReportTypeEnum.PROJECT_PROPOSAL.getCode())
                 .orderByDesc(AiProjectReport::getIsSelected)
                 .orderByDesc(AiProjectReport::getCreateTime));
+    }
+
+    private String resolveReportProjectStatusDesc(Integer statusCode) {
+        if (statusCode == null) {
+            return null;
+        }
+        for (ProjectStatusEnum status : ProjectStatusEnum.values()) {
+            try {
+                java.lang.reflect.Method getCodeMethod = ProjectStatusEnum.class.getMethod("getStatusCode");
+                Object code = getCodeMethod.invoke(status);
+                if (!statusCode.equals(code)) {
+                    continue;
+                }
+                for (String methodName : new String[]{"getStatusDesc", "getDesc", "getDescription", "getStatusName"}) {
+                    try {
+                        java.lang.reflect.Method getDescMethod = ProjectStatusEnum.class.getMethod(methodName);
+                        Object desc = getDescMethod.invoke(status);
+                        return desc == null ? String.valueOf(statusCode) : String.valueOf(desc);
+                    } catch (NoSuchMethodException ignore) {
+                        // 继续尝试下一个方法名
+                    }
+                }
+                return String.valueOf(statusCode);
+            } catch (Exception ignore) {
+                // 继续尝试下一个枚举值
+            }
+        }
+        return String.valueOf(statusCode);
     }
 }
