@@ -165,4 +165,11 @@ public class AiProjectReportController {
         reportService.editSmallParams(id, editedKv);
         return CommonResult.success(true);
     }
+
+    @GetMapping("/{id}/confirm-parse")
+    @Operation(summary = "用户确认解析结果，PENDING_CONFIRM -> COMPLETED")
+    public CommonResult<Boolean> confirmParse(@PathVariable("id") Long id) {
+        reportService.confirmParse(id);
+        return CommonResult.success(true);
+    }
 }

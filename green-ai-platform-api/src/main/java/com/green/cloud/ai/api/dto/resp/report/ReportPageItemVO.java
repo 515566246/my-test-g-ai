@@ -85,4 +85,16 @@ public class ReportPageItemVO {
     // 别名，语义更清晰，前端展示"可研计算状态"使用这两个字段
     private Integer calculationStatus;
     private String calculationStatusDesc;
+
+    private String statusType;
+
+    /**
+     * 前端展示状态值，根据 statusType 取 status 或 calculationStatus
+     */
+    private String displayStatus;
+
+    /**
+     * 前端展示状态描述
+     */
+    private String displayStatusDesc;
 }

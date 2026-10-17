@@ -167,4 +167,6 @@ public interface AiProjectReportService {
     void editSmallParams(Long reportId, Map<String, Object> editedKv);
 
     List<AiProjectReport> listFeasibilityAndProposalReports(Long aiProjectId);
+
+    void confirmParse(Long id);
 }
