@@ -71,7 +71,7 @@ public class ShanxiProjectIntegrationServiceImpl {
         ShanxiProjectRequestDTO request = new ShanxiProjectRequestDTO();
         request.setProjectName(aiProject.getProjectName());
         request.setCoordinate(JSONUtil.toJsonStr(aiProject.getCoordinate()));  // 直接取 JSON 字符串
-        request.setDevicePoints(JSONUtil.toJsonStr(aiProject.getWindTurbinePoints())); // 风机点位 JSON
+        request.setDevicePoints(JSONUtil.toJsonStr(aiProject.getWindTurbinePoints().stream().filter(v->!v.getIsReserve().equals(1)))); // 风机点位 JSON
         request.setCurrentProjectCapacity(aiProject.getCurrentProjectCapacity());
         request.setAiProjectId(aiProjectId);
         // 公司ID可从 aiProject 中获取，若没有则使用默认

@@ -25,5 +25,5 @@ public class WindTurbinePointDTO implements java.io.Serializable {
     private BigDecimal latitude;
 
     @Schema(description = "是否备选 0:否 1:是")
-    private Integer isAlternative;
+    private Integer isReserve;
 }
