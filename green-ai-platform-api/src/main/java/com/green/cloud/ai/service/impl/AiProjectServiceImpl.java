@@ -592,34 +592,27 @@ public class AiProjectServiceImpl extends ServiceImpl<AiProjectMapper, AiProject
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void updateVerifyInfo(AiProjectVerifyUpdateReqVO reqVO) {
-        // 1. 校验项目是否存在
         AiProject project = baseMapper.selectById(reqVO.getId());
         if (project == null) {
             throw new ServiceException(400, "项目不存在");
         }
-
-        // 2. 【核心逻辑】智能判断 isVerified
         Byte finalIsVerified = reqVO.getIsVerified();
-
-        // 规则：如果核查结论不为空，则强制标记为已核查 (1)
         if (StrUtil.isNotBlank(reqVO.getVerificationConclusion())) {
             finalIsVerified = 1;
         } else if (finalIsVerified == null) {
             finalIsVerified = 0;
         }
-
-        // 3. 构建更新条件
-        LambdaUpdateWrapper<AiProject> updateWrapper = Wrappers.lambdaUpdate(AiProject.class)
-                .eq(AiProject::getId, reqVO.getId())
-                .set(AiProject::getIsVerified, finalIsVerified)
-                .set(AiProject::getVerificationConclusion, reqVO.getVerificationConclusion())
-                .set(AiProject::getVerificationAttachments, reqVO.getVerificationAttachments())
-                // ===== 新增字段 =====
-                .set(AiProject::getLandformFeature, reqVO.getLandformFeature())
-                .set(AiProject::getHorstType, reqVO.getHorstType())
-                .set(AiProject::getIsSensitive, reqVO.getIsSensitive());
-        // 4. 执行更新
-        baseMapper.update(null, updateWrapper);
+        // 必须走 updateById，让 @TableField(typeHandler = JacksonTypeHandler.class) 生效；
+        // LambdaUpdateWrapper.set() 不会应用字段 typeHandler，直接传 List 会导致 PG 报 ArrayList 类型推断失败。
+        AiProject updateEntity = new AiProject();
+        updateEntity.setId(reqVO.getId());
+        updateEntity.setIsVerified(finalIsVerified);
+        updateEntity.setVerificationConclusion(reqVO.getVerificationConclusion());
+        updateEntity.setVerificationAttachments(reqVO.getVerificationAttachments());
+        updateEntity.setLandformFeature(reqVO.getLandformFeature());
+        updateEntity.setHorstType(reqVO.getHorstType());
+        updateEntity.setIsSensitive(reqVO.getIsSensitive());
+        baseMapper.updateById(updateEntity);
     }
 
     @Transactional(rollbackFor = Exception.class)
