@@ -150,12 +150,25 @@ public class AiProjectController {
                 aiProject.setBoosterStationLocations(updateReqDTO.getBoosterStationLocations());
             }
 
-            // 3. 标记为需要重跑
-            aiProject.setIsReturnProject((byte) 1);
+            // 3. 标记为需要重跑  不在标记冲泡，需要单独调用接口触发修改该值
+            aiProject.setIsReturnProject((byte) 0);
 
         } else {
             return CommonResult.error(400, "未检测到场区范围、风机点位或升压站位置的变更数据");
         }
+        service.updateAiProject(aiProject);
+        return CommonResult.success(true);
+    }
+
+    @ApiOperation("更新重跑项目状态 isReturnProject=1 重新计算  isReturnProject=0 不重新计算")
+    @PutMapping("/updateCalculateStatus/{projectId}")
+    @PermitAll
+    public CommonResult<Boolean> updateCalculateStatus(@PathVariable("projectId") Long projectId,@RequestParam("isReturnProject")  Byte isReturnProject) {
+        AiProject aiProject = service.getAiProject(projectId);
+        if (aiProject == null) {
+            return CommonResult.error(400, "项目不存在");
+        }
+        aiProject.setIsReturnProject(isReturnProject);
         service.updateAiProject(aiProject);
         return CommonResult.success(true);
     }
