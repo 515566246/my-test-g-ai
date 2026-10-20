@@ -72,6 +72,7 @@ public class ShanxiProjectIntegrationServiceImpl {
         request.setProjectName(aiProject.getProjectName());
         request.setCoordinate(JSONUtil.toJsonStr(aiProject.getCoordinate()));  // 直接取 JSON 字符串
         request.setDevicePoints(JSONUtil.toJsonStr(aiProject.getWindTurbinePoints().stream().filter(v->!v.getIsReserve().equals(1)))); // 风机点位 JSON
+        request.setBoosterStationLocations(JSONUtil.toJsonStr(aiProject.getBoosterStationLocations().stream().filter(v->v.getIsBest().equals(1)))); //升压站取最优创建
         request.setCurrentProjectCapacity(aiProject.getCurrentProjectCapacity());
         request.setAiProjectId(aiProjectId);
         // 公司ID可从 aiProject 中获取，若没有则使用默认
@@ -202,7 +203,7 @@ public class ShanxiProjectIntegrationServiceImpl {
         dto.setIsTerrainImage(0);          // 无地形图
         dto.setIsHaveDevicePoints(0);      // 无风机点位文件标识（实际点位通过 devicePoints 字段传入）
         dto.setTerrainImageFile("[]");     // 地形图文件为空
-        dto.setBoosterStationLocations("[]"); // 升压站坐标为空
+        dto.setBoosterStationLocations(request.getBoosterStationLocations()); // 升压站坐标为空
         dto.setUserBoosterStationAreaPoint("[]"); // 用户上传升压站区域为空
         dto.setDevicePointsPlane("[]");    // 风机点位平面坐标为空
         dto.setBoosterStationFilePath("[]"); // 升压站文件为空
