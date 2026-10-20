@@ -44,6 +44,7 @@ import java.util.stream.Collectors;
 /**
  *  服务实现类
  */
+
 @Slf4j
 @Service
 public class AiProjectServiceImpl extends ServiceImpl<AiProjectMapper, AiProject> implements AiProjectService {
