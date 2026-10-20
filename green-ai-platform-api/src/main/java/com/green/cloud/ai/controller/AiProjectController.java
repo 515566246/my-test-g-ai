@@ -8,11 +8,15 @@ import com.green.cloud.ai.api.dto.resp.ai.OverviewStatisticsRespVO;
 import com.green.cloud.ai.api.dto.resp.ai.ProjectOverlapRespVO;
 import com.green.cloud.ai.api.dto.resp.ai.ProvinceStatisticsRespVO;
 import com.green.cloud.ai.entity.AiProject;
+import com.green.cloud.ai.entity.ProjectRelation;
+import com.green.cloud.ai.enums.ProjectRelationCreateTypeEnum;
 import com.green.cloud.ai.enums.ProjectStageEnum;
 import com.green.cloud.ai.infrastructure.RouteConstant;
 import com.green.cloud.ai.service.AiProjectService;
+import com.green.cloud.ai.service.ProjectRelationService;
 import com.green.cloud.framework.common.pojo.CommonResult;
 import com.green.cloud.framework.common.pojo.PageResult;
+import com.green.cloud.product.wind.enums.project.ProjectStatusEnum;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import lombok.RequiredArgsConstructor;
@@ -38,6 +42,7 @@ import java.util.stream.Collectors;
 public class AiProjectController {
 
     private final AiProjectService service;
+    private final ProjectRelationService projectRelationService;
 
     @ApiOperation("创建")
     @PostMapping("/create")
@@ -167,6 +172,12 @@ public class AiProjectController {
         AiProject aiProject = service.getAiProject(projectId);
         if (aiProject == null) {
             return CommonResult.error(400, "项目不存在");
+        }
+        ProjectRelation relation = projectRelationService.getByAiProjectIdCreateType(projectId, ProjectRelationCreateTypeEnum.AI_CALCULATION.getCode());
+        if(relation!=null){
+            if (!relation.getReportProjectStatus().equals(ProjectStatusEnum.COMPLETED.getStatusCode())) {
+                return CommonResult.error(400, "项目计算中，无法修改重新计算状态");
+            }
         }
         aiProject.setIsReturnProject(isReturnProject);
         service.updateAiProject(aiProject);
