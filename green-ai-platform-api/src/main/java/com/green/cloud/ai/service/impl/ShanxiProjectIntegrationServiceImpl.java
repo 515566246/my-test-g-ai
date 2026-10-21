@@ -3,6 +3,8 @@ package com.green.cloud.ai.service.impl;
 
 import cn.hutool.json.JSONUtil;
 import com.green.cloud.ai.ShanxiProjectConstant;
+import com.green.cloud.ai.api.dto.req.ai.BoosterStationLocationDTO;
+import com.green.cloud.ai.api.dto.req.ai.WindTurbinePointDTO;
 import com.green.cloud.ai.controller.dto.ShanxiProjectRequestDTO;
 import com.green.cloud.ai.entity.AiProject;
 import com.green.cloud.ai.entity.ProjectRelation;
@@ -26,8 +28,11 @@ import org.springframework.util.Assert;
 import org.springframework.web.bind.annotation.GetMapping;
 
 import java.math.BigDecimal;
+import java.util.Collections;
+import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 @Service
 @Slf4j
@@ -60,25 +65,39 @@ public class ShanxiProjectIntegrationServiceImpl {
      */
     public Long createProjectFromAiProject(Long aiProjectId) {
         log.info("【陕西项目集成】根据 ai_project ID 创建可研项目，aiProjectId: {}", aiProjectId);
-
-        // 1. 查询 ai_project 记录
         AiProject aiProject = aiProjectService.getAiProject(aiProjectId);
         if (aiProject == null) {
             throw new IllegalArgumentException("ai_project 记录不存在，ID: " + aiProjectId);
         }
 
-        // 2. 组装 ShanxiProjectRequestDTO
+        // 过滤不可用点位：isAvailable = 0 的点位不参与创建
+        List<WindTurbinePointDTO> availableTurbines = aiProject.getWindTurbinePoints() == null
+                ? Collections.emptyList()
+                : aiProject.getWindTurbinePoints().stream()
+                    .filter(Objects::nonNull)
+                    .filter(v -> v.getIsAvailable() == null || v.getIsAvailable() == 1)
+                    .filter(v -> !Integer.valueOf(1).equals(v.getIsReserve()))
+                    .collect(Collectors.toList());
+
+        List<BoosterStationLocationDTO> availableBoosters = aiProject.getBoosterStationLocations() == null
+                ? Collections.emptyList()
+                : aiProject.getBoosterStationLocations().stream()
+                    .filter(Objects::nonNull)
+                    .filter(v -> v.getIsAvailable() == null || v.getIsAvailable() == 1)
+                    .filter(v -> Integer.valueOf(1).equals(v.getIsBest()))
+                    .collect(Collectors.toList());
+
+        log.info("【陕西项目集成】可用点位过滤完成, aiProjectId={}, availableTurbineCount={}, availableBoosterCount={}",
+                aiProjectId, availableTurbines.size(), availableBoosters.size());
+
         ShanxiProjectRequestDTO request = new ShanxiProjectRequestDTO();
         request.setProjectName(aiProject.getProjectName());
-        request.setCoordinate(JSONUtil.toJsonStr(aiProject.getCoordinate()));  // 直接取 JSON 字符串
-        request.setDevicePoints(JSONUtil.toJsonStr(aiProject.getWindTurbinePoints().stream().filter(v->!v.getIsReserve().equals(1)))); // 风机点位 JSON
-        request.setBoosterStationLocations(JSONUtil.toJsonStr(aiProject.getBoosterStationLocations().stream().filter(v->v.getIsBest().equals(1)))); //升压站取最优创建
+        request.setCoordinate(JSONUtil.toJsonStr(aiProject.getCoordinate()));
+        request.setDevicePoints(JSONUtil.toJsonStr(availableTurbines));
+        request.setBoosterStationLocations(JSONUtil.toJsonStr(availableBoosters));
         request.setCurrentProjectCapacity(aiProject.getCurrentProjectCapacity());
         request.setAiProjectId(aiProjectId);
-        // 公司ID可从 aiProject 中获取，若没有则使用默认
         request.setCompanyId(defaultReportUserId);
-
-        // 3. 调用原有创建方法
         return createProject(request);
     }
 
