@@ -21,6 +21,7 @@ import com.green.cloud.ai.enums.ApprovalStatusEnum;
 import com.green.cloud.ai.enums.CreateFromEnum;
 import com.green.cloud.ai.enums.ProjectStageEnum;
 import com.green.cloud.ai.enums.UserShowEnum;
+import com.green.cloud.ai.infrastructure.configuration.WuhuanConfig;
 import com.green.cloud.ai.infrastructure.enums.ProjectReviewStageEnum;
 import com.green.cloud.ai.infrastructure.enums.ReviewStatusEnum;
 import com.green.cloud.ai.mapper.AiProjectMapper;
@@ -33,8 +34,10 @@ import jodd.util.StringUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.locationtech.jts.geom.*;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.*;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.client.RestTemplate;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -48,6 +51,12 @@ import java.util.stream.Collectors;
 @Slf4j
 @Service
 public class AiProjectServiceImpl extends ServiceImpl<AiProjectMapper, AiProject> implements AiProjectService {
+
+    @Autowired
+    private  WuhuanConfig wuhuanConfig;
+
+    @Autowired
+    private RestTemplate restTemplate;
 
     @Autowired
     private  AiProjectFileService aiProjectFileService;
@@ -177,6 +186,7 @@ public class AiProjectServiceImpl extends ServiceImpl<AiProjectMapper, AiProject
     @Override
     public void updateAiProject(AiProject entity) {
         baseMapper.updateById(entity);
+//        syncUnavailablePointsToThirdParty(entity);//等 三方写好在调用
     }
 
     @Override
@@ -1100,5 +1110,61 @@ public class AiProjectServiceImpl extends ServiceImpl<AiProjectMapper, AiProject
                     province, city, district, ids.size(), ids);
         }
         return totalDeleted;
+    }
+
+    /**
+     * 将项目中的不可用点位（isAvailable = 0）同步至第三方接口
+     * <p>
+     * 该调用为"尽力而为"：任何异常仅记录日志，不影响项目更新主流程。
+     *
+     * @param aiProject   已合并最新修改后的项目实体
+     */
+    private void syncUnavailablePointsToThirdParty(AiProject aiProject) {
+        Long aiProjectId = aiProject.getId();
+        List<WindTurbinePointDTO> unavailableTurbines = aiProject.getWindTurbinePoints() == null
+                ? Collections.emptyList()
+                : aiProject.getWindTurbinePoints().stream()
+                .filter(Objects::nonNull)
+                .filter(v -> Integer.valueOf(0).equals(v.getIsAvailable()))
+                .collect(Collectors.toList());
+
+        List<BoosterStationLocationDTO> unavailableBoosters = aiProject.getBoosterStationLocations() == null
+                ? Collections.emptyList()
+                : aiProject.getBoosterStationLocations().stream()
+                .filter(Objects::nonNull)
+                .filter(v -> Integer.valueOf(0).equals(v.getIsAvailable()))
+                .collect(Collectors.toList());
+
+        if (CollUtil.isEmpty(unavailableTurbines) && CollUtil.isEmpty(unavailableBoosters)) {
+            log.info("[更新项目] 无不可用点位，跳过第三方通知, aiProjectId={}", aiProjectId);
+            return;
+        }
+
+        String url = wuhuanConfig.getUnavailablePointsNotifyUrl();
+        if (url == null || url.trim().isEmpty()) {
+            log.warn("[更新项目] 未配置第三方不可用点位通知地址(wuhuan.unavailable-points-notify-url)，跳过通知, aiProjectId={}",
+                    aiProjectId);
+            return;
+        }
+
+        try {
+            Map<String, Object> body = new LinkedHashMap<>();
+            body.put("aiProjectId", aiProjectId);
+            body.put("unavailableTurbinePoints", unavailableTurbines);
+            body.put("unavailableBoosterStations", unavailableBoosters);
+
+            HttpHeaders headers = new HttpHeaders();
+            headers.setContentType(MediaType.APPLICATION_JSON);
+            HttpEntity<Map<String, Object>> requestEntity = new HttpEntity<>(body, headers);
+
+            log.info("[更新项目] 通知第三方不可用点位, url={}, aiProjectId={}, turbineCount={}, boosterCount={}",
+                    url, aiProjectId, unavailableTurbines.size(), unavailableBoosters.size());
+            ResponseEntity<String> response = restTemplate.exchange(url, HttpMethod.POST, requestEntity, String.class);
+            log.info("[更新项目] 第三方不可用点位通知完成, aiProjectId={}, status={}, body={}",
+                    aiProjectId, response.getStatusCode(), response.getBody());
+        } catch (Exception e) {
+            log.error("[更新项目] 第三方不可用点位通知失败（已忽略，不影响主流程）, aiProjectId={}",
+                    aiProjectId, e);
+        }
     }
 }
