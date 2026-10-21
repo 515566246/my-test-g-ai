@@ -26,4 +26,10 @@ public class WindTurbinePointDTO implements java.io.Serializable {
 
     @Schema(description = "是否备选 0:否 1:是")
     private Integer isReserve;
+
+    @Schema(description = "是否可用：1-可用（默认），0-不可用", example = "1")
+    private Integer isAvailable = 1;
+
+    @Schema(description = "备注说明", example = "该点位因地形/限制因素不可用")
+    private String remark;
 }

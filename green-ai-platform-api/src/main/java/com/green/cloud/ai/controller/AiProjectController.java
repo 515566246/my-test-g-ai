@@ -7,6 +7,8 @@ import com.green.cloud.ai.api.dto.req.ai.*;
 import com.green.cloud.ai.api.dto.resp.ai.OverviewStatisticsRespVO;
 import com.green.cloud.ai.api.dto.resp.ai.ProjectOverlapRespVO;
 import com.green.cloud.ai.api.dto.resp.ai.ProvinceStatisticsRespVO;
+import com.green.cloud.ai.api.dto.resp.report.SxRoadLineDataDTO;
+import com.green.cloud.ai.domain.rpc.ReportSxResultApi;
 import com.green.cloud.ai.entity.AiProject;
 import com.green.cloud.ai.entity.ProjectRelation;
 import com.green.cloud.ai.enums.ProjectRelationCreateTypeEnum;
@@ -249,4 +251,29 @@ public class AiProjectController {
     }
 
 
+
+    private final ReportSxResultApi reportSxResultApi;
+
+    @ApiOperation("获取项目道路线路数据")
+    @GetMapping("/roadLine/{projectId}")
+    @PermitAll
+    public CommonResult<SxRoadLineDataDTO> getRoadAndLineData(@PathVariable("projectId") Long projectId) {
+        AiProject aiProject = service.getAiProject(projectId);
+        if (aiProject == null) {
+            return CommonResult.error(400, "项目不存在");
+        }
+        ProjectRelation relation = projectRelationService.getByAiProjectIdCreateType(
+                projectId, ProjectRelationCreateTypeEnum.AI_CALCULATION.getCode());
+        if (relation == null || relation.getReportProjectId() == null) {
+            return CommonResult.error(400, "未查询到智能选址的可研项目关联");
+        }
+        Integer status = relation.getReportProjectStatus();
+        if (!ProjectStatusEnum.COMPLETED.getStatusCode().equals(status)) {
+            return CommonResult.error(400, "可研项目尚未计算完成，无法获取道路线路数据，当前状态: " + status);
+        }
+        SxRoadLineDataDTO result = reportSxResultApi
+                .getRoadAndLineData(relation.getReportProjectId())
+                .getCheckedData();
+        return CommonResult.success(result);
+    }
 }

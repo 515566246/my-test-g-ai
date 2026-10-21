@@ -17,4 +17,7 @@ public class WuhuanConfig {
     @Value("${wuhuan.env}")
     private String env;
 
+
+    @Value("${wuhuan.unavailable-points-notify-url:}")
+    private String unavailablePointsNotifyUrl;
 }

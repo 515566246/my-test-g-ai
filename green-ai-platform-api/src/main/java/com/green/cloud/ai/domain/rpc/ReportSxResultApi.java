@@ -1,5 +1,6 @@
 package com.green.cloud.ai.domain.rpc;
 
+import com.green.cloud.ai.api.dto.resp.report.SxRoadLineDataDTO;
 import com.green.cloud.framework.common.pojo.CommonResult;
 import com.green.cloud.sx.dto.SxProjectResultDTO;
 import org.springframework.cloud.openfeign.FeignClient;
@@ -31,4 +32,7 @@ public interface ReportSxResultApi {
     //通过可研项目iD 获取所有新增拆分参数
     @GetMapping("/rpc-api/report/sx/project/mapSplitParamResult/{projectId}")
     CommonResult<Map<String,String>> mapSplitParamResult(@PathVariable("projectId") Long projectId);
+
+    @GetMapping("/rpc-api/report/sx/project/{projectId}/roadLine")
+    CommonResult<SxRoadLineDataDTO> getRoadAndLineData(@PathVariable("projectId") Long projectId);
 }

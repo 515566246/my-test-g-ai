@@ -26,4 +26,10 @@ public class BoosterStationLocationDTO implements java.io.Serializable {
 
     @Schema(description = "是否最佳位置(0-否 1-是)")
     private Integer isBest;
+
+    @Schema(description = "是否可用：1-可用（默认），0-不可用", example = "1")
+    private Integer isAvailable = 1;
+
+    @Schema(description = "备注说明", example = "该点位占用基本农田不可用")
+    private String remark;
 }
