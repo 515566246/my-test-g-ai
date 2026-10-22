@@ -47,7 +47,7 @@ public class ReportParseClient {
         }
         try {
             //获取完整下载路径
-            String tempUrl = fileManageApi.getObjectKeyTempUrl(req.getFileUrl()).getCheckedData();
+            String tempUrl = fileManageApi.getObjectKeyTempUrlByBucket(reportParseConfig.getBucketName(),req.getFileUrl()).getCheckedData();
             log.info("[三方解析] 临时可研下载路径 reportId={}, tempUrl={}", req.getReportId(), tempUrl);
             HttpHeaders headers = new HttpHeaders();
             headers.setContentType(MediaType.APPLICATION_JSON);

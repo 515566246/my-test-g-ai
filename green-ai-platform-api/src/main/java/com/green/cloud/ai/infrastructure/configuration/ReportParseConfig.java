@@ -23,6 +23,8 @@ public class ReportParseConfig {
     /** 三方解析提交接口地址 */
     private String url;
 
+    private String bucketName;
+
     /** 解析结果回调地址 */
     private String callbackUrl;
 
