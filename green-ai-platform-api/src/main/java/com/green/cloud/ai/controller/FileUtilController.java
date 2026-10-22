@@ -19,7 +19,7 @@ import javax.annotation.security.PermitAll;
  */
 @RestController
 @RequestMapping(RouteConstant.API_PREFIX +"/api/file/")
-@Api(tags = "文件路完整路径获取")
+@Api(tags = "文件管理")
 @Slf4j
 @RequiredArgsConstructor
 public class FileUtilController {
@@ -36,8 +36,8 @@ public class FileUtilController {
     @ApiOperation("获取完整路径")
     @GetMapping("/getObjectKeyUrl")
     @PermitAll
-    public CommonResult<String> getObjectKeyUrl(String path) {
-        String result = fileManageApi.getObjectKeyUrl(path);
+    public CommonResult<String> getObjectKeyUrl(String bucketName,String path) {
+        String result = fileManageApi.getObjectKeyTempUrlByBucket(bucketName,path).getCheckedData();
         return CommonResult.success(result);
     }
 }
