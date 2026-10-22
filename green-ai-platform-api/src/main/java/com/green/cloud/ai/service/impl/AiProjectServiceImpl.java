@@ -29,6 +29,8 @@ import com.green.cloud.ai.service.AiProjectService;
 import com.green.cloud.framework.common.exception.ServiceException;
 import com.green.cloud.framework.common.pojo.PageResult;
 import com.green.cloud.framework.mybatis.core.query.LambdaQueryWrapperX;
+import com.green.cloud.framework.security.core.dto.AdminUserRespDTO;
+import com.green.cloud.framework.security.core.util.SecurityFrameworkUtils;
 import jodd.util.StringUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.locationtech.jts.geom.*;
@@ -50,7 +52,7 @@ import java.util.stream.Collectors;
 public class AiProjectServiceImpl extends ServiceImpl<AiProjectMapper, AiProject> implements AiProjectService {
 
     @Autowired
-    private  AiProjectFileService aiProjectFileService;
+    private AiProjectFileService aiProjectFileService;
     private static final GeometryFactory GEOMETRY_FACTORY = new GeometryFactory(new PrecisionModel(), 0);
 
 
@@ -554,36 +556,36 @@ public class AiProjectServiceImpl extends ServiceImpl<AiProjectMapper, AiProject
      * @param newStageCode 新的项目阶段代码
      */
     private void handleStageTimeUpdate(AiProject project, String newStageCode) {
-        // 1. 获取当前时间
         LocalDateTime now = LocalDateTime.now();
-
-        // 2. 将字符串代码转换为枚举
         ProjectStageEnum stageEnum = ProjectStageEnum.fromCode(newStageCode);
-
-        // 3. 如果枚举转换失败，则不处理
         if (stageEnum == null) {
             return;
         }
-
-        // 4. 根据 Enum 常量判断并设置对应的时间字段
+        Long operatorId = getCurrentOperatorId();
         switch (stageEnum) {
             case PROJECT_RESERVE:
                 project.setProjectReserveTime(now);
+                project.setProjectReserveOperatorId(operatorId);
                 break;
             case PROJECT_INITIATION:
                 project.setProjectInitiationTime(now);
+                project.setProjectInitiationOperatorId(operatorId);
                 break;
             case FEASIBILITY_REVIEW:
                 project.setFeasibilityReviewTime(now);
+                project.setFeasibilityReviewOperatorId(operatorId);
                 break;
             case INVESTMENT_DECISION:
                 project.setInvestmentDecisionTime(now);
+                project.setInvestmentDecisionOperatorId(operatorId);
                 break;
             case PROJECT_CONSTRUCTION:
                 project.setProjectConstructionTime(now);
+                project.setProjectConstructionOperatorId(operatorId);
                 break;
             case PROJECT_OPERATION:
                 project.setProjectOperationTime(now);
+                project.setProjectOperationOperatorId(operatorId);
                 break;
             default:
                 break;
@@ -842,33 +844,24 @@ public class AiProjectServiceImpl extends ServiceImpl<AiProjectMapper, AiProject
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void updateProjectStage(AiProjectStageUpdateReqVO reqVO) {
-        // 1. 校验项目是否存在
         AiProject project = baseMapper.selectById(reqVO.getId());
         if (project == null) {
             throw new ServiceException(400, "项目不存在");
         }
-
-        // 2. 校验阶段是否合法
         ProjectStageEnum newStageEnum = ProjectStageEnum.fromCode(reqVO.getNewStage());
         if (newStageEnum == null) {
             throw new ServiceException(400, "项目阶段不合法");
         }
-        // 3. 构建更新条件
-        LambdaUpdateWrapper<AiProject> updateWrapper = new LambdaUpdateWrapper<>();
-        updateWrapper.eq(AiProject::getId, reqVO.getId())
-                .set(AiProject::getProjectStage, reqVO.getNewStage());
-
-        // 4. 更新阶段时间（根据新阶段设置对应的时间字段）
+        project.setProjectStage(reqVO.getNewStage());
         handleStageTimeUpdate(project, reqVO.getNewStage());
-        // 5. 执行更新
-        baseMapper.update(null, updateWrapper);
+        baseMapper.updateById(project);
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void checkRequiredFilesAndProceed(AiProjectStageUpdateReqVO reqVO) {
-        Long aiProjectId=reqVO.getId();
-        String currentStage=reqVO.getNewStage();
+        Long aiProjectId = reqVO.getId();
+        String currentStage = reqVO.getNewStage();
         // 1. 查询当前阶段下，标记为必传 的文件记录
         List<AiProjectFile> requiredFiles = aiProjectFileService.list(Wrappers.lambdaQuery(AiProjectFile.class)
                 .eq(AiProjectFile::getAiProjectId, aiProjectId)
@@ -876,7 +869,7 @@ public class AiProjectServiceImpl extends ServiceImpl<AiProjectMapper, AiProject
                 .eq(AiProjectFile::getIsRequiredUpload, true)
         );
 
-        if(CollUtil.isEmpty(requiredFiles)){
+        if (CollUtil.isEmpty(requiredFiles)) {
             throw new ServiceException(400, "当前阶段缺少必传文件");
         }
 
@@ -884,7 +877,7 @@ public class AiProjectServiceImpl extends ServiceImpl<AiProjectMapper, AiProject
         for (AiProjectFile file : requiredFiles) {
             if (CollUtil.isEmpty(file.getFileUrlList())) {
                 // 抛出异常，拦截接口，提示具体缺失的文件类型
-                throw new ServiceException(400,String.format("当前阶段 [%s] 存在必传文件 [%s] 尚未上传，无法进行下一阶段操作",
+                throw new ServiceException(400, String.format("当前阶段 [%s] 存在必传文件 [%s] 尚未上传，无法进行下一阶段操作",
                         currentStage, file.getFileTypeTag()));
             }
         }
@@ -938,6 +931,7 @@ public class AiProjectServiceImpl extends ServiceImpl<AiProjectMapper, AiProject
         }
         return false;
     }
+
     /**
      * 获取经度
      */
@@ -1007,7 +1001,6 @@ public class AiProjectServiceImpl extends ServiceImpl<AiProjectMapper, AiProject
         }
         baseMapper.update(null, updateWrapper);
     }
-
 
 
     @Override
@@ -1100,5 +1093,15 @@ public class AiProjectServiceImpl extends ServiceImpl<AiProjectMapper, AiProject
                     province, city, district, ids.size(), ids);
         }
         return totalDeleted;
+    }
+
+    private Long getCurrentOperatorId() {
+        try {
+            AdminUserRespDTO adminUser = SecurityFrameworkUtils.getLoginUser().getAdminUser();
+            return adminUser == null ? null : adminUser.getId();
+        } catch (Exception e) {
+            log.warn("[阶段变更] 获取当前登录用户失败，操作人ID置空", e);
+            return null;
+        }
     }
 }
