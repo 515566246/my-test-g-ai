@@ -72,7 +72,7 @@ green:
     default-report-user-id: 888               # 默认可研项目创建用户ID
 report:
   parse:
-    url: http://third-party/api/parse/submit # 解析服务地址
+    url: http://172.16.14.71:9994/parse # 解析服务地址
     callback-url: http://ai-platform-gateway/ai-project/report/parse/callback
 
 

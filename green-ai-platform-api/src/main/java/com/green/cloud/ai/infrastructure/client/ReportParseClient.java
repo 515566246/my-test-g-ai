@@ -3,6 +3,7 @@ package com.green.cloud.ai.infrastructure.client;
 import com.green.cloud.ai.api.dto.req.report.ParseSubmitReqDTO;
 import com.green.cloud.ai.infrastructure.configuration.ReportParseConfig;
 import com.green.cloud.framework.common.util.json.JsonUtils;
+import com.green.cloud.obs.FileManageApi;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
@@ -26,6 +27,8 @@ public class ReportParseClient {
 
     @Resource
     private RestTemplate restTemplate;
+    @Resource
+    private FileManageApi fileManageApi;
 
     @Resource
     private ReportParseConfig reportParseConfig;
@@ -43,6 +46,9 @@ public class ReportParseClient {
             return null;
         }
         try {
+            //获取完整下载路径
+            String tempUrl = fileManageApi.getObjectKeyTempUrl(req.getFileUrl()).getCheckedData();
+            log.info("[三方解析] 临时可研下载路径 reportId={}, tempUrl={}", req.getReportId(), tempUrl);
             HttpHeaders headers = new HttpHeaders();
             headers.setContentType(MediaType.APPLICATION_JSON);
             headers.set("X-App-Key", reportParseConfig.getAppKey());
@@ -50,7 +56,7 @@ public class ReportParseClient {
             Map<String, Object> body = new HashMap<>();
             body.put("bizId", req.getReportId());
             body.put("reportType", req.getReportType());
-            body.put("fileUrl", req.getFileUrl());
+            body.put("fileUrl", tempUrl);
             body.put("fileName", req.getFileName());
             body.put("callbackUrl", req.getCallbackUrl());
             HttpEntity<Map<String, Object>> requestEntity = new HttpEntity<>(body, headers);
