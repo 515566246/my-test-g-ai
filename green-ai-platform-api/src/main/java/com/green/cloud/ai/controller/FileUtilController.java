@@ -28,9 +28,16 @@ public class FileUtilController {
     private FileManageApi fileManageApi;
 
     @ApiOperation("获取临时完整路径")
-    @GetMapping("/create")
+    @GetMapping("/getObjectKeyTempUrl")
     @PermitAll
     public CommonResult<String> create(String path) {
         return fileManageApi.getObjectKeyTempUrl(path);
+    }
+    @ApiOperation("获取完整路径")
+    @GetMapping("/getObjectKeyUrl")
+    @PermitAll
+    public CommonResult<String> getObjectKeyUrl(String path) {
+        String result = fileManageApi.getObjectKeyUrl(path);
+        return CommonResult.success(result);
     }
 }
