@@ -27,7 +27,7 @@ public class SxRoadLineDataDTO {
     private RoadMap roadMap;
 
     @ApiModelProperty("35kV 集电线路数据（含线路走向、回路、geo文件等）")
-    private Line35Kv line35Kv;
+    private CollectorLineRoutingDiagram line35Kv;
 
     @Data
     @JsonIgnoreProperties(ignoreUnknown = true)
