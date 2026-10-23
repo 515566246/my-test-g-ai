@@ -31,6 +31,7 @@ import com.green.cloud.product.wind.enums.project.ProjectStatusEnum;
 import com.green.cloud.product.wind.enums.project.ProjectTypeEnum;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import javax.annotation.Resource;
 import java.math.BigDecimal;
@@ -541,6 +542,7 @@ public class AiProjectReportServiceImpl implements AiProjectReportService {
     private ReportParseResultHandlerFactory reportParseResultHandlerFactory;
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public Long uploadReport(UploadReportReqDTO reqVO) {
         if (ReportTypeEnum.getByCode(reqVO.getReportType()) == null) {
             throw new IllegalArgumentException("非法的报告类型: " + reqVO.getReportType());

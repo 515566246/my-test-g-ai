@@ -108,6 +108,7 @@ public class AiProjectReportController {
 
     @PostMapping("/upload")
     @Operation(summary = "上传报告并提交三方解析")
+    @PermitAll
     public CommonResult<Long> upload(@Valid @RequestBody UploadReportReqDTO reqVO) {
         return CommonResult.success(reportService.uploadReport(reqVO));
     }
