@@ -265,6 +265,8 @@ public class SxRoadLineDataDTO {
         private String loop;
         @ApiModelProperty("回路实体")
         private List<Loop> loops;
+        @ApiModelProperty("地图GeoJson")
+        private MapGeoJson mapGeoJson;
     }
 
     @Data
@@ -344,5 +346,36 @@ public class SxRoadLineDataDTO {
         private String specialnote;
         @ApiModelProperty("临时道路长度(m)")
         private Double temproadlength;
+    }
+    @Data
+    public static class MapGeoJson {
+        private String type;
+        private List<MapGeoJsonFeature> features;
+    }
+
+    @Data
+    public static class MapGeoJsonFeature {
+        private String type;
+        private MapGeoJsonGeometry geometry;
+        private MapGeoJsonProperties properties;
+    }
+
+    @Data
+    public static class MapGeoJsonGeometry {
+        private String type;
+        private List<List<Double>> coordinates;
+    }
+
+    @Data
+    public static class MapGeoJsonProperties {
+        private String name;
+        private String type;
+        private String loopname;
+
+        @JsonProperty("length_m")
+        private Double lengthM;
+
+        @JsonProperty("edge_index")
+        private Integer edgeIndex;
     }
 }
