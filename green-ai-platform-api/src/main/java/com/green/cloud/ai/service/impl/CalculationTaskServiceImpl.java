@@ -13,6 +13,7 @@ import com.green.cloud.ai.entity.CalculationTask;
 import com.green.cloud.ai.entity.SiteSelectionConfig;
 import com.green.cloud.ai.enums.CalculationTaskEnum;
 import com.green.cloud.ai.infrastructure.configuration.WuhuanConfig;
+import com.green.cloud.ai.infrastructure.enums.WindSpeedDeviceEnum;
 import com.green.cloud.ai.mapper.CalculationTaskMapper;
 import com.green.cloud.ai.service.AiProjectService;
 import com.green.cloud.ai.service.CalculationTaskService;
@@ -31,6 +32,7 @@ import org.springframework.web.client.RestTemplate;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -238,7 +240,7 @@ public class CalculationTaskServiceImpl extends ServiceImpl<CalculationTaskMappe
         requestDTO.setTaskId(task.getTaskId());
         requestDTO.setAiProjects(aiProjects);
         requestDTO.setCalculationAreaCode(task.getCalculationAreaCode());
-
+        requestDTO.setDevices(Arrays.asList(WindSpeedDeviceEnum.values()));
         // 构造回调地址 (示例：根据当前任务ID构造回调路径)
 //        String callbackUrl = wuhuanConfig.getTaskUrl() + "/callback/" + task.getTaskId();
 //        requestDTO.setCallbackUrl(callbackUrl);
