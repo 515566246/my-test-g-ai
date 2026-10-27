@@ -23,6 +23,7 @@ import com.green.cloud.ai.enums.ProjectStageEnum;
 import com.green.cloud.ai.enums.UserShowEnum;
 import com.green.cloud.ai.infrastructure.enums.ProjectReviewStageEnum;
 import com.green.cloud.ai.infrastructure.enums.ReviewStatusEnum;
+import com.green.cloud.ai.infrastructure.enums.WindSpeedDeviceEnum;
 import com.green.cloud.ai.mapper.AiProjectMapper;
 import com.green.cloud.ai.service.AiProjectFileService;
 import com.green.cloud.ai.service.AiProjectService;
@@ -195,10 +196,19 @@ public class AiProjectServiceImpl extends ServiceImpl<AiProjectMapper, AiProject
     public PageResult<AiProjectRespDTO> getAiProjectPage(AiProjectPageReqVO pageQuery) {
         LambdaQueryWrapper<AiProject> queryWrapper = buildQueryWrapper(pageQuery);
         PageResult<AiProject> selectPageResult = baseMapper.selectPage(pageQuery, queryWrapper);
-
-
+        List<AiProjectRespDTO> dtoList = BeanUtil.copyToList(selectPageResult.getList(), AiProjectRespDTO.class);
+        // 根据推荐机型编号回填推荐机型名称
+        for (AiProjectRespDTO dto : dtoList) {
+            if (dto == null || StrUtil.isBlank(dto.getRecommendedModel())) {
+                continue;
+            }
+            WindSpeedDeviceEnum device = WindSpeedDeviceEnum.getByDeviceCode(dto.getRecommendedModel());
+            if (device != null) {
+                dto.setDeviceModel(device.getDeviceModel());
+            }
+        }
         PageResult<AiProjectRespDTO> pageResult = new PageResult<>();
-        pageResult.setList(BeanUtil.copyToList(selectPageResult.getList(), AiProjectRespDTO.class));
+        pageResult.setList(dtoList);
         pageResult.setTotal(selectPageResult.getTotal());
         pageResult.setPageNo(selectPageResult.getPageNo());
         pageResult.setPageSize(selectPageResult.getPageSize());
