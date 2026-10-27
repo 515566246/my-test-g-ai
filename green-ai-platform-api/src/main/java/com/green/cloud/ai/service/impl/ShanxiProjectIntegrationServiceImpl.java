@@ -1,6 +1,7 @@
 package com.green.cloud.ai.service.impl;
 
 
+import cn.hutool.core.util.StrUtil;
 import cn.hutool.json.JSONUtil;
 import com.green.cloud.ai.ShanxiProjectConstant;
 import com.green.cloud.ai.api.dto.req.ai.BoosterStationLocationDTO;
@@ -9,6 +10,7 @@ import com.green.cloud.ai.controller.dto.ShanxiProjectRequestDTO;
 import com.green.cloud.ai.entity.AiProject;
 import com.green.cloud.ai.entity.ProjectRelation;
 import com.green.cloud.ai.enums.ProjectRelationCreateTypeEnum;
+import com.green.cloud.ai.infrastructure.enums.WindSpeedDeviceEnum;
 import com.green.cloud.ai.service.AiProjectService;
 import com.green.cloud.ai.service.ProjectRelationService;
 import com.green.cloud.ai.service.ReportProjectService;
@@ -99,6 +101,9 @@ public class ShanxiProjectIntegrationServiceImpl {
         request.setCurrentProjectCapacity(aiProject.getCurrentProjectCapacity());
         request.setAiProjectId(aiProjectId);
         request.setCompanyId(defaultReportUserId);
+        request.setRecommendedModel(aiProject.getRecommendedModel());
+        log.info("【陕西项目集成】推荐机型透传, aiProjectId={}, recommendedModel={}",
+                aiProjectId, aiProject.getRecommendedModel());
         return createProject(request);
     }
 
@@ -211,6 +216,16 @@ public class ShanxiProjectIntegrationServiceImpl {
         dto.setStorageHours(ShanxiProjectConstant.STORAGE_HOURS);
         // 储能租赁单价（万元/MWh/年），不配置时填0
         dto.setRentalUnitPrice(ShanxiProjectConstant.RENTAL_UNIT_PRICE);
+        // 倾向设备编码：优先使用 ai_project.recommended_model，为空时保持空串 写入到 Version 中，防止出问题
+        if (StrUtil.isNotEmpty(request.getRecommendedModel())) {
+            WindSpeedDeviceEnum byDeviceCode = WindSpeedDeviceEnum.getByDeviceCode(request.getRecommendedModel());
+            if (byDeviceCode != null) {
+                //Uu5omo2u,6.25,1
+                String preferDeviceCodes =byDeviceCode.getDeviceCode() + "," + byDeviceCode.getRatedPowerMw() + ",1";
+                dto.setPreferDeviceCodes(preferDeviceCodes);
+            }
+        }
+
 
         // ===== 步骤与标识 =====
         dto.setStep(1);                // 第一步

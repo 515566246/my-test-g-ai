@@ -29,4 +29,7 @@ public class ShanxiProjectRequestDTO {
 
     // 公司ID（如果不传则使用默认值）
     private Long companyId;
+
+    /** 推荐机型编号（来自 ai_project.recommended_model），非空时写入可研的 preferDeviceCodes */
+    private String recommendedModel;
 }
