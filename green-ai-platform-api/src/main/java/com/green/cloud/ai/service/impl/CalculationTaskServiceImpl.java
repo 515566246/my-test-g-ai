@@ -91,7 +91,7 @@ public class CalculationTaskServiceImpl extends ServiceImpl<CalculationTaskMappe
     public void retryCalculationTask(String taskId) {
         CalculationTask task = getTaskByTaskId(taskId);
         if (task == null) {
-            throw new IllegalArgumentException("任务不存在，ID: " + taskId);
+            throw new ServiceException(400,"任务不存在，ID: " + taskId);
         }
         // 重新将状态置为进行中
         task.setCalculationStatus(CalculationTaskEnum.IN_PROGRESS.getCode());

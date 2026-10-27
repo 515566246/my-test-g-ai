@@ -9,6 +9,7 @@ import com.green.cloud.ai.entity.AiProject;
 import com.green.cloud.ai.infrastructure.enums.BidReportDictEnum;
 import com.green.cloud.ai.service.AiProjectService;
 import com.green.cloud.ai.service.sxreport.builder.*;
+import com.green.cloud.framework.common.exception.ServiceException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
@@ -308,12 +309,12 @@ public class SxReportParamServiceImpl implements SxReportParamService {
      *
      * @param aiProjectId AI 项目 ID
      * @return AiProject
-     * @throws IllegalArgumentException 项目不存在
+     * @throws ServiceException 项目不存在
      */
     private AiProject loadProject(Long aiProjectId) {
         AiProject project = aiProjectService.getAiProject(aiProjectId);
         if (project == null) {
-            throw new IllegalArgumentException("AI 项目不存在: " + aiProjectId);
+            throw new ServiceException(400,"AI 项目不存在: " + aiProjectId);
         }
         return project;
     }

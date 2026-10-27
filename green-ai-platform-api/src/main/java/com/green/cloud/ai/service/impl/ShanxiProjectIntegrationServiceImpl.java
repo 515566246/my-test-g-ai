@@ -13,6 +13,7 @@ import com.green.cloud.ai.service.AiProjectService;
 import com.green.cloud.ai.service.ProjectRelationService;
 import com.green.cloud.ai.service.ReportProjectService;
 import com.green.cloud.ai.util.ShanxiDynamicParamCalculator;
+import com.green.cloud.framework.common.exception.ServiceException;
 import com.green.cloud.framework.common.pojo.CommonResult;
 import com.green.cloud.product.wind.api.project.ProjectApi;
 import com.green.cloud.product.wind.api.project.ProjectDetailApi;
@@ -67,7 +68,7 @@ public class ShanxiProjectIntegrationServiceImpl {
         log.info("【陕西项目集成】根据 ai_project ID 创建可研项目，aiProjectId: {}", aiProjectId);
         AiProject aiProject = aiProjectService.getAiProject(aiProjectId);
         if (aiProject == null) {
-            throw new IllegalArgumentException("ai_project 记录不存在，ID: " + aiProjectId);
+            throw new ServiceException(400,"ai_project 记录不存在，ID: " + aiProjectId);
         }
 
         // 过滤不可用点位：isAvailable = 0 的点位不参与创建

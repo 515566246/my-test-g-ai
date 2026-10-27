@@ -8,6 +8,7 @@ import com.green.cloud.ai.entity.AiProjectFile;
 import com.green.cloud.ai.enums.ProjectStageFileSubEnum;
 import com.green.cloud.ai.infrastructure.RouteConstant;
 import com.green.cloud.ai.service.AiProjectFileService;
+import com.green.cloud.framework.common.exception.ServiceException;
 import com.green.cloud.framework.common.pojo.CommonResult;
 import com.green.cloud.framework.common.pojo.PageResult;
 import io.swagger.annotations.Api;
@@ -142,7 +143,7 @@ public class AiProjectFileController {
     public CommonResult<Boolean> assignTask(@RequestBody AiProjectFileSaveReqVO assignReqVO) {
         // 确保传入了ID
         if (assignReqVO.getId() == null) {
-            throw new IllegalArgumentException("分配任务时ID不能为空");
+            throw new ServiceException(400,"分配任务时ID不能为空");
         }
         service.updateAiProjectFile(assignReqVO);
         return CommonResult.success(true);
