@@ -29,6 +29,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.client.RestTemplate;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -229,6 +230,7 @@ public class CalculationTaskServiceImpl extends ServiceImpl<CalculationTaskMappe
         SiteSelectionConfig configToUse = task.getConfigContent();
         if (configToUse == null) {
             configToUse = siteSelectionConfigService.getLastSiteSelectionConfig();
+            configToUse.setCapacity(BigDecimal.valueOf(0));
             task.setConfigContent(configToUse);
         }
         List<AiProject> aiProjects = aiProjectService.listForConfig(configToUse.getExcludeAssigned(),configToUse.getExcludeVerified());
