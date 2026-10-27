@@ -3,7 +3,6 @@ package com.green.cloud.ai.controller.dto;
 
 import com.green.cloud.ai.entity.AiProject;
 import com.green.cloud.ai.entity.SiteSelectionConfig;
-import com.green.cloud.ai.infrastructure.enums.WindSpeedDeviceEnum;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -32,7 +31,7 @@ public class CalculationTaskRequestDTO {
 //    @Schema(description = "回调接口路径", required = true)
 //    private String callbackUrl;
 
-    @Schema(description = "全部可选风机机型配置列表(枚举包含 deviceCode/minWindSpeed/maxWindSpeed/singleCapacity)，提交给三方用于选址计算",
+    @Schema(description = "全部可选风机机型配置列表(包含 deviceCode/minWindSpeed/maxWindSpeed/singleCapacity)，提交给三方用于选址计算",
             example = "[{\"deviceCode\":\"Fe00texz\",\"minWindSpeed\":0.1,\"maxWindSpeed\":4.8,\"singleCapacity\":5}]", required = false)
-    private List<WindSpeedDeviceEnum> devices;
+    private List<WindSpeedDeviceDTO> devices;
 }
