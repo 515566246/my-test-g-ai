@@ -218,8 +218,10 @@ public class ShanxiProjectIntegrationServiceImpl {
         dto.setRentalUnitPrice(ShanxiProjectConstant.RENTAL_UNIT_PRICE);
         // 倾向设备编码：优先使用 ai_project.recommended_model，为空时保持空串 写入到 Version 中，防止出问题
         if (StrUtil.isNotEmpty(request.getRecommendedModel())) {
+            log.info("【陕西项目集成】使用推荐机型: recommendedModel={}", request.getRecommendedModel());
             WindSpeedDeviceEnum byDeviceCode = WindSpeedDeviceEnum.getByDeviceCode(request.getRecommendedModel());
             if (byDeviceCode != null) {
+                log.info("【陕西项目集成】推荐机型对应设备枚举 deviceCode={}, ratedPowerMw={}", byDeviceCode.getDeviceCode(), byDeviceCode.getRatedPowerMw());
                 //Uu5omo2u,6.25,1
                 String preferDeviceCodes =byDeviceCode.getDeviceCode() + "," + byDeviceCode.getRatedPowerMw() + ",1";
                 dto.setPreferDeviceCodes(preferDeviceCodes);
@@ -258,7 +260,7 @@ public class ShanxiProjectIntegrationServiceImpl {
 
         // ===== 归属公司 =====
         dto.setCompanyId(request.getCompanyId()); // 公司ID（项目归属）
-
+        log.info("【陕西智能选址，构建科研参数1】buildStep1Request: dto={}", JSONUtil.toJsonStr(dto));
         return dto;
     }
 
