@@ -2,6 +2,7 @@ package com.green.cloud.ai.service.impl;
 
 import com.green.cloud.ai.api.dto.req.ai.FileContent;
 import com.green.cloud.ai.api.dto.resp.ai.AiProjectFileRespDTO;
+import com.green.cloud.ai.domain.rpc.ReportSxResultApi;
 import com.green.cloud.ai.entity.AiProject;
 import com.green.cloud.ai.enums.ProjectStageFileEnum;
 import com.green.cloud.ai.service.*;
@@ -13,6 +14,7 @@ import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import javax.annotation.Resource;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
@@ -34,6 +36,9 @@ public class InvestDecisionCalServiceImpl implements InvestDecisionCalService {
     private AiProjectService aiProjectService;
     @Autowired
     private AiProjectFileService aiProjectFileService;
+    @Resource
+    private ReportSxResultApi reportSxResultApi;
+
 
     @Override
     public Map<String, Object> calcInvestDecision(Map<String, Object> params) {
@@ -43,6 +48,8 @@ public class InvestDecisionCalServiceImpl implements InvestDecisionCalService {
         String mobile = adminUser.getMobile();
         Map<String, Object> resultMap = new HashMap<>();
         Long aiProjectId = (Long) params.get("${aiProjectId}");
+        Long fsProjectId = (Long) params.get("${FsProjectId}");
+
         String toNode = (String) params.get("${toNode}");
         String companyName = (String) params.get("${companyName}");//默认用户的公司名称
         AiProject aiProject = aiProjectService.getAiProject(aiProjectId);
@@ -60,8 +67,8 @@ public class InvestDecisionCalServiceImpl implements InvestDecisionCalService {
                         f -> f.getRecognitionContent().getObtainDate(),
                         Comparator.nullsLast(Comparator.naturalOrder()))).toList();
 
-        // todo 获取报告参数
-        Map<String, Object> reportParams =new HashMap<>();
+        //获取报告参数
+        Map<String, String> reportParams = reportSxResultApi.listReportParamResult(fsProjectId).getCheckedData();
 
         // 用户填写的请示公司（可编辑）
         String requestCompanyId = (String) params.get("${requestCompanyId}");
@@ -304,7 +311,7 @@ public class InvestDecisionCalServiceImpl implements InvestDecisionCalService {
      *
      * 取不到值时返回空。
      */
-    private String buildEquityIrrOpinion(Map<String, Object> reportParams) {
+    private String buildEquityIrrOpinion(Map<String, String> reportParams) {
 
         // ==================== 1. 取资本金内部收益率 ====================
         BigDecimal equityIrr = getBigDecimal(reportParams, "${equity_after_tax_internal_rate}");
@@ -336,7 +343,7 @@ public class InvestDecisionCalServiceImpl implements InvestDecisionCalService {
      *   2. 已取得 / 未取得支持性文件
      *   3. 可研审查
      */
-    private String buildPreProgDesc(Map<String, Object> reportParams,
+    private String buildPreProgDesc(Map<String, String> reportParams,
                                     List<AiProjectFileRespDTO> listProjectFileResp) {
 
         StringBuilder preProg = new StringBuilder();
@@ -441,7 +448,7 @@ public class InvestDecisionCalServiceImpl implements InvestDecisionCalService {
      *
      * 没有贷款意向书时返回空。
      */
-    private String buildFundSourceDesc(Map<String, Object> reportParams,
+    private String buildFundSourceDesc(Map<String, String> reportParams,
                                        List<AiProjectFileRespDTO> listProjectFileResp) {
 
         // ==================== 1. 找"贷款意向书"文件 ====================
@@ -497,7 +504,7 @@ public class InvestDecisionCalServiceImpl implements InvestDecisionCalService {
     }
 
     /** 安全取 BigDecimal */
-    private  BigDecimal getBigDecimal(Map<String, Object> params, String key) {
+    private  BigDecimal getBigDecimal(Map<String, String> params, String key) {
         if (params == null) return null;
         Object o = params.get(key);
         if (o == null) return null;
@@ -574,7 +581,7 @@ public class InvestDecisionCalServiceImpl implements InvestDecisionCalService {
      *   年等效满负荷利用小时数{年等效满负荷小时}h等边界条件测算，{投资描述}
      *   项目资金内部收益率为6.6%，满足集团公司投资收益要求。
      */
-    private String buildPowerInvestmentDesc(Map<String, Object> reportParams) {
+    private String buildPowerInvestmentDesc(Map<String, String> reportParams) {
 
         // ==================== 1. 限电率（单个值） ====================
         String curtailmentRate = getStr(reportParams, "${curtailment_rate_single}");
@@ -643,7 +650,7 @@ public class InvestDecisionCalServiceImpl implements InvestDecisionCalService {
      *      ${unit_kw_static_investment}、${unit_kw_dynamic_investment}）判断是否有"含送出"数据
      *   3. 两边都有 -> 完整版；只有不含送出 -> 简版
      */
-    private String buildInvestmentDesc(Map<String, Object> reportParams) {
+    private String buildInvestmentDesc(Map<String, String> reportParams) {
 
         // 不含送出（部分）
         String staticPart = getStr(reportParams, "${static_investment}");
@@ -794,7 +801,7 @@ public class InvestDecisionCalServiceImpl implements InvestDecisionCalService {
      *   根据接入系统设计报告，项目拟新建1座${升压站电压}升压站，以1回${升压站电压}线路接入【接入站名称】，
      *   送出线路约【送出距离】km，导线截面${导线截面}。
      */
-    private String buildGridAnlyDesc(Map<String, Object> reportParams,
+    private String buildGridAnlyDesc(Map<String, String> reportParams,
                                          List<AiProjectFileRespDTO> supDocs) {
 
         // ==================== 1. 取参数 ====================
@@ -862,7 +869,7 @@ public class InvestDecisionCalServiceImpl implements InvestDecisionCalService {
      *        ${booster_station_construction_type} = "新建" -> 升压站及风机基础
      *        非新建（扩建） -> 风机基础
      */
-    private String buildLandUseDesc(Map<String, Object> reportParams,
+    private String buildLandUseDesc(Map<String, String> reportParams,
                                     List<AiProjectFileRespDTO> supDocs) {
 
         // ==================== 1. 找"用地预审"文件 ====================
@@ -1018,7 +1025,7 @@ public class InvestDecisionCalServiceImpl implements InvestDecisionCalService {
      *        电缆直埋 -> 电缆线路约xxkm
      *   4. 弃电率：${限电比例}，取不到时返回空
      */
-    private String buildAbsorpAnlyDesc(Map<String, Object> reportParams) {
+    private String buildAbsorpAnlyDesc(Map<String, String> reportParams) {
 
         // ==================== 1. 取参数 ====================
         String voltage = getStr(reportParams, "${proposed_connected_rated_voltage_substation}"); // 升压站额定电压
@@ -1124,7 +1131,7 @@ public class InvestDecisionCalServiceImpl implements InvestDecisionCalService {
      *   本项目{升压站类型}新建1座{升压站额定电压}升压站以一回{升压站额定电压}{送出线路方式}
      *   接入{接入站名称}。{送出工程描述}本项目集电线路采用{集电线路铺设方式}方式。{集电线路长度}。
      */
-    private String buildDeliveryAndCollectorLineDesc(Map<String, Object> reportParams) {
+    private String buildDeliveryAndCollectorLineDesc(Map<String, String> reportParams) {
 
         // ==================== 1. 取参数 ====================
         // 升压站
@@ -1192,7 +1199,7 @@ public class InvestDecisionCalServiceImpl implements InvestDecisionCalService {
      *   限电年上网电量 = 年上网电量 * 限电比例%
      *   限电等效满负荷小时数 = 等效满负荷小时数 * 限电比例%
      */
-    private String buildPowerLimitDesc(Map<String, Object> reportParams) {
+    private String buildPowerLimitDesc(Map<String, String> reportParams) {
         // ---------- 1. 取参数 ----------
         String curtailmentRateStr = getStr(reportParams, "${curtailment_rate_single}");       // 限电比例(%)
         String yearPowerStr = getStr(reportParams, "${projectSelectedDeviceYearPower}");     // 年上网电量(万kWh)
@@ -1224,7 +1231,7 @@ public class InvestDecisionCalServiceImpl implements InvestDecisionCalService {
     }
 
     /** 取值：null 或空返回空串 */
-    private  String getStr(Map<String, Object> params, String key) {
+    private  String getStr(Map<String, String> params, String key) {
         if (params == null) return "";
         Object o = params.get(key);
         return o == null ? "" : o.toString().trim();

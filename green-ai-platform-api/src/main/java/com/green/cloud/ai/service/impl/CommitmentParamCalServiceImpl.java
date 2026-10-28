@@ -1,15 +1,15 @@
 package com.green.cloud.ai.service.impl;
 
 import com.green.cloud.ai.api.dto.resp.ai.AiProjectFileRespDTO;
+import com.green.cloud.ai.domain.rpc.ReportSxResultApi;
 import com.green.cloud.ai.enums.ProjectStageFileEnum;
 import com.green.cloud.ai.service.*;
-import com.green.cloud.framework.common.pojo.CommonResult;
 import com.green.cloud.product.wind.api.project.ProjectDetailApi;
-import com.green.cloud.product.wind.api.project.dto.resp.ProjectDetailRespDTO;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import javax.annotation.Resource;
 import java.math.BigDecimal;
 import java.util.*;
 import java.util.stream.Collectors;
@@ -29,17 +29,20 @@ public class CommitmentParamCalServiceImpl implements CommitmentParamCalService 
     @Autowired
     private ProjectDetailApi projectDetailApi; // Feign客户端
 
+    @Resource
+    private ReportSxResultApi reportSxResultApi;
+
 
     @Override
     public Map<String, Object> calcProjectCommitment(Map<String, Object> params) {
         Long aiProjectId = (Long) params.get("${aiProjectId}");
 
-        Long reportProjectId = (Long) params.get("${reportProjectId}");
+        Long fsProjectId = (Long) params.get("${FsProjectId}");
 
         Map<String, Object> resultMap = new HashMap<>();
 
-        //TODO : 获取可研报告参数
-        Map<String, Object> fsReportParams=new HashMap<>();
+        //获取可研报告参数
+        Map<String, String> fsReportParams = reportSxResultApi.listReportParamResult(fsProjectId).getCheckedData();
 
         String projectName = (String) params.get("${project_name}");
         resultMap.put("${project_name}", projectName);
@@ -210,7 +213,7 @@ public class CommitmentParamCalServiceImpl implements CommitmentParamCalService 
     }
 
     /** 投资描述：能区分含/不含送出，则用带送出版本；否则用不带送出版本 */
-    private static String buildInvestmentDesc(java.util.Map<String, Object> p) {
+    private static String buildInvestmentDesc(java.util.Map<String, String> p) {
         String staticNoDelivery  = str(p.get("${static_investment}"));          // 静态(不含送出)
         String dynamicNoDelivery = str(p.get("${dynamic_investment}"));         // 动态(不含送出)
         String staticPerKwNo     = str(p.get("${static_investment_per_kw}"));   // 单位静态(不含送出)
