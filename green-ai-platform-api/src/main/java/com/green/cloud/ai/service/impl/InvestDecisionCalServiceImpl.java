@@ -154,6 +154,16 @@ public class InvestDecisionCalServiceImpl implements InvestDecisionCalService {
         // ${投资情况} ${investment}
         String investment = buildPowerInvestmentDesc(reportParams);
         resultMap.put("${investment}", investment);
+
+        //todo 投策附件目录 ${invDecisionAttachmentDir}
+        resultMap.put("${invDecisionAttachmentDir}", "");
+
+        //todo ${主要财务指标汇总表} ${SX_financial_table}
+        resultMap.put("${SX_financial_table}", "");
+
+        //todo ${主要价格} ${mainPrice}
+        resultMap.put("${mainPrice}", "");
+
         return resultMap;
     }
 

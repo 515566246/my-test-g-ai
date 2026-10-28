@@ -174,6 +174,11 @@ public class CommitmentParamCalServiceImpl implements CommitmentParamCalService 
                 + "项目资金内部收益率为" + equityIrr + "%，" + isSatisfied + "集团公司投资收益要求。";
         resultMap.put("${invest}", invest);
 
+
+        //TODO ${ROETable} 净资产收益率表，待完善
+        resultMap.put("${ROETable}", "");
+
+
         return resultMap;
     }
 
