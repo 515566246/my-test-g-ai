@@ -244,7 +244,6 @@ public class ShanxiProjectIntegrationServiceImpl {
         dto.setUserBoosterStationAreaPoint("[]"); // 用户上传升压站区域为空
         dto.setDevicePointsPlane("[]");    // 风机点位平面坐标为空
         dto.setBoosterStationFilePath("[]"); // 升压站文件为空
-        dto.setPreferDeviceCodes("");       // 倾向设备编码为空
 
         // ===== 动态参数（由陕西系统传入） =====
         dto.setProjectName(request.getProjectName());                // 项目名称
