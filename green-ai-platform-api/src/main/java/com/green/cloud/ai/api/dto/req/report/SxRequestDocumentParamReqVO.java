@@ -3,9 +3,12 @@ package com.green.cloud.ai.api.dto.req.report;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
+import javax.validation.Valid;
+import javax.validation.constraints.NotBlank;
 import javax.validation.constraints.NotEmpty;
 import javax.validation.constraints.NotNull;
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
 
 /**
@@ -29,10 +32,25 @@ public class SxRequestDocumentParamReqVO {
     @NotNull(message = "可研报告项目ID不能为空")
     private Long reportProjectId;
 
-    @Schema(description = "请示文件类型列表；N个类型则生成N份请示文件（其他参数相同，仅 ${SX_request_doc_type} 不同）",
-            required = true, example = "[\"用地预审\",\"水土保持\",\"环评\"]")
+
+    @Schema(description = "请示文件类型列表；N个元素则生成N份请示文件（其他参数相同，仅 ${SX_request_doc_type} 与 ${SX_request_doc_content} 不同）",
+            required = true)
     @NotEmpty(message = "请示文件类型列表不能为空")
-    private List<String> requestDocTypes;
+    @Valid
+    private List<RequestDocTypeItem> requestDocTypes;
+    @Schema(description = "联系人名字；前端传则覆盖后端登录用户昵称", example = "张三")
+    private String contactName;
+    @Schema(description = "联系人电话；前端传则覆盖后端登录用户手机号", example = "13800138000")
+    private String contactPhone;
+    @Schema(description = "装机容量（万kW）；前端传则覆盖可研推算值", example = "10")
+    private BigDecimal projectCapacity;
+    @Schema(description = "项目选址类型（简写/详细），对应 ${SX_site_selection_type}", example = "详细")
+    private String siteSelectionType;
+    @Schema(description = "项目选址内容，对应 ${SX_project_detailed_address}；前端传则覆盖自动生成值",
+            example = "陕西省榆林市榆阳区...。申请用地面积（约300亩），涉及风机点位10个。")
+    private String siteSelectionContent;
+    @Schema(description = "落款日期，对应 ${SX_sign_date}；未填默认当天", example = "2026-10-29")
+    private LocalDate signDate;
 
     @Schema(description = "项目总投资（单位：元）；前端填写优先；未填则取可研 ${total_investment_in_project}", example = "85000000")
     private BigDecimal totalInvestment;
@@ -45,4 +63,14 @@ public class SxRequestDocumentParamReqVO {
 
     @Schema(description = "投资方；未填则默认\"陕西华电新能源发电有限公司\"", example = "陕西华电新能源发电有限公司")
     private String investor;
+
+    @Data
+    @Schema(name = "SxRequestDocumentParamReqVO.RequestDocTypeItem", description = "请示文件类型项")
+    public static class RequestDocTypeItem {
+        @Schema(description = "请示文件类型，对应 ${SX_request_doc_type}", required = true, example = "文物审查请示")
+        @NotBlank(message = "请示文件类型不能为空")
+        private String type;
+        @Schema(description = "请示文件内容，对应 ${SX_request_doc_content}", example = "用地预审")
+        private String content;
+    }
 }

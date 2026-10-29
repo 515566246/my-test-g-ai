@@ -87,59 +87,46 @@ public class SxReportParamServiceImpl implements SxReportParamService {
     public List<SxReportParamsRespVO> buildRequestDocumentParams(SxRequestDocumentParamReqVO req) {
         AiProject project = loadProject(req.getAiProjectId());
         Map<String, String> fs = loadReportParams(req.getReportProjectId());
-
-        // 公共参数（只算一次，避免天地图重复查询）
         Map<String, Object> common = new LinkedHashMap<>();
-
-        // 1. 项目名称
         common.put(SxReportKey.PROJECT_NAME, fs.get("project_name"));
-
-        // 2. 项目装机容量 = 可研 ${projectSelectedDeviceInstallCapacity} / 10
         common.put(SxReportKey.PROJECT_CAPACITY,
-                investmentFormatter.divideByTen(fs.get("projectSelectedDeviceInstallCapacity")));
-
-        // 3. 项目总投资（前端优先，兜底可研；亿元/万元格式化）
+                req.getProjectCapacity() != null
+                        ? req.getProjectCapacity()
+                        : investmentFormatter.divideByTen(fs.get("projectSelectedDeviceInstallCapacity")));
         common.put(SxReportKey.TOTAL_INVESTMENT,
                 investmentFormatter.formatTotalInvestment(req.getTotalInvestment(),
                         fs.get("total_investment_in_project")));
-
-        // 4. 项目地址（陕西计算：省+市+县区+乡镇，天地图反查）
         String projectAddress = projectAddressBuilder.buildProvinceCityDistrictTown(project);
         common.put(SxReportKey.SX_PROJECT_ADDRESS, projectAddress);
-
-        // 5. 项目详细选址（复用项目地址 + 用地面积 + 风机点位数量 + 固定尾串）
-        common.put(SxReportKey.SX_PROJECT_DETAILED_ADDRESS,
-                buildDetailedAddress(projectAddress, project, fs));
-
-        // 6. 场区所属县区（可研 ${project_city_name}，即市名）
+        String detailedAddress = isBlank(req.getSiteSelectionContent())
+                ? buildDetailedAddress(projectAddress, project, fs)
+                : req.getSiteSelectionContent();
+        common.put(SxReportKey.SX_PROJECT_DETAILED_ADDRESS, detailedAddress);
+        common.put(SxReportKey.SX_SITE_SELECTION_TYPE, req.getSiteSelectionType());
         common.put(SxReportKey.DISTRICT_SITE_BELONGS, fs.get("project_city_name"));
-
-        // 7. 场区所属市（= ${district_site_belongs}）
         common.put(SxReportKey.SX_BELONGING_CITY, fs.get("project_city_name"));
-
-        // 8. 对接政府部门（前端）
         common.put(SxReportKey.SX_DOCKING_DEPARTMENT, req.getDockingDepartment());
-
-        // 9. 并网项目年份（前端）
         common.put(SxReportKey.SX_GRID_YEAR, req.getGridYear());
-
-        // 10. 投资方（前端，默认"陕西华电新能源发电有限公司"）
         common.put(SxReportKey.SX_INVESTOR,
                 isBlank(req.getInvestor()) ? DEFAULT_INVESTOR : req.getInvestor());
-
-        // 11. 联系人名字/电话（当前用户）
         userContextBuilder.fillContact(common);
-
-        // 12. 落款日期（默认当前日期）
-        common.put(SxReportKey.SX_SIGN_DATE, userContextBuilder.todayCn());
-
-        // 循环：每个请示文件类型复制一份 common，仅覆盖 ${SX_request_doc_type}
+        if (!isBlank(req.getContactName())) {
+            common.put(SxReportKey.SX_CONTACT_NAME, req.getContactName());
+        }
+        if (!isBlank(req.getContactPhone())) {
+            common.put(SxReportKey.SX_CONTACT_PHONE, req.getContactPhone());
+        }
+        common.put(SxReportKey.SX_SIGN_DATE,
+                req.getSignDate() != null
+                        ? userContextBuilder.formatCn(req.getSignDate())
+                        : userContextBuilder.todayCn());
         List<SxReportParamsRespVO> results = new ArrayList<>();
         if (req.getRequestDocTypes() != null) {
-            for (String docType : req.getRequestDocTypes()) {
+            for (SxRequestDocumentParamReqVO.RequestDocTypeItem item : req.getRequestDocTypes()) {
                 Map<String, Object> variant = new LinkedHashMap<>(common);
-                variant.put(SxReportKey.SX_REQUEST_DOC_TYPE, docType);
-                results.add(SxReportParamsRespVO.of(docType, variant));
+                variant.put(SxReportKey.SX_REQUEST_DOC_TYPE, item.getType());
+                variant.put(SxReportKey.SX_REQUEST_DOC_CONTENT, item.getContent());
+                results.add(SxReportParamsRespVO.of(item.getType(), variant));
             }
         }
         log.info("[SX报告-请示文件] 组装完成, aiProjectId={}, 变体数量={}",

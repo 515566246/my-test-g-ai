@@ -37,6 +37,11 @@ public interface SxReportKey {
     /** 请示文件类型 - 来源：前端填写（多类型时循环使用） */
     String SX_REQUEST_DOC_TYPE = "${SX_request_doc_type}";
 
+    //    项目选址类型（简写/详细）
+    String SX_SITE_SELECTION_TYPE = "${SX_site_selection_type}";
+    //请示文件标题
+    String SX_REQUEST_DOC_CONTENT = "${SX_request_doc_content}";
+
     /** 对接政府部门 - 来源：前端填写 */
     String SX_DOCKING_DEPARTMENT = "${SX_docking_department}";
 
