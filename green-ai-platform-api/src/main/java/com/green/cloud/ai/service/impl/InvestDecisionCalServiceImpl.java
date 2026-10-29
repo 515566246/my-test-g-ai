@@ -1,14 +1,20 @@
 package com.green.cloud.ai.service.impl;
 
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.green.cloud.ai.api.dto.req.ai.FileContent;
+import com.green.cloud.ai.api.dto.req.ai.FileInfoDTO;
 import com.green.cloud.ai.api.dto.resp.ai.AiProjectFileRespDTO;
 import com.green.cloud.ai.domain.rpc.ReportSxResultApi;
 import com.green.cloud.ai.entity.AiProject;
+import com.green.cloud.ai.entity.AiProjectReport;
 import com.green.cloud.ai.enums.ProjectStageFileEnum;
+import com.green.cloud.ai.mapper.AiProjectReportMapper;
 import com.green.cloud.ai.service.*;
+import com.green.cloud.ai.service.sxreport.SxUserContextBuilder;
 import com.green.cloud.framework.security.core.dto.AdminUserRespDTO;
 import com.green.cloud.framework.security.core.dto.LoginUser;
 import com.green.cloud.framework.security.core.util.SecurityFrameworkUtils;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -38,6 +44,11 @@ public class InvestDecisionCalServiceImpl implements InvestDecisionCalService {
     private AiProjectFileService aiProjectFileService;
     @Resource
     private ReportSxResultApi reportSxResultApi;
+    @Resource
+    private SxUserContextBuilder userContextBuilder;
+
+    @Resource
+    private AiProjectReportMapper aiProjectReportMapper;
 
 
     @Override
@@ -155,16 +166,83 @@ public class InvestDecisionCalServiceImpl implements InvestDecisionCalService {
         String investment = buildPowerInvestmentDesc(reportParams);
         resultMap.put("${investment}", investment);
 
-        //todo 投策附件目录 ${invDecisionAttachmentDir}
-        resultMap.put("${invDecisionAttachmentDir}", "");
+        // 投策附件目录 ${invDecisionAttachmentDir}
+        List<String> invDecisionAttachmentDir = buildInvDecisionAttachmentDir(aiProjectId,toNode,supDocs);
+        resultMap.put("${invDecisionAttachmentDir}", invDecisionAttachmentDir);
 
-        //todo ${主要财务指标汇总表} ${SX_financial_table}
+        //todo ${主要财务指标汇总表} ${SX_financial_table}  待给出具体封装逻辑
         resultMap.put("${SX_financial_table}", "");
 
-        //todo ${主要价格} ${mainPrice}
+        //todo ${主要价格} ${mainPrice}  依赖 主要财务指标汇总表
         resultMap.put("${mainPrice}", "");
 
         return resultMap;
+    }
+
+    /**
+     * 投策附件目录   ${invDecisionAttachmentDir}
+     */
+    public List<String> buildInvDecisionAttachmentDir(Long aiProjectId, String toNode, List<AiProjectFileRespDTO> supDocs) {
+
+        List<String> result = new ArrayList<>();
+        int[] idx = {1};
+
+        // 1. 投资决策文件  INVESTMENT_DECISION
+        appendFileNames(result, idx,aiProjectId,"INVESTMENT_DECISION");
+
+        // 2. 相关支持性文件  supDocs
+        if (supDocs != null) {
+            for (AiProjectFileRespDTO doc : supDocs) {
+                List<FileInfoDTO> fileUrlList = doc.getFileUrlList();
+                if (fileUrlList != null) {
+                    for (FileInfoDTO fileInfo : fileUrlList) {
+                        String fileName = fileInfo.getFileName();
+                        if (fileName != null && !fileName.isEmpty()) {
+                            result.add(idx[0]++ + "." + fileName);
+                        }
+                    }
+                }
+            }
+        }
+
+        // 3. 投资项目责任承诺书 PROJECT_COMMITMENT
+        appendFileNames(result, idx, aiProjectId, "PROJECT_COMMITMENT");
+
+
+        // 4. 党委会纪要（按 toNode 分支）
+        if (!"to新能源公司".equals(toNode)) {
+            String meetingTime = userContextBuilder.queryMeetingMinutesDate(aiProjectId);
+            String timePart = (meetingTime == null) ? "" : meetingTime;
+            String prefix;
+            if ("to陕西公司".equals(toNode)) {
+                prefix = "新能源公司" + timePart + "总经理办公会纪要";
+            } else if ("to集团".equals(toNode)) {
+                prefix = "陕西公司" + timePart + "党委会纪要";
+            } else {
+                prefix = "";
+            }
+            if (!prefix.isEmpty()) {
+                result.add(idx[0]++ + "." + prefix);
+            }
+        }
+        return result;
+    }
+
+
+
+    private void appendFileNames(List<String> result, int[] idx, Long aiProjectId, String reportType) {
+        List<AiProjectReport> reports = aiProjectReportMapper.selectList(
+                Wrappers.lambdaQuery(AiProjectReport.class)
+                        .eq(AiProjectReport::getAiProjectId, aiProjectId)
+                        .eq(AiProjectReport::getReportType, reportType)
+                        .orderByDesc(AiProjectReport::getCreateTime));
+
+        for (AiProjectReport report : reports) {
+            String fileName = report.getFileName();
+            if (fileName != null && !fileName.isEmpty()) {
+                result.add(idx[0]++ + "." + fileName);
+            }
+        }
     }
 
 
