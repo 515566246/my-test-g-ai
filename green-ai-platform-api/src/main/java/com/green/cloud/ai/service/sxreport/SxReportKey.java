@@ -46,7 +46,7 @@ public interface SxReportKey {
     String SX_DOCKING_DEPARTMENT = "${SX_docking_department}";
 
     /** 场区所属市 - 来源：可研获取（值同 ${district_site_belongs}） */
-    String SX_BELONGING_CITY = "${SX_belonging_city}";
+    String SX_BELONGING_CITY = "${district_site_belongs}";
 
     /** 项目所属市县区 - 来源：复用 ${SX_project_address}（立项报告用） */
     String SX_BELONGING_REGION = "${SX_belonging_region}";

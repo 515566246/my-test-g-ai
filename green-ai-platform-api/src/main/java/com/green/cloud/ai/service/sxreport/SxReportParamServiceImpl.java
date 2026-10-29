@@ -92,7 +92,7 @@ public class SxReportParamServiceImpl implements SxReportParamService {
         AiProject project = loadProject(req.getAiProjectId());
         Map<String, String> fs = loadReportParams(req.getAiProjectReportId());
         Map<String, Object> common = new LinkedHashMap<>();
-        common.put(SxReportKey.PROJECT_NAME, fs.get("project_name"));
+        common.put(SxReportKey.PROJECT_NAME, fs.get("${project_name}"));
         common.put(SxReportKey.PROJECT_CAPACITY,
                 req.getProjectCapacity() != null
                         ? req.getProjectCapacity()
@@ -107,8 +107,8 @@ public class SxReportParamServiceImpl implements SxReportParamService {
                 : req.getSiteSelectionContent();
         common.put(SxReportKey.SX_PROJECT_DETAILED_ADDRESS, detailedAddress);
         common.put(SxReportKey.SX_SITE_SELECTION_TYPE, req.getSiteSelectionType());
-        common.put(SxReportKey.DISTRICT_SITE_BELONGS, fs.get("project_city_name"));
-        common.put(SxReportKey.SX_BELONGING_CITY, fs.get("project_city_name"));
+        common.put(SxReportKey.DISTRICT_SITE_BELONGS, fs.get(SxReportKey.SX_BELONGING_CITY));
+        common.put(SxReportKey.SX_BELONGING_CITY, fs.get(SxReportKey.SX_BELONGING_CITY));
         common.put(SxReportKey.SX_DOCKING_DEPARTMENT, req.getDockingDepartment());
         common.put(SxReportKey.SX_GRID_YEAR, req.getGridYear());
         common.put(SxReportKey.SX_INVESTOR,
