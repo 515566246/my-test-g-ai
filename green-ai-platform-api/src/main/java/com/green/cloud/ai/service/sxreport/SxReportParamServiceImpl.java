@@ -7,6 +7,7 @@ import com.green.cloud.ai.api.dto.resp.report.SxReportParamsRespVO;
 import com.green.cloud.ai.domain.rpc.ReportSxResultApi;
 import com.green.cloud.ai.entity.AiProject;
 import com.green.cloud.ai.infrastructure.enums.BidReportDictEnum;
+import com.green.cloud.ai.service.AiProjectReportService;
 import com.green.cloud.ai.service.AiProjectService;
 import com.green.cloud.ai.service.sxreport.builder.*;
 import com.green.cloud.framework.common.exception.ServiceException;
@@ -15,6 +16,7 @@ import org.springframework.stereotype.Service;
 
 import javax.annotation.Resource;
 import java.util.*;
+import java.util.stream.Collectors;
 
 /**
  * SX 报告参数组装服务实现
@@ -81,12 +83,14 @@ public class SxReportParamServiceImpl implements SxReportParamService {
     @Resource
     private SxAttachmentCatalogBuilder attachmentCatalogBuilder;
 
+    @Resource
+    private AiProjectReportService aiProjectReportService;
     // ==================== 请示文件 ====================
 
     @Override
     public List<SxReportParamsRespVO> buildRequestDocumentParams(SxRequestDocumentParamReqVO req) {
         AiProject project = loadProject(req.getAiProjectId());
-        Map<String, String> fs = loadReportParams(req.getReportProjectId());
+        Map<String, String> fs = loadReportParams(req.getAiProjectReportId());
         Map<String, Object> common = new LinkedHashMap<>();
         common.put(SxReportKey.PROJECT_NAME, fs.get("project_name"));
         common.put(SxReportKey.PROJECT_CAPACITY,
@@ -309,12 +313,24 @@ public class SxReportParamServiceImpl implements SxReportParamService {
     /**
      * 拉取可研参数（Feign 调用 report 服务）
      *
-     * @param reportProjectId 可研项目 ID
+     * @param aiProjectReportId 可研项目 ID
      * @return 参数 Map；接口返回 null 时返回空 Map
      */
-    private Map<String, String> loadReportParams(Long reportProjectId) {
-        Map<String, String> m = reportSxResultApi.listReportParamResult(reportProjectId).getCheckedData();
-        return (m == null) ? Collections.emptyMap() : m;
+    private Map<String, String> loadReportParams(Long aiProjectReportId) {
+//        Map<String, String> m = reportSxResultApi.listReportParamResult(reportProjectId).getCheckedData();
+        Map<String, Object> allParam = aiProjectReportService.getAdjustedParams(aiProjectReportId);
+
+        if (allParam == null || allParam.isEmpty()) {
+            return Collections.emptyMap();
+        }
+
+        return allParam.entrySet().stream()
+                .collect(Collectors.toMap(
+                        Map.Entry::getKey,
+                        e -> e.getValue() == null ? null : String.valueOf(e.getValue()),
+                        (a, b) -> a,
+                        HashMap::new
+                ));
     }
 
     /**

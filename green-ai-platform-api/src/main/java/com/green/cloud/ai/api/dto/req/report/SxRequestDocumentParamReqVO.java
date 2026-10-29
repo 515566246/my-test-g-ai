@@ -28,9 +28,9 @@ public class SxRequestDocumentParamReqVO {
     @NotNull(message = "AI项目ID不能为空")
     private Long aiProjectId;
 
-    @Schema(description = "可研报告项目ID，用于拉取可研参数（如 project_name、projectSelectedDeviceInstallCapacity 等）", required = true, example = "2001")
+    @Schema(description = "aiProjectReport 表的主键id 传入的是可研报告项目ID，用于拉取可研参数（如 project_name、projectSelectedDeviceInstallCapacity 等）", required = true, example = "2001")
     @NotNull(message = "可研报告项目ID不能为空")
-    private Long reportProjectId;
+    private Long aiProjectReportId;
 
 
     @Schema(description = "请示文件类型列表；N个元素则生成N份请示文件（其他参数相同，仅 ${SX_request_doc_type} 与 ${SX_request_doc_content} 不同）",
