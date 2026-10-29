@@ -873,7 +873,7 @@ public class AiProjectReportServiceImpl implements AiProjectReportService {
         Long paramSourceReportId = params != null && params.get("paramSourceReportId") != null
                 ? Long.valueOf(String.valueOf(params.get("paramSourceReportId"))) : null;
         Map<String, Object> finalParsedData = CollUtil.isNotEmpty(parsedData) ? parsedData : params;
-        String parsedDataJson = finalParsedData != null ? JsonUtils.toJsonString(finalParsedData) : null;
+        String parseResultJson = finalParsedData != null ? JsonUtils.toJsonString(finalParsedData) : null;
         BigDecimal totalCapacityMw = extractBigDecimal(finalParsedData, "totalCapacityMw");
         BigDecimal currentCapacityMw = extractBigDecimal(finalParsedData, "currentCapacityMw");
         BigDecimal capitalFinancialRate = extractBigDecimal(finalParsedData, "capitalFinancialRate");
@@ -897,7 +897,7 @@ public class AiProjectReportServiceImpl implements AiProjectReportService {
             insert.setFileSuffix(extractFileInfoField(fileList, "fileSuffix"));
             insert.setIsSelected(false);
             insert.setParamSourceReportId(paramSourceReportId);
-            insert.setParseResultJson(parsedDataJson);
+            insert.setParseResultJson(parseResultJson);
             insert.setTotalCapacityMw(totalCapacityMw);
             insert.setCurrentCapacityMw(currentCapacityMw);
             insert.setCapitalFinancialRate(capitalFinancialRate);
@@ -914,8 +914,8 @@ public class AiProjectReportServiceImpl implements AiProjectReportService {
                         .set(AiProjectReport::getFileUrl, extractFileInfoField(fileList, "fileUrl"))
                         .set(AiProjectReport::getFileSuffix, extractFileInfoField(fileList, "fileSuffix"))
                         .set(AiProjectReport::getParamSourceReportId, paramSourceReportId);
-                if (parsedDataJson != null) {
-                    updateWrapper.set(AiProjectReport::getParseResultJson, parsedDataJson);
+                if (parseResultJson != null) {
+                    updateWrapper.set(AiProjectReport::getParseResultJson, parseResultJson);
                 }
                 if (totalCapacityMw != null) {
                     updateWrapper.set(AiProjectReport::getTotalCapacityMw, totalCapacityMw);
@@ -1022,7 +1022,7 @@ public class AiProjectReportServiceImpl implements AiProjectReportService {
                 parsedData = parseToMap(reportParamResultJson);
             }
         }
-        String parsedDataJson = parsedData != null ? JsonUtils.toJsonString(parsedData) : null;
+        String parseResultJson = parsedData != null ? JsonUtils.toJsonString(parsedData) : null;
         String fileUrl = relation.getReportUrl();
         String fileName = relation.getReportProjectName();
         BigDecimal totalCapacity = relation.getTotalProjectCapacity() != null
@@ -1057,7 +1057,7 @@ public class AiProjectReportServiceImpl implements AiProjectReportService {
             insert.setCurrentCapacityMw(currentCapacity);
             insert.setCapitalFinancialRate(rate);
             insert.setIsSelected(Boolean.TRUE.equals(relation.getIsSelected()));
-            insert.setParseResultJson(parsedDataJson);
+            insert.setParseResultJson(parseResultJson);
             insert.setParseResultJson(reportParamResultJson);
             reportMapper.insert(insert);
             targetReportId = insert.getId();
@@ -1073,8 +1073,8 @@ public class AiProjectReportServiceImpl implements AiProjectReportService {
                     .set(AiProjectReport::getCurrentCapacityMw, currentCapacity)
                     .set(AiProjectReport::getCapitalFinancialRate, rate)
                     .set(AiProjectReport::getIsSelected, Boolean.TRUE.equals(relation.getIsSelected()));
-            if (StrUtil.isNotBlank(parsedDataJson)) {
-                updateWrapper.set(AiProjectReport::getParseResultJson, parsedDataJson);
+            if (StrUtil.isNotBlank(parseResultJson)) {
+                updateWrapper.set(AiProjectReport::getParseResultJson, parseResultJson);
             }
             if (StrUtil.isNotBlank(reportParamResultJson)) {
                 updateWrapper.set(AiProjectReport::getParseResultJson, reportParamResultJson);
