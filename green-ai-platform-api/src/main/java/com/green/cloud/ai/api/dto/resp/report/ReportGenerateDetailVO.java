@@ -24,7 +24,7 @@ public class ReportGenerateDetailVO {
 
     private Map<String, Object> formFields;
 
-    private Object parsedDataJson;
+    private Object parseResultJson;
 
     private List<CommonReportParamVO.ParamItemVO> paramList;
 

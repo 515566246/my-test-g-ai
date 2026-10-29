@@ -37,7 +37,7 @@ public class UploadParseParamProvider implements CommonReportParamProvider {
     @Override
     @SuppressWarnings("unchecked")
     public CommonReportParamVO fetch(AiProjectReport report) throws Exception {
-        Object parsedDataJson = report.getParsedDataJson();
+        Object parsedDataJson = report.getParseResultJson();
         if (parsedDataJson == null || StrUtil.isBlank(String.valueOf(parsedDataJson))) {
             throw new ServiceException(400, "上传解析的可研报告缺少 parsed_data_json, reportId: " + report.getId());
         }

@@ -63,8 +63,6 @@ public class AiProjectReport extends BaseEntity {
     /** 三方回调原始JSON */
     private String parseResultJson;
 
-    /** 提取后结构化JSON，可编辑 */
-    private String parsedDataJson;
 
     /** 解析失败原因 */
     private String parseErrorMsg;

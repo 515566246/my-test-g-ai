@@ -223,12 +223,12 @@ public class AiProjectReportServiceImpl implements AiProjectReportService {
         }
         LambdaUpdateWrapper<AiProjectReport> updateWrapper = Wrappers.lambdaUpdate(AiProjectReport.class)
                 .eq(AiProjectReport::getId, report.getId());
-        if (reqVO.getParsedDataJson() != null) {
-            updateWrapper.set(AiProjectReport::getParsedDataJson, JsonUtils.toJsonString(reqVO.getParsedDataJson()));
-            BigDecimal totalCapacity = toBigDecimalObject(reqVO.getParsedDataJson().get("totalCapacityMw"));
-            BigDecimal currentCapacity = toBigDecimalObject(reqVO.getParsedDataJson().get("currentCapacityMw"));
-            BigDecimal rate = toBigDecimalObject(reqVO.getParsedDataJson().get("capitalFinancialRate"));
-            Object declaringUnit = reqVO.getParsedDataJson().get("declaringUnit");
+        if (reqVO.getParseResultJson() != null) {
+            updateWrapper.set(AiProjectReport::getParseResultJson, JsonUtils.toJsonString(reqVO.getParseResultJson()));
+            BigDecimal totalCapacity = toBigDecimalObject(reqVO.getParseResultJson().get("totalCapacityMw"));
+            BigDecimal currentCapacity = toBigDecimalObject(reqVO.getParseResultJson().get("currentCapacityMw"));
+            BigDecimal rate = toBigDecimalObject(reqVO.getParseResultJson().get("capitalFinancialRate"));
+            Object declaringUnit = reqVO.getParseResultJson().get("declaringUnit");
             if (totalCapacity != null) {
                 updateWrapper.set(AiProjectReport::getTotalCapacityMw, totalCapacity);
             }
@@ -262,10 +262,10 @@ public class AiProjectReportServiceImpl implements AiProjectReportService {
             if (relation != null) {
                 LambdaUpdateWrapper<ProjectRelation> relationUpdate = Wrappers.lambdaUpdate(ProjectRelation.class)
                         .eq(ProjectRelation::getId, relation.getId());
-                if (reqVO.getParsedDataJson() != null) {
-                    BigDecimal totalCapacity = toBigDecimalObject(reqVO.getParsedDataJson().get("totalCapacityMw"));
-                    BigDecimal currentCapacity = toBigDecimalObject(reqVO.getParsedDataJson().get("currentCapacityMw"));
-                    BigDecimal rate = toBigDecimalObject(reqVO.getParsedDataJson().get("capitalFinancialRate"));
+                if (reqVO.getParseResultJson() != null) {
+                    BigDecimal totalCapacity = toBigDecimalObject(reqVO.getParseResultJson().get("totalCapacityMw"));
+                    BigDecimal currentCapacity = toBigDecimalObject(reqVO.getParseResultJson().get("currentCapacityMw"));
+                    BigDecimal rate = toBigDecimalObject(reqVO.getParseResultJson().get("capitalFinancialRate"));
                     if (totalCapacity != null) {
                         relationUpdate.set(ProjectRelation::getTotalProjectCapacity, totalCapacity);
                     }
@@ -435,7 +435,7 @@ public class AiProjectReportServiceImpl implements AiProjectReportService {
         if (meta == null) {
             return extra;
         }
-        Map<String, Object> parsedData = parseToMap(report.getParsedDataJson());
+        Map<String, Object> parsedData = parseToMap(report.getParseResultJson());
         for (String key : meta.getListColumns()) {
             Object value = parsedData != null ? parsedData.get(key) : null;
             if (value == null) {
@@ -470,11 +470,11 @@ public class AiProjectReportServiceImpl implements AiProjectReportService {
                 ? Long.valueOf(String.valueOf(formFields.get("paramSourceReportId"))) : null;
         Object resultFileList = task != null && StrUtil.isNotBlank(task.getResultFileList())
                 ? JSONUtil.parseArray(task.getResultFileList()) : Collections.emptyList();
-        Map<String, Object> parsedDataMap = parseToMap(report.getParsedDataJson());
+        Map<String, Object> parsedDataMap = parseToMap(report.getParseResultJson());
         return ReportGenerateDetailVO.builder()
                 .taskNo(task != null ? task.getTaskNo() : null)
                 .formFields(formFields)
-                .parsedDataJson(parsedDataMap)
+                .parseResultJson(parsedDataMap)
                 .paramList(buildParamList(parsedDataMap))
                 .fileList(projectFile != null ? projectFile.getFileUrlList() : null)
                 .resultFileList(resultFileList)
@@ -488,10 +488,10 @@ public class AiProjectReportServiceImpl implements AiProjectReportService {
 
 
     private ReportUploadDetailVO buildUploadDetail(AiProjectReport report) {
-        Map<String, Object> parsedDataMap = parseToMap(report.getParsedDataJson());
+        Map<String, Object> parsedDataMap = parseToMap(report.getParseResultJson());
         return ReportUploadDetailVO.builder()
                 .parseResultJson(toJsonStringIfNeeded(report.getParseResultJson()))
-                .parsedDataJson(parsedDataMap)
+                .parseResultJson(parsedDataMap)
                 .paramList(buildParamList(parsedDataMap))
                 .parseStatus(report.getParseStatus())
                 .parseTime(report.getUpdateTime())
@@ -652,7 +652,7 @@ public class AiProjectReportServiceImpl implements AiProjectReportService {
             if (CollUtil.isEmpty(parsedData)) {
                 parsedData = parseToMap(reqVO.getRawData());
             }
-            updateWrapper.set(AiProjectReport::getParsedDataJson, JsonUtils.toJsonString(parsedData))
+            updateWrapper.set(AiProjectReport::getParseResultJson, JsonUtils.toJsonString(parsedData))
                     .set(AiProjectReport::getTotalCapacityMw, parsed.getTotalCapacityMw())
                     .set(AiProjectReport::getCurrentCapacityMw, parsed.getCurrentCapacityMw())
                     .set(AiProjectReport::getCapitalFinancialRate, parsed.getCapitalFinancialRate())
@@ -744,7 +744,7 @@ public class AiProjectReportServiceImpl implements AiProjectReportService {
             vo.setCurrentCapacityMw(report.getCurrentCapacityMw());
             vo.setCapitalFinancialRate(report.getCapitalFinancialRate());
             vo.setIsSelected(report.getIsSelected());
-            vo.setHasAdjustedParams(StrUtil.isNotBlank(report.getParsedDataJson()));
+            vo.setHasAdjustedParams(StrUtil.isNotBlank(report.getParseResultJson()));
             return vo;
         }).collect(Collectors.toList());
     }
@@ -897,7 +897,7 @@ public class AiProjectReportServiceImpl implements AiProjectReportService {
             insert.setFileSuffix(extractFileInfoField(fileList, "fileSuffix"));
             insert.setIsSelected(false);
             insert.setParamSourceReportId(paramSourceReportId);
-            insert.setParsedDataJson(parsedDataJson);
+            insert.setParseResultJson(parsedDataJson);
             insert.setTotalCapacityMw(totalCapacityMw);
             insert.setCurrentCapacityMw(currentCapacityMw);
             insert.setCapitalFinancialRate(capitalFinancialRate);
@@ -915,7 +915,7 @@ public class AiProjectReportServiceImpl implements AiProjectReportService {
                         .set(AiProjectReport::getFileSuffix, extractFileInfoField(fileList, "fileSuffix"))
                         .set(AiProjectReport::getParamSourceReportId, paramSourceReportId);
                 if (parsedDataJson != null) {
-                    updateWrapper.set(AiProjectReport::getParsedDataJson, parsedDataJson);
+                    updateWrapper.set(AiProjectReport::getParseResultJson, parsedDataJson);
                 }
                 if (totalCapacityMw != null) {
                     updateWrapper.set(AiProjectReport::getTotalCapacityMw, totalCapacityMw);
@@ -1057,7 +1057,7 @@ public class AiProjectReportServiceImpl implements AiProjectReportService {
             insert.setCurrentCapacityMw(currentCapacity);
             insert.setCapitalFinancialRate(rate);
             insert.setIsSelected(Boolean.TRUE.equals(relation.getIsSelected()));
-            insert.setParsedDataJson(parsedDataJson);
+            insert.setParseResultJson(parsedDataJson);
             insert.setParseResultJson(reportParamResultJson);
             reportMapper.insert(insert);
             targetReportId = insert.getId();
@@ -1074,7 +1074,7 @@ public class AiProjectReportServiceImpl implements AiProjectReportService {
                     .set(AiProjectReport::getCapitalFinancialRate, rate)
                     .set(AiProjectReport::getIsSelected, Boolean.TRUE.equals(relation.getIsSelected()));
             if (StrUtil.isNotBlank(parsedDataJson)) {
-                updateWrapper.set(AiProjectReport::getParsedDataJson, parsedDataJson);
+                updateWrapper.set(AiProjectReport::getParseResultJson, parsedDataJson);
             }
             if (StrUtil.isNotBlank(reportParamResultJson)) {
                 updateWrapper.set(AiProjectReport::getParseResultJson, reportParamResultJson);
@@ -1232,7 +1232,7 @@ public class AiProjectReportServiceImpl implements AiProjectReportService {
         }
         LambdaUpdateWrapper<AiProjectReport> updateWrapper = Wrappers.lambdaUpdate(AiProjectReport.class)
                 .eq(AiProjectReport::getId, id)
-                .set(AiProjectReport::getParsedDataJson, JsonUtils.toJsonString(parsedData))
+                .set(AiProjectReport::getParseResultJson, JsonUtils.toJsonString(parsedData))
                 .set(AiProjectReport::getParseResultJson, rawJson);
         if (totalCapacityMw != null) {
             updateWrapper.set(AiProjectReport::getTotalCapacityMw, totalCapacityMw);
