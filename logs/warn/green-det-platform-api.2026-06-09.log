@@ -1,0 +1,346 @@
+[] 2026-06-09 11:24:20.940 default [main] WARN  c.a.c.n.c.NacosPropertySourceBuilder - Ignore the empty nacos configuration and get it based on dataId[green-det-platform-api] & group[DEFAULT_GROUP]
+[] 2026-06-09 11:24:20.970 default [main] WARN  c.a.c.n.c.NacosPropertySourceBuilder - Ignore the empty nacos configuration and get it based on dataId[green-det-platform-api.yaml] & group[DEFAULT_GROUP]
+[] 2026-06-09 11:24:20.990 default [main] WARN  c.a.c.n.c.NacosPropertySourceBuilder - Ignore the empty nacos configuration and get it based on dataId[green-det-platform-api-test.yaml] & group[DEFAULT_GROUP]
+[] 2026-06-09 11:24:26.942 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'comparisonResultMapper' and 'com.green.cloud.det.mapper.ComparisonResultMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 11:24:26.942 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'designHoistPlatformMapper' and 'com.green.cloud.det.mapper.DesignHoistPlatformMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 11:24:26.943 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'designRoadMainMapper' and 'com.green.cloud.det.mapper.DesignRoadMainMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 11:24:26.943 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'designRoadTypeMapper' and 'com.green.cloud.det.mapper.DesignRoadTypeMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 11:24:26.943 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'designSubstationMainMapper' and 'com.green.cloud.det.mapper.DesignSubstationMainMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 11:24:26.943 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'designSubstationTypeMapper' and 'com.green.cloud.det.mapper.DesignSubstationTypeMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 11:24:26.943 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'designTurbineFoundationMainMapper' and 'com.green.cloud.det.mapper.DesignTurbineFoundationMainMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 11:24:26.944 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'designTurbineFoundationTypeMapper' and 'com.green.cloud.det.mapper.DesignTurbineFoundationTypeMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 11:24:26.944 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'detHoistPlatformScheduleTaskMapper' and 'com.green.cloud.det.mapper.DetHoistPlatformScheduleTaskMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 11:24:26.944 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'detNewFileProcessMapper' and 'com.green.cloud.det.mapper.DetNewFileProcessMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 11:24:26.944 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'detRoadScheduleTaskMapper' and 'com.green.cloud.det.mapper.DetRoadScheduleTaskMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 11:24:26.944 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'detSubstationScheduleTaskMapper' and 'com.green.cloud.det.mapper.DetSubstationScheduleTaskMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 11:24:26.945 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'detWindTurbineScheduleTaskMapper' and 'com.green.cloud.det.mapper.DetWindTurbineScheduleTaskMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 11:24:26.945 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'deviceConstructionDataMapper' and 'com.green.cloud.det.mapper.DeviceConstructionDataMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 11:24:26.945 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'hoistPlatformConstructionDataMapper' and 'com.green.cloud.det.mapper.HoistPlatformConstructionDataMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 11:24:26.945 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'projectFileMapper' and 'com.green.cloud.det.mapper.ProjectFileMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 11:24:26.945 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'projectMapper' and 'com.green.cloud.det.mapper.ProjectMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 11:24:26.945 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'roadSectionConstructionDataMapper' and 'com.green.cloud.det.mapper.RoadSectionConstructionDataMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 11:24:26.945 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'substationConstructionDataMapper' and 'com.green.cloud.det.mapper.SubstationConstructionDataMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 11:24:26.946 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - No MyBatis mapper was found in '[com.green.cloud.det]' package. Please check your configuration.
+[] 2026-06-09 11:25:01.967 default [main] WARN  o.s.c.l.c.LoadBalancerCacheAutoConfiguration$LoadBalancerCaffeineWarnLogger - Spring Cloud LoadBalancer is currently working with the default cache. While this cache implementation is useful for development and tests, it's recommended to use Caffeine cache in production.You can switch to using Caffeine cache, by adding it and org.springframework.cache.caffeine.CaffeineCacheManager to the classpath.
+[] 2026-06-09 11:25:28.001 default [http-nio-10099-exec-1] WARN  o.s.c.l.c.RetryAwareServiceInstanceListSupplier - No instances found after removing previously used service instance from the search (com.alibaba.cloud.nacos.NacosServiceInstance@1f). Returning all found instances.
+[] 2026-06-09 11:36:17.798 default [http-nio-10099-exec-10] WARN  o.s.c.l.c.RetryAwareServiceInstanceListSupplier - No instances found after removing previously used service instance from the search (com.alibaba.cloud.nacos.NacosServiceInstance@1f). Returning all found instances.
+[] 2026-06-09 11:39:32.281 default [Thread-11] WARN  c.a.n.c.http.HttpClientBeanHolder - [HttpClientBeanHolder] Start destroying common HttpClient
+[] 2026-06-09 11:39:32.282 default [Thread-17] WARN  c.a.nacos.common.notify.NotifyCenter - [NotifyCenter] Start destroying Publisher
+[] 2026-06-09 11:39:32.282 default [Thread-17] WARN  c.a.nacos.common.notify.NotifyCenter - [NotifyCenter] Destruction of the end
+[] 2026-06-09 11:39:32.286 default [Thread-11] WARN  c.a.n.c.http.HttpClientBeanHolder - [HttpClientBeanHolder] Destruction of the end
+[] 2026-06-09 11:39:59.615 default [main] WARN  c.a.c.n.c.NacosPropertySourceBuilder - Ignore the empty nacos configuration and get it based on dataId[green-det-platform-api] & group[DEFAULT_GROUP]
+[] 2026-06-09 11:39:59.663 default [main] WARN  c.a.c.n.c.NacosPropertySourceBuilder - Ignore the empty nacos configuration and get it based on dataId[green-det-platform-api.yaml] & group[DEFAULT_GROUP]
+[] 2026-06-09 11:39:59.687 default [main] WARN  c.a.c.n.c.NacosPropertySourceBuilder - Ignore the empty nacos configuration and get it based on dataId[green-det-platform-api-test.yaml] & group[DEFAULT_GROUP]
+[] 2026-06-09 11:41:42.114 default [main] WARN  c.a.c.n.c.NacosPropertySourceBuilder - Ignore the empty nacos configuration and get it based on dataId[green-det-platform-api] & group[DEFAULT_GROUP]
+[] 2026-06-09 11:41:42.156 default [main] WARN  c.a.c.n.c.NacosPropertySourceBuilder - Ignore the empty nacos configuration and get it based on dataId[green-det-platform-api.yaml] & group[DEFAULT_GROUP]
+[] 2026-06-09 11:41:42.199 default [main] WARN  c.a.c.n.c.NacosPropertySourceBuilder - Ignore the empty nacos configuration and get it based on dataId[green-det-platform-api-test.yaml] & group[DEFAULT_GROUP]
+[] 2026-06-09 11:41:51.235 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'comparisonResultMapper' and 'com.green.cloud.det.mapper.ComparisonResultMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 11:41:51.235 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'designHoistPlatformMapper' and 'com.green.cloud.det.mapper.DesignHoistPlatformMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 11:41:51.235 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'designRoadMainMapper' and 'com.green.cloud.det.mapper.DesignRoadMainMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 11:41:51.236 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'designRoadTypeMapper' and 'com.green.cloud.det.mapper.DesignRoadTypeMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 11:41:51.236 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'designSubstationMainMapper' and 'com.green.cloud.det.mapper.DesignSubstationMainMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 11:41:51.236 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'designSubstationTypeMapper' and 'com.green.cloud.det.mapper.DesignSubstationTypeMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 11:41:51.236 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'designTurbineFoundationMainMapper' and 'com.green.cloud.det.mapper.DesignTurbineFoundationMainMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 11:41:51.236 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'designTurbineFoundationTypeMapper' and 'com.green.cloud.det.mapper.DesignTurbineFoundationTypeMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 11:41:51.236 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'detHoistPlatformScheduleTaskMapper' and 'com.green.cloud.det.mapper.DetHoistPlatformScheduleTaskMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 11:41:51.236 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'detNewFileProcessMapper' and 'com.green.cloud.det.mapper.DetNewFileProcessMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 11:41:51.236 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'detRoadScheduleTaskMapper' and 'com.green.cloud.det.mapper.DetRoadScheduleTaskMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 11:41:51.237 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'detSubstationScheduleTaskMapper' and 'com.green.cloud.det.mapper.DetSubstationScheduleTaskMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 11:41:51.237 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'detWindTurbineScheduleTaskMapper' and 'com.green.cloud.det.mapper.DetWindTurbineScheduleTaskMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 11:41:51.237 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'deviceConstructionDataMapper' and 'com.green.cloud.det.mapper.DeviceConstructionDataMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 11:41:51.237 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'hoistPlatformConstructionDataMapper' and 'com.green.cloud.det.mapper.HoistPlatformConstructionDataMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 11:41:51.237 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'projectFileMapper' and 'com.green.cloud.det.mapper.ProjectFileMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 11:41:51.237 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'projectMapper' and 'com.green.cloud.det.mapper.ProjectMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 11:41:51.238 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'roadSectionConstructionDataMapper' and 'com.green.cloud.det.mapper.RoadSectionConstructionDataMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 11:41:51.238 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'substationConstructionDataMapper' and 'com.green.cloud.det.mapper.SubstationConstructionDataMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 11:41:51.238 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - No MyBatis mapper was found in '[com.green.cloud.det]' package. Please check your configuration.
+[] 2026-06-09 11:42:11.711 default [main] WARN  o.s.c.l.c.LoadBalancerCacheAutoConfiguration$LoadBalancerCaffeineWarnLogger - Spring Cloud LoadBalancer is currently working with the default cache. While this cache implementation is useful for development and tests, it's recommended to use Caffeine cache in production.You can switch to using Caffeine cache, by adding it and org.springframework.cache.caffeine.CaffeineCacheManager to the classpath.
+[] 2026-06-09 11:48:59.913 default [http-nio-10099-exec-1] WARN  o.s.c.l.c.RetryAwareServiceInstanceListSupplier - No instances found after removing previously used service instance from the search (com.alibaba.cloud.nacos.NacosServiceInstance@1f). Returning all found instances.
+[] 2026-06-09 11:53:11.005 default [http-nio-10099-exec-1] WARN  o.s.c.l.c.RetryAwareServiceInstanceListSupplier - No instances found after removing previously used service instance from the search (com.alibaba.cloud.nacos.NacosServiceInstance@1f). Returning all found instances.
+[] 2026-06-09 11:55:00.171 default [scheduling-1] WARN  o.m.s.mapper.ClassPathMapperScanner - No MyBatis mapper was found in '[com.green.cloud.det]' package. Please check your configuration.
+[] 2026-06-09 11:55:00.194 default [scheduling-1] WARN  o.m.s.mapper.ClassPathMapperScanner - No MyBatis mapper was found in '[com.green.cloud.det]' package. Please check your configuration.
+[] 2026-06-09 11:55:18.477 default [Thread-11] WARN  c.a.n.c.http.HttpClientBeanHolder - [HttpClientBeanHolder] Start destroying common HttpClient
+[] 2026-06-09 11:55:18.479 default [Thread-17] WARN  c.a.nacos.common.notify.NotifyCenter - [NotifyCenter] Start destroying Publisher
+[] 2026-06-09 11:55:18.479 default [Thread-17] WARN  c.a.nacos.common.notify.NotifyCenter - [NotifyCenter] Destruction of the end
+[] 2026-06-09 11:55:18.482 default [Thread-11] WARN  c.a.n.c.http.HttpClientBeanHolder - [HttpClientBeanHolder] Destruction of the end
+[] 2026-06-09 11:55:59.265 default [main] WARN  c.a.c.n.c.NacosPropertySourceBuilder - Ignore the empty nacos configuration and get it based on dataId[green-det-platform-api] & group[DEFAULT_GROUP]
+[] 2026-06-09 11:55:59.297 default [main] WARN  c.a.c.n.c.NacosPropertySourceBuilder - Ignore the empty nacos configuration and get it based on dataId[green-det-platform-api.yaml] & group[DEFAULT_GROUP]
+[] 2026-06-09 11:55:59.340 default [main] WARN  c.a.c.n.c.NacosPropertySourceBuilder - Ignore the empty nacos configuration and get it based on dataId[green-det-platform-api-test.yaml] & group[DEFAULT_GROUP]
+[] 2026-06-09 11:56:04.353 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'comparisonResultMapper' and 'com.green.cloud.det.mapper.ComparisonResultMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 11:56:04.354 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'designHoistPlatformMapper' and 'com.green.cloud.det.mapper.DesignHoistPlatformMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 11:56:04.354 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'designRoadMainMapper' and 'com.green.cloud.det.mapper.DesignRoadMainMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 11:56:04.354 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'designRoadTypeMapper' and 'com.green.cloud.det.mapper.DesignRoadTypeMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 11:56:04.354 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'designSubstationMainMapper' and 'com.green.cloud.det.mapper.DesignSubstationMainMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 11:56:04.354 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'designSubstationTypeMapper' and 'com.green.cloud.det.mapper.DesignSubstationTypeMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 11:56:04.354 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'designTurbineFoundationMainMapper' and 'com.green.cloud.det.mapper.DesignTurbineFoundationMainMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 11:56:04.354 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'designTurbineFoundationTypeMapper' and 'com.green.cloud.det.mapper.DesignTurbineFoundationTypeMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 11:56:04.354 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'detHoistPlatformScheduleTaskMapper' and 'com.green.cloud.det.mapper.DetHoistPlatformScheduleTaskMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 11:56:04.354 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'detNewFileProcessMapper' and 'com.green.cloud.det.mapper.DetNewFileProcessMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 11:56:04.354 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'detRoadScheduleTaskMapper' and 'com.green.cloud.det.mapper.DetRoadScheduleTaskMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 11:56:04.354 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'detSubstationScheduleTaskMapper' and 'com.green.cloud.det.mapper.DetSubstationScheduleTaskMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 11:56:04.354 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'detWindTurbineScheduleTaskMapper' and 'com.green.cloud.det.mapper.DetWindTurbineScheduleTaskMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 11:56:04.354 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'deviceConstructionDataMapper' and 'com.green.cloud.det.mapper.DeviceConstructionDataMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 11:56:04.354 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'hoistPlatformConstructionDataMapper' and 'com.green.cloud.det.mapper.HoistPlatformConstructionDataMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 11:56:04.354 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'projectFileMapper' and 'com.green.cloud.det.mapper.ProjectFileMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 11:56:04.354 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'projectMapper' and 'com.green.cloud.det.mapper.ProjectMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 11:56:04.354 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'roadSectionConstructionDataMapper' and 'com.green.cloud.det.mapper.RoadSectionConstructionDataMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 11:56:04.354 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'substationConstructionDataMapper' and 'com.green.cloud.det.mapper.SubstationConstructionDataMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 11:56:04.356 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - No MyBatis mapper was found in '[com.green.cloud.det]' package. Please check your configuration.
+[] 2026-06-09 11:56:54.309 default [main] WARN  o.s.c.l.c.LoadBalancerCacheAutoConfiguration$LoadBalancerCaffeineWarnLogger - Spring Cloud LoadBalancer is currently working with the default cache. While this cache implementation is useful for development and tests, it's recommended to use Caffeine cache in production.You can switch to using Caffeine cache, by adding it and org.springframework.cache.caffeine.CaffeineCacheManager to the classpath.
+[] 2026-06-09 11:58:17.951 default [http-nio-10099-exec-1] WARN  o.s.c.l.c.RetryAwareServiceInstanceListSupplier - No instances found after removing previously used service instance from the search (com.alibaba.cloud.nacos.NacosServiceInstance@1f). Returning all found instances.
+[] 2026-06-09 15:34:12.175 default [Thread-11] WARN  c.a.n.c.http.HttpClientBeanHolder - [HttpClientBeanHolder] Start destroying common HttpClient
+[] 2026-06-09 15:34:12.180 default [Thread-11] WARN  c.a.n.c.http.HttpClientBeanHolder - [HttpClientBeanHolder] Destruction of the end
+[] 2026-06-09 15:34:12.180 default [Thread-17] WARN  c.a.nacos.common.notify.NotifyCenter - [NotifyCenter] Start destroying Publisher
+[] 2026-06-09 15:34:12.184 default [Thread-17] WARN  c.a.nacos.common.notify.NotifyCenter - [NotifyCenter] Destruction of the end
+[] 2026-06-09 15:34:34.208 default [main] WARN  c.a.c.n.c.NacosPropertySourceBuilder - Ignore the empty nacos configuration and get it based on dataId[green-det-platform-api] & group[DEFAULT_GROUP]
+[] 2026-06-09 15:34:34.228 default [main] WARN  c.a.c.n.c.NacosPropertySourceBuilder - Ignore the empty nacos configuration and get it based on dataId[green-det-platform-api.yaml] & group[DEFAULT_GROUP]
+[] 2026-06-09 15:34:34.248 default [main] WARN  c.a.c.n.c.NacosPropertySourceBuilder - Ignore the empty nacos configuration and get it based on dataId[green-det-platform-api-test.yaml] & group[DEFAULT_GROUP]
+[] 2026-06-09 15:34:39.560 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'comparisonResultMapper' and 'com.green.cloud.det.mapper.ComparisonResultMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 15:34:39.560 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'designHoistPlatformMapper' and 'com.green.cloud.det.mapper.DesignHoistPlatformMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 15:34:39.560 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'designRoadMainMapper' and 'com.green.cloud.det.mapper.DesignRoadMainMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 15:34:39.561 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'designRoadTypeMapper' and 'com.green.cloud.det.mapper.DesignRoadTypeMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 15:34:39.561 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'designSubstationMainMapper' and 'com.green.cloud.det.mapper.DesignSubstationMainMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 15:34:39.561 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'designSubstationTypeMapper' and 'com.green.cloud.det.mapper.DesignSubstationTypeMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 15:34:39.561 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'designTurbineFoundationMainMapper' and 'com.green.cloud.det.mapper.DesignTurbineFoundationMainMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 15:34:39.561 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'designTurbineFoundationTypeMapper' and 'com.green.cloud.det.mapper.DesignTurbineFoundationTypeMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 15:34:39.562 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'detHoistPlatformScheduleTaskMapper' and 'com.green.cloud.det.mapper.DetHoistPlatformScheduleTaskMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 15:34:39.562 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'detNewFileProcessMapper' and 'com.green.cloud.det.mapper.DetNewFileProcessMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 15:34:39.562 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'detRoadScheduleTaskMapper' and 'com.green.cloud.det.mapper.DetRoadScheduleTaskMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 15:34:39.562 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'detSubstationScheduleTaskMapper' and 'com.green.cloud.det.mapper.DetSubstationScheduleTaskMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 15:34:39.562 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'detWindTurbineScheduleTaskMapper' and 'com.green.cloud.det.mapper.DetWindTurbineScheduleTaskMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 15:34:39.563 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'deviceConstructionDataMapper' and 'com.green.cloud.det.mapper.DeviceConstructionDataMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 15:34:39.563 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'hoistPlatformConstructionDataMapper' and 'com.green.cloud.det.mapper.HoistPlatformConstructionDataMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 15:34:39.563 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'projectFileMapper' and 'com.green.cloud.det.mapper.ProjectFileMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 15:34:39.563 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'projectMapper' and 'com.green.cloud.det.mapper.ProjectMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 15:34:39.564 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'roadSectionConstructionDataMapper' and 'com.green.cloud.det.mapper.RoadSectionConstructionDataMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 15:34:39.564 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'substationConstructionDataMapper' and 'com.green.cloud.det.mapper.SubstationConstructionDataMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 15:34:39.564 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - No MyBatis mapper was found in '[com.green.cloud.det]' package. Please check your configuration.
+[] 2026-06-09 15:35:39.034 default [main] WARN  o.s.c.l.c.LoadBalancerCacheAutoConfiguration$LoadBalancerCaffeineWarnLogger - Spring Cloud LoadBalancer is currently working with the default cache. While this cache implementation is useful for development and tests, it's recommended to use Caffeine cache in production.You can switch to using Caffeine cache, by adding it and org.springframework.cache.caffeine.CaffeineCacheManager to the classpath.
+[] 2026-06-09 15:38:16.370 default [http-nio-10099-exec-1] WARN  c.g.c.f.w.c.w.c.h.GlobalExceptionHandler - [handleBindException]
+org.springframework.validation.BindException: org.springframework.validation.BeanPropertyBindingResult: 1 errors
+Field error in object 'projectQueryOptionsReqDTO' on field 'needFileBusinessTypeEnumList': rejected value [true1]; codes [typeMismatch.projectQueryOptionsReqDTO.needFileBusinessTypeEnumList,typeMismatch.needFileBusinessTypeEnumList,typeMismatch.java.lang.Boolean,typeMismatch]; arguments [org.springframework.context.support.DefaultMessageSourceResolvable: codes [projectQueryOptionsReqDTO.needFileBusinessTypeEnumList,needFileBusinessTypeEnumList]; arguments []; default message [needFileBusinessTypeEnumList]]; default message [Failed to convert property value of type 'java.lang.String' to required type 'java.lang.Boolean' for property 'needFileBusinessTypeEnumList'; nested exception is java.lang.IllegalArgumentException: Invalid boolean value [true1]]
+	at org.springframework.web.method.annotation.ModelAttributeMethodProcessor.resolveArgument(ModelAttributeMethodProcessor.java:175)
+	at org.springframework.web.method.support.HandlerMethodArgumentResolverComposite.resolveArgument(HandlerMethodArgumentResolverComposite.java:122)
+	at org.springframework.web.method.support.InvocableHandlerMethod.getMethodArgumentValues(InvocableHandlerMethod.java:179)
+	at org.springframework.web.method.support.InvocableHandlerMethod.invokeForRequest(InvocableHandlerMethod.java:146)
+	at org.springframework.web.servlet.mvc.method.annotation.ServletInvocableHandlerMethod.invokeAndHandle(ServletInvocableHandlerMethod.java:117)
+	at org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerAdapter.invokeHandlerMethod(RequestMappingHandlerAdapter.java:895)
+	at org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerAdapter.handleInternal(RequestMappingHandlerAdapter.java:808)
+	at org.springframework.web.servlet.mvc.method.AbstractHandlerMethodAdapter.handle(AbstractHandlerMethodAdapter.java:87)
+	at org.springframework.web.servlet.DispatcherServlet.doDispatch(DispatcherServlet.java:1072)
+	at org.springframework.web.servlet.DispatcherServlet.doService(DispatcherServlet.java:965)
+	at org.springframework.web.servlet.FrameworkServlet.processRequest(FrameworkServlet.java:1006)
+	at org.springframework.web.servlet.FrameworkServlet.doGet(FrameworkServlet.java:898)
+	at javax.servlet.http.HttpServlet.service(HttpServlet.java:529)
+	at org.springframework.web.servlet.FrameworkServlet.service(FrameworkServlet.java:883)
+	at javax.servlet.http.HttpServlet.service(HttpServlet.java:623)
+	at org.apache.catalina.core.ApplicationFilterChain.internalDoFilter(ApplicationFilterChain.java:209)
+	at org.apache.catalina.core.ApplicationFilterChain.doFilter(ApplicationFilterChain.java:153)
+	at org.apache.tomcat.websocket.server.WsFilter.doFilter(WsFilter.java:51)
+	at org.apache.catalina.core.ApplicationFilterChain.internalDoFilter(ApplicationFilterChain.java:178)
+	at org.apache.catalina.core.ApplicationFilterChain.doFilter(ApplicationFilterChain.java:153)
+	at org.springframework.web.filter.OncePerRequestFilter.doFilter(OncePerRequestFilter.java:111)
+	at org.apache.catalina.core.ApplicationFilterChain.internalDoFilter(ApplicationFilterChain.java:178)
+	at org.apache.catalina.core.ApplicationFilterChain.doFilter(ApplicationFilterChain.java:153)
+	at com.green.cloud.det.infrastructure.configuration.Config.doFilterInternal(Config.java:29)
+	at org.springframework.web.filter.OncePerRequestFilter.doFilter(OncePerRequestFilter.java:117)
+	at org.apache.catalina.core.ApplicationFilterChain.internalDoFilter(ApplicationFilterChain.java:178)
+	at org.apache.catalina.core.ApplicationFilterChain.doFilter(ApplicationFilterChain.java:153)
+	at com.alibaba.druid.support.http.WebStatFilter.doFilter(WebStatFilter.java:114)
+	at org.apache.catalina.core.ApplicationFilterChain.internalDoFilter(ApplicationFilterChain.java:178)
+	at org.apache.catalina.core.ApplicationFilterChain.doFilter(ApplicationFilterChain.java:153)
+	at org.springframework.security.web.FilterChainProxy$VirtualFilterChain.doFilter(FilterChainProxy.java:337)
+	at org.springframework.security.web.access.intercept.FilterSecurityInterceptor.invoke(FilterSecurityInterceptor.java:115)
+	at org.springframework.security.web.access.intercept.FilterSecurityInterceptor.doFilter(FilterSecurityInterceptor.java:81)
+	at org.springframework.security.web.FilterChainProxy$VirtualFilterChain.doFilter(FilterChainProxy.java:346)
+	at org.springframework.security.web.access.ExceptionTranslationFilter.doFilter(ExceptionTranslationFilter.java:122)
+	at org.springframework.security.web.access.ExceptionTranslationFilter.doFilter(ExceptionTranslationFilter.java:116)
+	at org.springframework.security.web.FilterChainProxy$VirtualFilterChain.doFilter(FilterChainProxy.java:346)
+	at org.springframework.security.web.session.SessionManagementFilter.doFilter(SessionManagementFilter.java:126)
+	at org.springframework.security.web.session.SessionManagementFilter.doFilter(SessionManagementFilter.java:81)
+	at org.springframework.security.web.FilterChainProxy$VirtualFilterChain.doFilter(FilterChainProxy.java:346)
+	at org.springframework.security.web.authentication.AnonymousAuthenticationFilter.doFilter(AnonymousAuthenticationFilter.java:109)
+	at org.springframework.security.web.FilterChainProxy$VirtualFilterChain.doFilter(FilterChainProxy.java:346)
+	at org.springframework.security.web.servletapi.SecurityContextHolderAwareRequestFilter.doFilter(SecurityContextHolderAwareRequestFilter.java:149)
+	at org.springframework.security.web.FilterChainProxy$VirtualFilterChain.doFilter(FilterChainProxy.java:346)
+	at org.springframework.security.web.savedrequest.RequestCacheAwareFilter.doFilter(RequestCacheAwareFilter.java:63)
+	at org.springframework.security.web.FilterChainProxy$VirtualFilterChain.doFilter(FilterChainProxy.java:346)
+	at com.green.cloud.framework.security.core.filter.TokenAuthenticationFilter.doFilterInternal(TokenAuthenticationFilter.java:91)
+	at org.springframework.web.filter.OncePerRequestFilter.doFilter(OncePerRequestFilter.java:117)
+	at org.springframework.security.web.FilterChainProxy$VirtualFilterChain.doFilter(FilterChainProxy.java:346)
+	at org.springframework.security.web.authentication.logout.LogoutFilter.doFilter(LogoutFilter.java:103)
+	at org.springframework.security.web.authentication.logout.LogoutFilter.doFilter(LogoutFilter.java:89)
+	at org.springframework.security.web.FilterChainProxy$VirtualFilterChain.doFilter(FilterChainProxy.java:346)
+	at org.springframework.web.filter.CorsFilter.doFilterInternal(CorsFilter.java:91)
+	at org.springframework.web.filter.OncePerRequestFilter.doFilter(OncePerRequestFilter.java:117)
+	at org.springframework.security.web.FilterChainProxy$VirtualFilterChain.doFilter(FilterChainProxy.java:346)
+	at org.springframework.security.web.header.HeaderWriterFilter.doHeadersAfter(HeaderWriterFilter.java:90)
+	at org.springframework.security.web.header.HeaderWriterFilter.doFilterInternal(HeaderWriterFilter.java:75)
+	at org.springframework.web.filter.OncePerRequestFilter.doFilter(OncePerRequestFilter.java:117)
+	at org.springframework.security.web.FilterChainProxy$VirtualFilterChain.doFilter(FilterChainProxy.java:346)
+	at org.springframework.security.web.context.SecurityContextPersistenceFilter.doFilter(SecurityContextPersistenceFilter.java:112)
+	at org.springframework.security.web.context.SecurityContextPersistenceFilter.doFilter(SecurityContextPersistenceFilter.java:82)
+	at org.springframework.security.web.FilterChainProxy$VirtualFilterChain.doFilter(FilterChainProxy.java:346)
+	at org.springframework.security.web.context.request.async.WebAsyncManagerIntegrationFilter.doFilterInternal(WebAsyncManagerIntegrationFilter.java:55)
+	at org.springframework.web.filter.OncePerRequestFilter.doFilter(OncePerRequestFilter.java:117)
+	at org.springframework.security.web.FilterChainProxy$VirtualFilterChain.doFilter(FilterChainProxy.java:346)
+	at org.springframework.security.web.session.DisableEncodeUrlFilter.doFilterInternal(DisableEncodeUrlFilter.java:42)
+	at org.springframework.web.filter.OncePerRequestFilter.doFilter(OncePerRequestFilter.java:117)
+	at org.springframework.security.web.FilterChainProxy$VirtualFilterChain.doFilter(FilterChainProxy.java:346)
+	at org.springframework.security.web.FilterChainProxy.doFilterInternal(FilterChainProxy.java:221)
+	at org.springframework.security.web.FilterChainProxy.doFilter(FilterChainProxy.java:186)
+	at org.springframework.web.filter.DelegatingFilterProxy.invokeDelegate(DelegatingFilterProxy.java:354)
+	at org.springframework.web.filter.DelegatingFilterProxy.doFilter(DelegatingFilterProxy.java:267)
+	at org.apache.catalina.core.ApplicationFilterChain.internalDoFilter(ApplicationFilterChain.java:178)
+	at org.apache.catalina.core.ApplicationFilterChain.doFilter(ApplicationFilterChain.java:153)
+	at com.green.cloud.framework.web.core.apilog.core.filter.ApiAccessLogFilter.doFilterInternal(ApiAccessLogFilter.java:75)
+	at org.springframework.web.filter.OncePerRequestFilter.doFilter(OncePerRequestFilter.java:117)
+	at org.apache.catalina.core.ApplicationFilterChain.internalDoFilter(ApplicationFilterChain.java:178)
+	at org.apache.catalina.core.ApplicationFilterChain.doFilter(ApplicationFilterChain.java:153)
+	at org.springframework.web.filter.RequestContextFilter.doFilterInternal(RequestContextFilter.java:100)
+	at org.springframework.web.filter.OncePerRequestFilter.doFilter(OncePerRequestFilter.java:117)
+	at org.apache.catalina.core.ApplicationFilterChain.internalDoFilter(ApplicationFilterChain.java:178)
+	at org.apache.catalina.core.ApplicationFilterChain.doFilter(ApplicationFilterChain.java:153)
+	at org.springframework.web.filter.FormContentFilter.doFilterInternal(FormContentFilter.java:93)
+	at org.springframework.web.filter.OncePerRequestFilter.doFilter(OncePerRequestFilter.java:117)
+	at org.apache.catalina.core.ApplicationFilterChain.internalDoFilter(ApplicationFilterChain.java:178)
+	at org.apache.catalina.core.ApplicationFilterChain.doFilter(ApplicationFilterChain.java:153)
+	at org.springframework.web.filter.OncePerRequestFilter.doFilter(OncePerRequestFilter.java:102)
+	at org.apache.catalina.core.ApplicationFilterChain.internalDoFilter(ApplicationFilterChain.java:178)
+	at org.apache.catalina.core.ApplicationFilterChain.doFilter(ApplicationFilterChain.java:153)
+	at org.springframework.boot.actuate.metrics.web.servlet.WebMvcMetricsFilter.doFilterInternal(WebMvcMetricsFilter.java:96)
+	at org.springframework.web.filter.OncePerRequestFilter.doFilter(OncePerRequestFilter.java:117)
+	at org.apache.catalina.core.ApplicationFilterChain.internalDoFilter(ApplicationFilterChain.java:178)
+	at org.apache.catalina.core.ApplicationFilterChain.doFilter(ApplicationFilterChain.java:153)
+	at org.springframework.web.filter.CharacterEncodingFilter.doFilterInternal(CharacterEncodingFilter.java:201)
+	at org.springframework.web.filter.OncePerRequestFilter.doFilter(OncePerRequestFilter.java:117)
+	at org.apache.catalina.core.ApplicationFilterChain.internalDoFilter(ApplicationFilterChain.java:178)
+	at org.apache.catalina.core.ApplicationFilterChain.doFilter(ApplicationFilterChain.java:153)
+	at org.springframework.web.filter.CorsFilter.doFilterInternal(CorsFilter.java:91)
+	at org.springframework.web.filter.OncePerRequestFilter.doFilter(OncePerRequestFilter.java:117)
+	at org.apache.catalina.core.ApplicationFilterChain.internalDoFilter(ApplicationFilterChain.java:178)
+	at org.apache.catalina.core.ApplicationFilterChain.doFilter(ApplicationFilterChain.java:153)
+	at org.apache.catalina.core.StandardWrapperValve.invoke(StandardWrapperValve.java:167)
+	at org.apache.catalina.core.StandardContextValve.__invoke(StandardContextValve.java:90)
+	at org.apache.catalina.core.StandardContextValve.invoke(StandardContextValve.java:41002)
+	at org.apache.catalina.authenticator.AuthenticatorBase.invoke(AuthenticatorBase.java:481)
+	at org.apache.catalina.core.StandardHostValve.invoke(StandardHostValve.java:130)
+	at org.apache.catalina.valves.ErrorReportValve.invoke(ErrorReportValve.java:93)
+	at org.apache.catalina.core.StandardEngineValve.invoke(StandardEngineValve.java:74)
+	at org.apache.catalina.connector.CoyoteAdapter.service(CoyoteAdapter.java:343)
+	at org.apache.coyote.http11.Http11Processor.service(Http11Processor.java:390)
+	at org.apache.coyote.AbstractProcessorLight.process(AbstractProcessorLight.java:63)
+	at org.apache.coyote.AbstractProtocol$ConnectionHandler.process(AbstractProtocol.java:926)
+	at org.apache.tomcat.util.net.NioEndpoint$SocketProcessor.doRun(NioEndpoint.java:1791)
+	at org.apache.tomcat.util.net.SocketProcessorBase.run(SocketProcessorBase.java:52)
+	at org.apache.tomcat.util.threads.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1191)
+	at org.apache.tomcat.util.threads.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:659)
+	at org.apache.tomcat.util.threads.TaskThread$WrappingRunnable.run(TaskThread.java:61)
+	at java.base/java.lang.Thread.run(Thread.java:842)
+[] 2026-06-09 15:50:03.515 default [Thread-11] WARN  c.a.n.c.http.HttpClientBeanHolder - [HttpClientBeanHolder] Start destroying common HttpClient
+[] 2026-06-09 15:50:03.515 default [Thread-17] WARN  c.a.nacos.common.notify.NotifyCenter - [NotifyCenter] Start destroying Publisher
+[] 2026-06-09 15:50:03.516 default [Thread-17] WARN  c.a.nacos.common.notify.NotifyCenter - [NotifyCenter] Destruction of the end
+[] 2026-06-09 15:50:03.518 default [Thread-11] WARN  c.a.n.c.http.HttpClientBeanHolder - [HttpClientBeanHolder] Destruction of the end
+[] 2026-06-09 17:28:36.432 default [main] WARN  c.a.c.n.c.NacosPropertySourceBuilder - Ignore the empty nacos configuration and get it based on dataId[green-det-platform-api] & group[DEFAULT_GROUP]
+[] 2026-06-09 17:28:36.480 default [main] WARN  c.a.c.n.c.NacosPropertySourceBuilder - Ignore the empty nacos configuration and get it based on dataId[green-det-platform-api.yaml] & group[DEFAULT_GROUP]
+[] 2026-06-09 17:28:36.503 default [main] WARN  c.a.c.n.c.NacosPropertySourceBuilder - Ignore the empty nacos configuration and get it based on dataId[green-det-platform-api-test.yaml] & group[DEFAULT_GROUP]
+[] 2026-06-09 17:28:42.832 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'comparisonResultMapper' and 'com.green.cloud.det.mapper.ComparisonResultMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 17:28:42.832 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'designHoistPlatformMapper' and 'com.green.cloud.det.mapper.DesignHoistPlatformMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 17:28:42.833 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'designRoadMainMapper' and 'com.green.cloud.det.mapper.DesignRoadMainMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 17:28:42.833 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'designRoadTypeMapper' and 'com.green.cloud.det.mapper.DesignRoadTypeMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 17:28:42.833 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'designSubstationMainMapper' and 'com.green.cloud.det.mapper.DesignSubstationMainMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 17:28:42.833 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'designSubstationTypeMapper' and 'com.green.cloud.det.mapper.DesignSubstationTypeMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 17:28:42.833 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'designTurbineFoundationMainMapper' and 'com.green.cloud.det.mapper.DesignTurbineFoundationMainMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 17:28:42.834 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'designTurbineFoundationTypeMapper' and 'com.green.cloud.det.mapper.DesignTurbineFoundationTypeMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 17:28:42.834 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'detHoistPlatformScheduleTaskMapper' and 'com.green.cloud.det.mapper.DetHoistPlatformScheduleTaskMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 17:28:42.835 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'detNewFileProcessMapper' and 'com.green.cloud.det.mapper.DetNewFileProcessMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 17:28:42.836 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'detRoadScheduleTaskMapper' and 'com.green.cloud.det.mapper.DetRoadScheduleTaskMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 17:28:42.837 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'detSubstationScheduleTaskMapper' and 'com.green.cloud.det.mapper.DetSubstationScheduleTaskMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 17:28:42.837 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'detWindTurbineScheduleTaskMapper' and 'com.green.cloud.det.mapper.DetWindTurbineScheduleTaskMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 17:28:42.838 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'deviceConstructionDataMapper' and 'com.green.cloud.det.mapper.DeviceConstructionDataMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 17:28:42.838 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'hoistPlatformConstructionDataMapper' and 'com.green.cloud.det.mapper.HoistPlatformConstructionDataMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 17:28:42.838 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'projectFileMapper' and 'com.green.cloud.det.mapper.ProjectFileMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 17:28:42.838 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'projectMapper' and 'com.green.cloud.det.mapper.ProjectMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 17:28:42.838 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'roadSectionConstructionDataMapper' and 'com.green.cloud.det.mapper.RoadSectionConstructionDataMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 17:28:42.838 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'substationConstructionDataMapper' and 'com.green.cloud.det.mapper.SubstationConstructionDataMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 17:28:42.839 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - No MyBatis mapper was found in '[com.green.cloud.det]' package. Please check your configuration.
+[] 2026-06-09 17:29:13.935 default [main] WARN  o.s.c.l.c.LoadBalancerCacheAutoConfiguration$LoadBalancerCaffeineWarnLogger - Spring Cloud LoadBalancer is currently working with the default cache. While this cache implementation is useful for development and tests, it's recommended to use Caffeine cache in production.You can switch to using Caffeine cache, by adding it and org.springframework.cache.caffeine.CaffeineCacheManager to the classpath.
+[] 2026-06-09 17:31:47.275 default [http-nio-10099-exec-5] WARN  o.apache.catalina.connector.Request - Creating the temporary upload location [C:\Users\EDY\AppData\Local\Temp\tomcat.10099.13732768113705634700\work\Tomcat\localhost\ROOT\tmp\whln\temp] as it is required by the servlet [dispatcherServlet]
+[] 2026-06-09 17:31:57.858 default [http-nio-10099-exec-5] WARN  o.s.c.l.c.RetryAwareServiceInstanceListSupplier - No instances found after removing previously used service instance from the search (com.alibaba.cloud.nacos.NacosServiceInstance@1f). Returning all found instances.
+[] 2026-06-09 17:34:09.517 default [Thread-11] WARN  c.a.n.c.http.HttpClientBeanHolder - [HttpClientBeanHolder] Start destroying common HttpClient
+[] 2026-06-09 17:34:09.518 default [Thread-17] WARN  c.a.nacos.common.notify.NotifyCenter - [NotifyCenter] Start destroying Publisher
+[] 2026-06-09 17:34:09.519 default [Thread-17] WARN  c.a.nacos.common.notify.NotifyCenter - [NotifyCenter] Destruction of the end
+[] 2026-06-09 17:34:09.520 default [Thread-11] WARN  c.a.n.c.http.HttpClientBeanHolder - [HttpClientBeanHolder] Destruction of the end
+[] 2026-06-09 17:35:29.802 default [main] WARN  c.a.c.n.c.NacosPropertySourceBuilder - Ignore the empty nacos configuration and get it based on dataId[green-det-platform-api] & group[DEFAULT_GROUP]
+[] 2026-06-09 17:35:29.823 default [main] WARN  c.a.c.n.c.NacosPropertySourceBuilder - Ignore the empty nacos configuration and get it based on dataId[green-det-platform-api.yaml] & group[DEFAULT_GROUP]
+[] 2026-06-09 17:35:29.842 default [main] WARN  c.a.c.n.c.NacosPropertySourceBuilder - Ignore the empty nacos configuration and get it based on dataId[green-det-platform-api-test.yaml] & group[DEFAULT_GROUP]
+[] 2026-06-09 17:35:34.447 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'comparisonResultMapper' and 'com.green.cloud.det.mapper.ComparisonResultMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 17:35:34.448 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'designHoistPlatformMapper' and 'com.green.cloud.det.mapper.DesignHoistPlatformMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 17:35:34.448 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'designRoadMainMapper' and 'com.green.cloud.det.mapper.DesignRoadMainMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 17:35:34.449 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'designRoadTypeMapper' and 'com.green.cloud.det.mapper.DesignRoadTypeMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 17:35:34.450 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'designSubstationMainMapper' and 'com.green.cloud.det.mapper.DesignSubstationMainMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 17:35:34.450 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'designSubstationTypeMapper' and 'com.green.cloud.det.mapper.DesignSubstationTypeMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 17:35:34.450 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'designTurbineFoundationMainMapper' and 'com.green.cloud.det.mapper.DesignTurbineFoundationMainMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 17:35:34.450 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'designTurbineFoundationTypeMapper' and 'com.green.cloud.det.mapper.DesignTurbineFoundationTypeMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 17:35:34.450 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'detHoistPlatformScheduleTaskMapper' and 'com.green.cloud.det.mapper.DetHoistPlatformScheduleTaskMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 17:35:34.450 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'detNewFileProcessMapper' and 'com.green.cloud.det.mapper.DetNewFileProcessMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 17:35:34.450 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'detRoadScheduleTaskMapper' and 'com.green.cloud.det.mapper.DetRoadScheduleTaskMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 17:35:34.450 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'detSubstationScheduleTaskMapper' and 'com.green.cloud.det.mapper.DetSubstationScheduleTaskMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 17:35:34.450 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'detWindTurbineScheduleTaskMapper' and 'com.green.cloud.det.mapper.DetWindTurbineScheduleTaskMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 17:35:34.450 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'deviceConstructionDataMapper' and 'com.green.cloud.det.mapper.DeviceConstructionDataMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 17:35:34.450 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'hoistPlatformConstructionDataMapper' and 'com.green.cloud.det.mapper.HoistPlatformConstructionDataMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 17:35:34.451 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'projectFileMapper' and 'com.green.cloud.det.mapper.ProjectFileMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 17:35:34.451 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'projectMapper' and 'com.green.cloud.det.mapper.ProjectMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 17:35:34.451 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'roadSectionConstructionDataMapper' and 'com.green.cloud.det.mapper.RoadSectionConstructionDataMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 17:35:34.451 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'substationConstructionDataMapper' and 'com.green.cloud.det.mapper.SubstationConstructionDataMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 17:35:34.451 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - No MyBatis mapper was found in '[com.green.cloud.det]' package. Please check your configuration.
+[] 2026-06-09 17:36:05.167 default [main] WARN  o.s.c.l.c.LoadBalancerCacheAutoConfiguration$LoadBalancerCaffeineWarnLogger - Spring Cloud LoadBalancer is currently working with the default cache. While this cache implementation is useful for development and tests, it's recommended to use Caffeine cache in production.You can switch to using Caffeine cache, by adding it and org.springframework.cache.caffeine.CaffeineCacheManager to the classpath.
+[] 2026-06-09 17:36:52.465 default [http-nio-10099-exec-2] WARN  o.apache.catalina.connector.Request - Creating the temporary upload location [C:\Users\EDY\AppData\Local\Temp\tomcat.10099.9890001548129414485\work\Tomcat\localhost\ROOT\tmp\whln\temp] as it is required by the servlet [dispatcherServlet]
+[] 2026-06-09 17:43:34.639 default [http-nio-10099-exec-8] WARN  o.m.s.mapper.ClassPathMapperScanner - No MyBatis mapper was found in '[com.green.cloud.det]' package. Please check your configuration.
+[] 2026-06-09 17:43:34.669 default [http-nio-10099-exec-8] WARN  o.m.s.mapper.ClassPathMapperScanner - No MyBatis mapper was found in '[com.green.cloud.det]' package. Please check your configuration.
+[] 2026-06-09 17:44:55.094 default [http-nio-10099-exec-2] WARN  o.m.s.mapper.ClassPathMapperScanner - No MyBatis mapper was found in '[com.green.cloud.det]' package. Please check your configuration.
+[] 2026-06-09 17:44:55.101 default [http-nio-10099-exec-2] WARN  o.m.s.mapper.ClassPathMapperScanner - No MyBatis mapper was found in '[com.green.cloud.det]' package. Please check your configuration.
+[] 2026-06-09 17:47:00.342 default [http-nio-10099-exec-7] WARN  o.m.s.mapper.ClassPathMapperScanner - No MyBatis mapper was found in '[com.green.cloud.det]' package. Please check your configuration.
+[] 2026-06-09 17:47:00.358 default [http-nio-10099-exec-7] WARN  o.m.s.mapper.ClassPathMapperScanner - No MyBatis mapper was found in '[com.green.cloud.det]' package. Please check your configuration.
+[] 2026-06-09 17:48:34.154 default [http-nio-10099-exec-8] WARN  o.m.s.mapper.ClassPathMapperScanner - No MyBatis mapper was found in '[com.green.cloud.det]' package. Please check your configuration.
+[] 2026-06-09 17:48:34.161 default [http-nio-10099-exec-8] WARN  o.m.s.mapper.ClassPathMapperScanner - No MyBatis mapper was found in '[com.green.cloud.det]' package. Please check your configuration.
+[] 2026-06-09 17:55:47.034 default [http-nio-10099-exec-10] WARN  o.m.s.mapper.ClassPathMapperScanner - No MyBatis mapper was found in '[com.green.cloud.det]' package. Please check your configuration.
+[] 2026-06-09 17:55:47.047 default [http-nio-10099-exec-10] WARN  o.m.s.mapper.ClassPathMapperScanner - No MyBatis mapper was found in '[com.green.cloud.det]' package. Please check your configuration.
+[] 2026-06-09 17:56:26.924 default [http-nio-10099-exec-3] WARN  o.m.s.mapper.ClassPathMapperScanner - No MyBatis mapper was found in '[com.green.cloud.det]' package. Please check your configuration.
+[] 2026-06-09 17:56:26.938 default [http-nio-10099-exec-3] WARN  o.m.s.mapper.ClassPathMapperScanner - No MyBatis mapper was found in '[com.green.cloud.det]' package. Please check your configuration.
+[] 2026-06-09 17:58:06.396 default [http-nio-10099-exec-5] WARN  o.m.s.mapper.ClassPathMapperScanner - No MyBatis mapper was found in '[com.green.cloud.det]' package. Please check your configuration.
+[] 2026-06-09 17:58:06.406 default [http-nio-10099-exec-5] WARN  o.m.s.mapper.ClassPathMapperScanner - No MyBatis mapper was found in '[com.green.cloud.det]' package. Please check your configuration.
+[] 2026-06-09 17:58:25.714 default [http-nio-10099-exec-8] WARN  o.m.s.mapper.ClassPathMapperScanner - No MyBatis mapper was found in '[com.green.cloud.det]' package. Please check your configuration.
+[] 2026-06-09 17:58:25.728 default [http-nio-10099-exec-8] WARN  o.m.s.mapper.ClassPathMapperScanner - No MyBatis mapper was found in '[com.green.cloud.det]' package. Please check your configuration.
+[] 2026-06-09 18:35:42.299 default [Thread-17] WARN  c.a.nacos.common.notify.NotifyCenter - [NotifyCenter] Start destroying Publisher
+[] 2026-06-09 18:35:42.299 default [Thread-17] WARN  c.a.nacos.common.notify.NotifyCenter - [NotifyCenter] Destruction of the end
+[] 2026-06-09 18:35:42.300 default [Thread-11] WARN  c.a.n.c.http.HttpClientBeanHolder - [HttpClientBeanHolder] Start destroying common HttpClient
+[] 2026-06-09 18:35:42.303 default [Thread-11] WARN  c.a.n.c.http.HttpClientBeanHolder - [HttpClientBeanHolder] Destruction of the end
+[] 2026-06-09 18:36:08.996 default [main] WARN  c.a.c.n.c.NacosPropertySourceBuilder - Ignore the empty nacos configuration and get it based on dataId[green-det-platform-api] & group[DEFAULT_GROUP]
+[] 2026-06-09 18:36:09.023 default [main] WARN  c.a.c.n.c.NacosPropertySourceBuilder - Ignore the empty nacos configuration and get it based on dataId[green-det-platform-api.yaml] & group[DEFAULT_GROUP]
+[] 2026-06-09 18:36:09.056 default [main] WARN  c.a.c.n.c.NacosPropertySourceBuilder - Ignore the empty nacos configuration and get it based on dataId[green-det-platform-api-test.yaml] & group[DEFAULT_GROUP]
+[] 2026-06-09 18:36:13.682 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'comparisonResultMapper' and 'com.green.cloud.det.mapper.ComparisonResultMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 18:36:13.682 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'designHoistPlatformMapper' and 'com.green.cloud.det.mapper.DesignHoistPlatformMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 18:36:13.682 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'designRoadMainMapper' and 'com.green.cloud.det.mapper.DesignRoadMainMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 18:36:13.682 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'designRoadTypeMapper' and 'com.green.cloud.det.mapper.DesignRoadTypeMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 18:36:13.682 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'designSubstationMainMapper' and 'com.green.cloud.det.mapper.DesignSubstationMainMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 18:36:13.682 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'designSubstationTypeMapper' and 'com.green.cloud.det.mapper.DesignSubstationTypeMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 18:36:13.682 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'designTurbineFoundationMainMapper' and 'com.green.cloud.det.mapper.DesignTurbineFoundationMainMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 18:36:13.682 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'designTurbineFoundationTypeMapper' and 'com.green.cloud.det.mapper.DesignTurbineFoundationTypeMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 18:36:13.683 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'detHoistPlatformScheduleTaskMapper' and 'com.green.cloud.det.mapper.DetHoistPlatformScheduleTaskMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 18:36:13.684 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'detNewFileProcessMapper' and 'com.green.cloud.det.mapper.DetNewFileProcessMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 18:36:13.684 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'detRoadScheduleTaskMapper' and 'com.green.cloud.det.mapper.DetRoadScheduleTaskMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 18:36:13.684 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'detSubstationScheduleTaskMapper' and 'com.green.cloud.det.mapper.DetSubstationScheduleTaskMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 18:36:13.684 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'detWindTurbineScheduleTaskMapper' and 'com.green.cloud.det.mapper.DetWindTurbineScheduleTaskMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 18:36:13.684 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'deviceConstructionDataMapper' and 'com.green.cloud.det.mapper.DeviceConstructionDataMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 18:36:13.684 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'hoistPlatformConstructionDataMapper' and 'com.green.cloud.det.mapper.HoistPlatformConstructionDataMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 18:36:13.684 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'projectFileMapper' and 'com.green.cloud.det.mapper.ProjectFileMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 18:36:13.684 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'projectMapper' and 'com.green.cloud.det.mapper.ProjectMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 18:36:13.685 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'roadSectionConstructionDataMapper' and 'com.green.cloud.det.mapper.RoadSectionConstructionDataMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 18:36:13.685 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - Skipping MapperFactoryBean with name 'substationConstructionDataMapper' and 'com.green.cloud.det.mapper.SubstationConstructionDataMapper' mapperInterface. Bean already defined with the same name!
+[] 2026-06-09 18:36:13.685 default [main] WARN  o.m.s.mapper.ClassPathMapperScanner - No MyBatis mapper was found in '[com.green.cloud.det]' package. Please check your configuration.
+[] 2026-06-09 18:36:33.469 default [main] WARN  o.s.c.l.c.LoadBalancerCacheAutoConfiguration$LoadBalancerCaffeineWarnLogger - Spring Cloud LoadBalancer is currently working with the default cache. While this cache implementation is useful for development and tests, it's recommended to use Caffeine cache in production.You can switch to using Caffeine cache, by adding it and org.springframework.cache.caffeine.CaffeineCacheManager to the classpath.
+[] 2026-06-09 19:05:47.302 default [Thread-11] WARN  c.a.n.c.http.HttpClientBeanHolder - [HttpClientBeanHolder] Start destroying common HttpClient
+[] 2026-06-09 19:05:47.302 default [Thread-17] WARN  c.a.nacos.common.notify.NotifyCenter - [NotifyCenter] Start destroying Publisher
+[] 2026-06-09 19:05:47.303 default [Thread-17] WARN  c.a.nacos.common.notify.NotifyCenter - [NotifyCenter] Destruction of the end
+[] 2026-06-09 19:05:47.306 default [Thread-11] WARN  c.a.n.c.http.HttpClientBeanHolder - [HttpClientBeanHolder] Destruction of the end

@@ -1,0 +1,14 @@
+spring:
+  cloud:
+    nacos:
+      discovery:
+        server-addr: 172.16.14.71:8848
+        namespace: wh-ge-test
+        username: nacos
+        password: nacos
+
+      config:
+        server-addr: 172.16.14.71:8848
+        namespace: wh-ge-test
+        username: nacos
+        password: nacos

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.green.cloud.ai.mapper.SiteSelectionConfigMapper">
+
+    <!-- 通用查询映射结果 -->
+    <resultMap id="BaseResultMap" type="com.green.cloud.ai.entity.SiteSelectionConfig">
+        <id column="id" property="id" />
+        <result column="deleted" property="deleted" />
+        <result column="creator" property="creator" />
+        <result column="updater" property="updater" />
+        <result column="create_time" property="createTime" />
+        <result column="update_time" property="updateTime" />
+        <result column="year" property="year" />
+        <result column="capacity" property="capacity" />
+        <result column="strategy_type" property="strategyType" />
+        <result column="exclude_planned_wind" property="excludePlannedWind" />
+        <result column="exclude_assigned" property="excludeAssigned" />
+        <result column="exclude_verified" property="excludeVerified" />
+        <result column="wind_speed_requirement" property="windSpeedRequirement" />
+        <result column="wind_internal_rate" property="windInternalRate" />
+        <result column="solar_internal_rate" property="solarInternalRate" />
+        <result column="priority_area_code" property="priorityAreaCode" />
+    </resultMap>
+
+</mapper>

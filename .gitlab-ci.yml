@@ -1,0 +1,29 @@
+include:
+  - project: 'wuhuan/bd/green-cicd-bd'
+    ref: 'main'
+    file: '.gitlab-ci.yml'
+
+variables:
+  # === 项目标识 ===
+  APP_NAME: "green-ai-platform"
+  MODULE_TARGET_DIR: "green-ai-platform-api"
+
+  # === 服务器端口 ===
+  CONTAINER_PORT: "10100"
+  HOST_PORT: "10100"
+
+  # === 部署目录 ===
+  DEPLOY_DIR: "/opt/ci_cd/green-ai-platform"
+
+  # === 目标服务器 ===
+  TEST_HOST: "172.16.14.71"
+  PROD_HOST: "172.16.12.105"
+  SHANXI_PROD_HOST: "172.16.12.41"
+
+  # === 分环境 SSH 凭据 ===
+  TEST_SSH_USER: "root"               # 通常无需修改
+  PROD_SSH_USER: "root"               # 通常无需修改
+  SHANXI_PROD_SSH_USER: "root"
+
+  # === Docker 网络 ===
+  DOCKER_NETWORK: "server_default"    # 通常无需修改，确保网络存在

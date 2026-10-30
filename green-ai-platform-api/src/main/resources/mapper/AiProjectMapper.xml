@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.green.cloud.ai.mapper.AiProjectMapper">
+
+    <!-- 通用查询映射结果 -->
+    <resultMap id="BaseResultMap" type="com.green.cloud.ai.entity.AiProject">
+        <id column="id" property="id" />
+        <result column="deleted" property="deleted" />
+        <result column="creator" property="creator" />
+        <result column="create_time" property="createTime" />
+        <result column="updater" property="updater" />
+        <result column="update_time" property="updateTime" />
+        <result column="project_code" property="projectCode" />
+        <result column="item_type" property="itemType" />
+        <result column="project_name" property="projectName" />
+        <result column="province" property="province" />
+        <result column="city" property="city" />
+        <result column="district" property="district" />
+        <result column="address" property="address" />
+        <result column="current_project_capacity" property="currentProjectCapacity" />
+        <result column="capital_financial_rate" property="capitalFinancialRate" />
+        <result column="project_stage" property="projectStage" />
+        <result column="approval_status" property="approvalStatus" />
+        <result column="coordinate" property="coordinate" />
+        <result column="wind_turbine_points" property="windTurbinePoints" />
+        <result column="booster_station_locations" property="boosterStationLocations" />
+        <result column="access_substation_name" property="accessSubstationName" />
+        <result column="access_substation_points" property="accessSubstationPoints" />
+        <result column="file_collection" property="fileCollection" />
+        <result column="is_assigned" property="isAssigned" />
+        <result column="manager_id" property="managerId" />
+        <result column="manager_name" property="managerName" />
+        <result column="manager_company" property="managerCompany" />
+        <result column="is_reserved" property="isReserved" />
+        <result column="is_verified" property="isVerified" />
+        <result column="verification_conclusion" property="verificationConclusion" />
+        <result column="verification_attachments" property="verificationAttachments" />
+        <result column="is_established" property="isEstablished" />
+        <result column="create_from" property="createFrom" />
+        <result column="is_return_project" property="isReturnProject" />
+        <result column="notes" property="notes" />
+    </resultMap>
+
+</mapper>

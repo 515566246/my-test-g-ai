@@ -1,0 +1,455 @@
+package com.green.cloud.ai.service.sxreport;
+
+import com.green.cloud.ai.api.dto.req.report.SxInitiationReportParamReqVO;
+import com.green.cloud.ai.api.dto.req.report.SxMeetingNoticeParamReqVO;
+import com.green.cloud.ai.api.dto.req.report.SxRequestDocumentParamReqVO;
+import com.green.cloud.ai.api.dto.resp.report.SxReportParamsRespVO;
+import com.green.cloud.ai.domain.rpc.ReportSxResultApi;
+import com.green.cloud.ai.entity.AiProject;
+import com.green.cloud.ai.infrastructure.enums.BidReportDictEnum;
+import com.green.cloud.ai.service.AiProjectService;
+import com.green.cloud.ai.service.sxreport.builder.*;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+
+import javax.annotation.Resource;
+import java.util.*;
+
+/**
+ * SX 报告参数组装服务实现
+ * <p>
+ * 三种报告的实现：
+ * <ul>
+ *     <li>请示文件：公共参数算一次，按类型复制 N 份</li>
+ *     <li>投审会通知：字段简单，直接组装</li>
+ *     <li>立项申请报告：字段最多，调用多个 Builder 组合</li>
+ * </ul>
+ */
+@Slf4j
+@Service
+public class SxReportParamServiceImpl implements SxReportParamService {
+
+    /** 投资方默认值 */
+    private static final String DEFAULT_INVESTOR = "陕西华电新能源发电有限公司";
+
+    /** 流程节点：to新能源公司 */
+    private static final String NODE_TO_XIN_ENERGY = "to新能源公司";
+
+    /** 流程节点：to陕西公司 */
+    private static final String NODE_TO_SX = "to陕西公司";
+
+    /** 流程节点：to集团 */
+    private static final String NODE_TO_GROUP = "to集团";
+
+    /** 报告类型：投审会通知 */
+    private static final String REPORT_TYPE_MEETING_NOTICE = "MEETING_NOTICE";
+
+    /** 报告类型：立项申请报告 */
+    private static final String REPORT_TYPE_INITIATION = "INITIATION_REPORT";
+
+    @Resource
+    private AiProjectService aiProjectService;
+
+    @Resource
+    private ReportSxResultApi reportSxResultApi;
+
+    @Resource
+    private SxUserContextBuilder userContextBuilder;
+
+    @Resource
+    private SxInvestmentFormatter investmentFormatter;
+
+    @Resource
+    private SxProjectAddressBuilder projectAddressBuilder;
+
+    @Resource
+    private SxProjectBackgroundBuilder projectBackgroundBuilder;
+
+    @Resource
+    private SxBoosterStationBuilder boosterStationBuilder;
+
+    @Resource
+    private SxRoadBuilder roadBuilder;
+
+    @Resource
+    private SxAccessDistanceBuilder accessDistanceBuilder;
+
+    @Resource
+    private SxEconomicEvaluationBuilder economicEvaluationBuilder;
+
+    @Resource
+    private SxAttachmentCatalogBuilder attachmentCatalogBuilder;
+
+    // ==================== 请示文件 ====================
+
+    @Override
+    public List<SxReportParamsRespVO> buildRequestDocumentParams(SxRequestDocumentParamReqVO req) {
+        AiProject project = loadProject(req.getAiProjectId());
+        Map<String, String> fs = loadReportParams(req.getReportProjectId());
+
+        // 公共参数（只算一次，避免天地图重复查询）
+        Map<String, Object> common = new LinkedHashMap<>();
+
+        // 1. 项目名称
+        common.put(SxReportKey.PROJECT_NAME, fs.get("project_name"));
+
+        // 2. 项目装机容量 = 可研 ${projectSelectedDeviceInstallCapacity} / 10
+        common.put(SxReportKey.PROJECT_CAPACITY,
+                investmentFormatter.divideByTen(fs.get("projectSelectedDeviceInstallCapacity")));
+
+        // 3. 项目总投资（前端优先，兜底可研；亿元/万元格式化）
+        common.put(SxReportKey.TOTAL_INVESTMENT,
+                investmentFormatter.formatTotalInvestment(req.getTotalInvestment(),
+                        fs.get("total_investment_in_project")));
+
+        // 4. 项目地址（陕西计算：省+市+县区+乡镇，天地图反查）
+        String projectAddress = projectAddressBuilder.buildProvinceCityDistrictTown(project);
+        common.put(SxReportKey.SX_PROJECT_ADDRESS, projectAddress);
+
+        // 5. 项目详细选址（复用项目地址 + 用地面积 + 风机点位数量 + 固定尾串）
+        common.put(SxReportKey.SX_PROJECT_DETAILED_ADDRESS,
+                buildDetailedAddress(projectAddress, project, fs));
+
+        // 6. 场区所属县区（可研 ${project_city_name}，即市名）
+        common.put(SxReportKey.DISTRICT_SITE_BELONGS, fs.get("project_city_name"));
+
+        // 7. 场区所属市（= ${district_site_belongs}）
+        common.put(SxReportKey.SX_BELONGING_CITY, fs.get("project_city_name"));
+
+        // 8. 对接政府部门（前端）
+        common.put(SxReportKey.SX_DOCKING_DEPARTMENT, req.getDockingDepartment());
+
+        // 9. 并网项目年份（前端）
+        common.put(SxReportKey.SX_GRID_YEAR, req.getGridYear());
+
+        // 10. 投资方（前端，默认"陕西华电新能源发电有限公司"）
+        common.put(SxReportKey.SX_INVESTOR,
+                isBlank(req.getInvestor()) ? DEFAULT_INVESTOR : req.getInvestor());
+
+        // 11. 联系人名字/电话（当前用户）
+        userContextBuilder.fillContact(common);
+
+        // 12. 落款日期（默认当前日期）
+        common.put(SxReportKey.SX_SIGN_DATE, userContextBuilder.todayCn());
+
+        // 循环：每个请示文件类型复制一份 common，仅覆盖 ${SX_request_doc_type}
+        List<SxReportParamsRespVO> results = new ArrayList<>();
+        if (req.getRequestDocTypes() != null) {
+            for (String docType : req.getRequestDocTypes()) {
+                Map<String, Object> variant = new LinkedHashMap<>(common);
+                variant.put(SxReportKey.SX_REQUEST_DOC_TYPE, docType);
+                results.add(SxReportParamsRespVO.of(docType, variant));
+            }
+        }
+        log.info("[SX报告-请示文件] 组装完成, aiProjectId={}, 变体数量={}",
+                req.getAiProjectId(), results.size());
+        return results;
+    }
+
+    /**
+     * 组装"项目详细选址"字符串
+     * <p>
+     * 模板：{项目地址}。申请用地面积（{用地面积}亩），涉及风机点位{N}个。
+     * 依据最新年度（2023年）国土变更调查数据库，土地利用现状情况为农用地（{用地面积}亩）（均为园地）。
+     * 经贵局初步核查，该项目选址不涉及生态保护红线，不占用永久基本农田等限制开发的区域。
+     *
+     * @param projectAddress 项目地址（已含省+市+县区+乡镇）
+     * @param project        AI 项目（用于取风机点位数量）
+     * @param fs             可研参数
+     * @return 组装后的详细选址字符串
+     */
+    private String buildDetailedAddress(String projectAddress, AiProject project, Map<String, String> fs) {
+        String area = investmentFormatter.sumLandArea(
+                fs.get("permanent_land_wind_farms"),
+                fs.get("long_term_leasing_wind_farms"),
+                fs.get("temporary_lease_wind_farm_land"));
+        int turbineCount = (project.getWindTurbinePoints() == null)
+                ? 0 : project.getWindTurbinePoints().size();
+        return String.format(
+                "%s。申请用地面积（%s亩），涉及风机点位%d个。" +
+                        "依据最新年度（2023年）国土变更调查数据库，土地利用现状情况为农用地（%s亩）（均为园地）。" +
+                        "经贵局初步核查，该项目选址不涉及生态保护红线，不占用永久基本农田等限制开发的区域。",
+                projectAddress, area, turbineCount, area);
+    }
+
+    // ==================== 投审会通知 ====================
+
+    @Override
+    public SxReportParamsRespVO buildMeetingNoticeParams(SxMeetingNoticeParamReqVO req) {
+        Map<String, String> fs = loadReportParams(req.getReportProjectId());
+        Map<String, Object> p = new LinkedHashMap<>();
+
+        // 1. 项目名称（可研）
+        p.put(SxReportKey.PROJECT_NAME, fs.get("project_name"));
+
+        // 2. 会议时间（前端）
+        p.put(SxReportKey.SX_MEETING_TIME, req.getMeetingTime());
+
+        // 3. 会议地点（前端）
+        p.put(SxReportKey.SX_MEETING_LOCATION, req.getMeetingLocation());
+
+        // 4. 项目所属三级公司简称（待定，返回 null）
+        p.put(SxReportKey.SX_THIRD_LEVEL_COMPANY, null);
+
+        // 5. 参会人员（前端）
+        p.put(SxReportKey.SX_ATTENDEES, req.getAttendees());
+
+        // 6. 联系人名字/电话（当前用户）
+        userContextBuilder.fillContact(p);
+
+        // 7. 生成日期（前端，默认当前日期）
+        p.put(SxReportKey.SX_GENERATE_DATE,
+                req.getGenerateDate() != null
+                        ? userContextBuilder.formatCn(req.getGenerateDate())
+                        : userContextBuilder.todayCn());
+
+        log.info("[SX报告-投审会通知] 组装完成, aiProjectId={}", req.getAiProjectId());
+        return SxReportParamsRespVO.of(REPORT_TYPE_MEETING_NOTICE, p);
+    }
+
+    // ==================== 立项申请报告 ====================
+
+    @Override
+    public SxReportParamsRespVO buildInitiationReportParams(SxInitiationReportParamReqVO req) {
+        AiProject project = loadProject(req.getAiProjectId());
+        Map<String, String> fs = loadReportParams(req.getReportProjectId());
+        Map<String, Object> p = new LinkedHashMap<>();
+
+        // ========== 可研原样取 ==========
+        p.put(SxReportKey.PROJECT_NAME, fs.get("project_name"));
+        p.put(SxReportKey.FIELD_ELEVATION_RANGE, fs.get("project_field_elevation_range"));
+        p.put(SxReportKey.TOTAL_TURBINE_COUNT, fs.get("total_turbine_count"));
+        p.put(SxReportKey.RATED_POWER, fs.get("rated_power"));
+        p.put(SxReportKey.INSTALL_CAPACITY, fs.get("projectSelectedDeviceInstallCapacity"));
+        p.put(SxReportKey.DISTRICT_SITE_DISTANCE, fs.get("district_site_distance"));
+        p.put(SxReportKey.HUB_HEIGHT, fs.get("hub_height"));
+        p.put(SxReportKey.WIND_TOWER_SEAT_NUMBER, countWindTowerSeat(fs.get("wind_tower_number")));
+        p.put(SxReportKey.YEAR_POWER, fs.get("projectSelectedDeviceYearPower"));
+        p.put(SxReportKey.FULL_LOAD_HOURS, fs.get("projectSelectedDeviceFullLoadHours"));
+        p.put(SxReportKey.AVG_WIND_SPEED, fs.get("hubHeightRevisedAvgWindSpeedDesc"));
+        p.put(SxReportKey.AVG_WIND_POWER, fs.get("hubHeightRevisedAvgWindPowerDesc"));
+
+        // ========== 陕西项目（AiProject）取 ==========
+        String projectAddress = projectAddressBuilder.buildProvinceCityDistrictTown(project);
+
+        // 项目详细地址（复用请示文件的纯地址，不含用地面积段落）
+        p.put(SxReportKey.SX_PROJECT_DETAILED_ADDRESS, projectAddress);
+
+        // 项目所属市县区（同项目地址）
+        p.put(SxReportKey.SX_BELONGING_REGION, projectAddress);
+
+        // 地垒类型（直接透传 AiProject.horstType，汉字）
+        p.put(SxReportKey.SX_HORST_TYPE, project.getHorstType());
+
+        // 地貌特征（AiProject.landformFeature）
+        p.put(SxReportKey.SX_LANDFORM_FEATURE, project.getLandformFeature());
+
+        // 是否涉敏（1→"是"，其他→"否"）
+        p.put(SxReportKey.SX_IS_SENSITIVE,
+                (project.getIsSensitive() != null && project.getIsSensitive() == 1) ? "是" : "否");
+
+        // ========== 组合逻辑 ==========
+        // 项目建设背景（BidReportDictEnum.YEAR_2026 模板）
+        p.put(SxReportKey.SX_PROJECT_BACKGROUND,
+                projectBackgroundBuilder.build(projectAddress, fs.get("project_name")));
+
+        // 接入距离描述（新建/改扩建分支）
+        p.put(SxReportKey.SX_ACCESS_DISTANCE_DESC,
+                accessDistanceBuilder.build(project, fs));
+
+        // 升压站描述（新建/改扩建分支）
+        p.put(SxReportKey.SX_BOOSTER_STATION_DESC, boosterStationBuilder.build(fs));
+
+        // 道路描述（三段非 0 才拼）
+        p.put(SxReportKey.SX_ROAD_DESC, roadBuilder.build(fs));
+
+        // 经济评价（可研 ${equity_after_tax_internal_rate} ≥6.5→满足）
+        p.put(SxReportKey.SX_ECONOMIC_EVALUATION, economicEvaluationBuilder.build(fs));
+
+        // 取得竞配指标年份/日期（BidReportDictEnum.YEAR_2026）
+        p.put(SxReportKey.SX_COMPETITIVE_YEAR, BidReportDictEnum.YEAR_2026.getYear());
+        p.put(SxReportKey.SX_COMPETITIVE_DATE, BidReportDictEnum.YEAR_2026.getPublishTime());
+
+        // 公司意见（根据 toNode）
+        p.put(SxReportKey.SX_COMPANY_OPINION, resolveCompanyOpinion(req.getToNode()));
+
+        // 具体意见（后端拼，含会议纪要时间）
+        p.put(SxReportKey.SX_SPECIFIC_OPINION,
+                buildSpecificOpinion(req.getToNode(), req.getAiProjectId()));
+
+        // 前期工作安排（前端 3 个时间拼装）
+        p.put(SxReportKey.SX_EARLY_WORK_PLAN, buildEarlyWorkPlan(req));
+
+        // 前期费用计划（前端 2 个金额拼装）
+        p.put(SxReportKey.SX_EARLY_COST_PLAN, buildEarlyCostPlan(req));
+
+        // 附件目录（按 toNode 分支）
+        p.put(SxReportKey.SX_ATTACHMENT_CATALOG,
+                attachmentCatalogBuilder.build(req.getAiProjectId(), req.getToNode(),
+                        fs.get("project_name")));
+
+        // ========== 待定字段（占位，返回 null） ==========
+        p.put(SxReportKey.SX_MAIN_PRICE, null);
+        p.put(SxReportKey.SX_INVESTMENT_SITUATION, null);
+        p.put(SxReportKey.SX_FINANCIAL_TABLE, null);
+
+        // ========== 联系人（当前用户） ==========
+        userContextBuilder.fillContact(p);
+
+        log.info("[SX报告-立项申请] 组装完成, aiProjectId={}, toNode={}, 参数总数={}",
+                req.getAiProjectId(), req.getToNode(), p.size());
+        return SxReportParamsRespVO.of(REPORT_TYPE_INITIATION, p);
+    }
+
+    // ==================== 私有工具方法 ====================
+
+    /**
+     * 加载 AI 项目
+     *
+     * @param aiProjectId AI 项目 ID
+     * @return AiProject
+     * @throws IllegalArgumentException 项目不存在
+     */
+    private AiProject loadProject(Long aiProjectId) {
+        AiProject project = aiProjectService.getAiProject(aiProjectId);
+        if (project == null) {
+            throw new IllegalArgumentException("AI 项目不存在: " + aiProjectId);
+        }
+        return project;
+    }
+
+    /**
+     * 拉取可研参数（Feign 调用 report 服务）
+     *
+     * @param reportProjectId 可研项目 ID
+     * @return 参数 Map；接口返回 null 时返回空 Map
+     */
+    private Map<String, String> loadReportParams(Long reportProjectId) {
+        Map<String, String> m = reportSxResultApi.listReportParamResult(reportProjectId).getCheckedData();
+        return (m == null) ? Collections.emptyMap() : m;
+    }
+
+    /**
+     * 统计测风塔座数
+     * <p>
+     * 规则：默认为 1；若可研识别了 ${wind_tower_number}，按分隔符统计数量。
+     * 分隔符：, ， ; ； 空格
+     *
+     * @param windTowerNumber 可研 ${wind_tower_number} 原始值
+     * @return 座数（至少为 1）
+     */
+    private int countWindTowerSeat(String windTowerNumber) {
+        if (windTowerNumber == null || windTowerNumber.trim().isEmpty()) {
+            return 1;
+        }
+        String[] arr = windTowerNumber.split("[,，;；\\s]+");
+        int n = 0;
+        for (String s : arr) {
+            if (!s.trim().isEmpty()) {
+                n++;
+            }
+        }
+        return Math.max(n, 1);
+    }
+
+    /**
+     * 公司意见映射
+     * <ul>
+     *     <li>to新能源公司 → "项目公司意见"</li>
+     *     <li>to陕西公司 → "新能源公司意见"</li>
+     *     <li>其他 → 空字符串</li>
+     * </ul>
+     *
+     * @param toNode 流程节点
+     * @return 公司意见
+     */
+    private String resolveCompanyOpinion(String toNode) {
+        if (NODE_TO_XIN_ENERGY.equals(toNode)) {
+            return "项目公司意见";
+        }
+        if (NODE_TO_SX.equals(toNode)) {
+            return "新能源公司意见";
+        }
+        return "";
+    }
+
+    /**
+     * 具体意见拼装
+     * <ul>
+     *     <li>to新能源公司 → 固定文案</li>
+     *     <li>to陕西公司 → 含会议纪要时间的文案</li>
+     *     <li>其他 → 空字符串</li>
+     * </ul>
+     *
+     * @param toNode      流程节点
+     * @param aiProjectId AI 项目 ID（用于查询会议纪要时间）
+     * @return 具体意见文案
+     */
+    private String buildSpecificOpinion(String toNode, Long aiProjectId) {
+        if (NODE_TO_XIN_ENERGY.equals(toNode)) {
+            return "本项目符合集团公司发展战略和新能源公司发展策略，收益率满足集团公司投资收益要求，" +
+                    "为加快推进项目建设，推动项目尽早建成投产达效，同意本项目立项，现提请上级公司决策。";
+        }
+        if (NODE_TO_SX.equals(toNode)) {
+            String meetingTime = userContextBuilder.queryMeetingMinutesDate(aiProjectId);
+            String timePrefix = (meetingTime == null) ? "" : meetingTime;
+            return String.format(
+                    "经新能源公司%s总经理办公会审议，认为本项目符合集团公司和陕西公司发展战略，" +
+                            "满足集团公司投资收益要求，建议同意本项目前期立项，现提请上级公司进行前期立项。",
+                    timePrefix);
+        }
+        return "";
+    }
+
+    /**
+     * 前期工作安排拼装
+     * <p>
+     * 模板：{计划取得项目核准时间}取得项目核准；{计划取得可研审查意见时间}取得可研审查意见；{计划完成投资决策时间}完成项目投资决策。
+     *
+     * @param req 请求参数
+     * @return 拼装后的字符串；三个字段都为空时返回空字符串
+     */
+    private String buildEarlyWorkPlan(SxInitiationReportParamReqVO req) {
+        StringBuilder sb = new StringBuilder();
+        if (!isBlank(req.getPlanApprovalTime())) {
+            sb.append(req.getPlanApprovalTime()).append("取得项目核准；");
+        }
+        if (!isBlank(req.getPlanFeasibilityTime())) {
+            sb.append(req.getPlanFeasibilityTime()).append("取得可研审查意见；");
+        }
+        if (!isBlank(req.getPlanInvestmentDecisionTime())) {
+            sb.append(req.getPlanInvestmentDecisionTime()).append("完成项目投资决策。");
+        }
+        return sb.toString();
+    }
+
+    /**
+     * 前期费用计划拼装
+     * <p>
+     * 模板：本项目拟申请前期费{拟申请前期费}万元，2026年预计发生前期费约{本年预计发生前期费}万元。
+     *
+     * @param req 请求参数
+     * @return 拼装后的字符串；两个字段都为空时返回空字符串
+     */
+    private String buildEarlyCostPlan(SxInitiationReportParamReqVO req) {
+        if (req.getApplyEarlyCost() == null && req.getThisYearEarlyCost() == null) {
+            return "";
+        }
+        String applyCost = (req.getApplyEarlyCost() == null)
+                ? "0" : req.getApplyEarlyCost().stripTrailingZeros().toPlainString();
+        String thisYearCost = (req.getThisYearEarlyCost() == null)
+                ? "0" : req.getThisYearEarlyCost().stripTrailingZeros().toPlainString();
+        return String.format("本项目拟申请前期费%s万元，2026年预计发生前期费约%s万元。",
+                applyCost, thisYearCost);
+    }
+
+    /**
+     * 字符串空判断
+     *
+     * @param s 字符串
+     * @return true 表示 null 或全空白
+     */
+    private boolean isBlank(String s) {
+        return s == null || s.trim().isEmpty();
+    }
+}
