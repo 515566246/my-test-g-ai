@@ -17,7 +17,9 @@ import org.springframework.web.bind.annotation.RestController;
 import javax.annotation.Resource;
 import javax.annotation.security.PermitAll;
 import javax.validation.Valid;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * SX 报告参数中心
@@ -62,6 +64,19 @@ public class SxReportController {
             @Valid @RequestBody SxInitiationReportParamReqVO req) {
         log.info("[SX报告-立项申请] aiProjectId={}, reportProjectId={}, toNode={}",
                 req.getAiProjectId(), req.getReportProjectId(), req.getToNode());
-        return CommonResult.success(sxReportParamService.buildInitiationReportParams(req));
+        SxReportParamsRespVO resp = sxReportParamService.buildInitiationReportParams(req);
+        Map<String, Object> params = resp.getParams();
+        if (params == null) {
+            params = new LinkedHashMap<>();
+            resp.setParams(params);
+        }
+        // 新增字段：申请公司、请示公司、联系人信息
+        params.put("${SX_apply_company_id}", req.getApplyCompanyId());
+        params.put("${SX_apply_company_name}", req.getApplyCompanyName());
+        params.put("${SX_request_company_id}", req.getRequestCompanyId());
+        params.put("${SX_request_company_name}", req.getRequestCompanyName());
+        params.put("${SX_contact_name}", req.getContactName());
+        params.put("${SX_contact_phone}", req.getContactPhone());
+        return CommonResult.success(resp);
     }
 }

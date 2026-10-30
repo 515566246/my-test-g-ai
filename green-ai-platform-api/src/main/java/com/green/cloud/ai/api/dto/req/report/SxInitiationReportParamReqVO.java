@@ -29,6 +29,22 @@ public class SxInitiationReportParamReqVO {
     @NotNull(message = "可研报告项目ID不能为空")
     private Long reportProjectId;
 
+    @Schema(description = "申请公司ID", required = true, example = "2001")
+    @NotNull(message = "申请公司ID不能为空")
+    private Long applyCompanyId;
+
+    @Schema(description = "申请公司名字", required = true, example = "2001")
+    @NotBlank(message = "申请公司名字不能为空")
+    private String applyCompanyName;
+
+    @Schema(description = "请示公司ID", required = true, example = "2001")
+    @NotNull(message = "请示公司ID不能为空")
+    private Long requestCompanyId;
+
+    @Schema(description = "请示公司名字", required = true, example = "2001")
+    @NotBlank(message = "请示公司名字不能为空")
+    private String requestCompanyName;
+
     @Schema(description = "流程节点，用于区分公司意见/具体意见/附件内容。可选值：to新能源公司、to陕西公司、to集团",
             required = true, example = "to陕西公司",
             allowableValues = {"to新能源公司", "to陕西公司", "to集团"})
@@ -49,4 +65,9 @@ public class SxInitiationReportParamReqVO {
 
     @Schema(description = "本年预计发生前期费（单位：万元）", example = "300.00")
     private BigDecimal thisYearEarlyCost;
+
+    @Schema(description = "联系人名字；前端传则覆盖后端登录用户昵称", example = "张三")
+    private String contactName;
+    @Schema(description = "联系人电话；前端传则覆盖后端登录用户手机号", example = "13800138000")
+    private String contactPhone;
 }
