@@ -31,4 +31,16 @@ public enum ProjectRelationCreateTypeEnum {
         return null;
     }
 
+
+    public static String descOf(Integer code) {
+        if (code == null) {
+            return null;
+        }
+        for (ProjectRelationCreateTypeEnum value : values()) {
+            if (value.getCode().equals(code)) {
+                return value.getDesc();
+            }
+        }
+        return null;
+    }
 }

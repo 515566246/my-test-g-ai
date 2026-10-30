@@ -101,7 +101,7 @@ public class ReportParamProcessServiceImpl implements ReportParamProcessService 
         // 5. parsed_data_json = 业务视图（去掉 _meta）
         Map<String, Object> effective = new LinkedHashMap<>(ledger);
         effective.remove(META_KEY);
-        report.setParsedDataJson(JSONUtil.toJsonStr(effective));
+        report.setParseResultJson(JSONUtil.toJsonStr(effective));
 
         reportMapper.updateById(report);
 
@@ -112,7 +112,7 @@ public class ReportParamProcessServiceImpl implements ReportParamProcessService 
     @Override
     public Map<String, Object> getEffectiveParams(Long reportId) {
         AiProjectReport report = loadReport(reportId);
-        Map<String, Object> parsed = parseJsonMap(report.getParsedDataJson());
+        Map<String, Object> parsed = parseJsonMap(report.getParseResultJson());
         if (!parsed.isEmpty()) {
             return parsed;
         }
@@ -120,7 +120,7 @@ public class ReportParamProcessServiceImpl implements ReportParamProcessService 
         log.warn("[参数处理] parsed_data_json 为空，兜底触发 GENERATE_BEFORE, reportId={}", reportId);
         process(reportId, ProcessTrigger.GENERATE_BEFORE);
         AiProjectReport refreshed = loadReport(reportId);
-        return parseJsonMap(refreshed.getParsedDataJson());
+        return parseJsonMap(refreshed.getParseResultJson());
     }
 
     @Override

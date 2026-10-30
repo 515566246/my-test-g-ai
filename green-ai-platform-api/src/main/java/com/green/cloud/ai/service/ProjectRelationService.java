@@ -31,7 +31,9 @@ public interface ProjectRelationService extends IService<ProjectRelation>{
 
     ProjectRelation getReviewProjectByParams(Long aiProjectId,Long reviewProjectId,Integer createType);
 
-/**
+    ProjectRelation getByAiProjectIdCreateType(Long aiProjectId, Integer createType);
+
+    /**
  * Fetches the result report for a specific project relation.
  * This method retrieves the project result data based on the provided project relation.
  *

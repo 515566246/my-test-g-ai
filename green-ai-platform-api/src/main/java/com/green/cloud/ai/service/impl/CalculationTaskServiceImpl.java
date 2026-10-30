@@ -8,6 +8,7 @@ import com.green.cloud.ai.api.dto.req.ai.AiProjectCreateReqVO;
 import com.green.cloud.ai.api.dto.resp.ai.CalculationTaskPageReqVO;
 import com.green.cloud.ai.api.dto.resp.ai.CalculationTaskRespDTO;
 import com.green.cloud.ai.controller.dto.CalculationTaskRequestDTO;
+import com.green.cloud.ai.controller.dto.WindSpeedDeviceDTO;
 import com.green.cloud.ai.entity.AiProject;
 import com.green.cloud.ai.entity.CalculationTask;
 import com.green.cloud.ai.entity.SiteSelectionConfig;
@@ -28,6 +29,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.client.RestTemplate;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -89,7 +91,7 @@ public class CalculationTaskServiceImpl extends ServiceImpl<CalculationTaskMappe
     public void retryCalculationTask(String taskId) {
         CalculationTask task = getTaskByTaskId(taskId);
         if (task == null) {
-            throw new IllegalArgumentException("任务不存在，ID: " + taskId);
+            throw new ServiceException(400,"任务不存在，ID: " + taskId);
         }
         // 重新将状态置为进行中
         task.setCalculationStatus(CalculationTaskEnum.IN_PROGRESS.getCode());
@@ -228,6 +230,7 @@ public class CalculationTaskServiceImpl extends ServiceImpl<CalculationTaskMappe
         SiteSelectionConfig configToUse = task.getConfigContent();
         if (configToUse == null) {
             configToUse = siteSelectionConfigService.getLastSiteSelectionConfig();
+            configToUse.setCapacity(BigDecimal.valueOf(0));
             task.setConfigContent(configToUse);
         }
         List<AiProject> aiProjects = aiProjectService.listForConfig(configToUse.getExcludeAssigned(),configToUse.getExcludeVerified());
@@ -238,7 +241,7 @@ public class CalculationTaskServiceImpl extends ServiceImpl<CalculationTaskMappe
         requestDTO.setTaskId(task.getTaskId());
         requestDTO.setAiProjects(aiProjects);
         requestDTO.setCalculationAreaCode(task.getCalculationAreaCode());
-
+        requestDTO.setDevices(WindSpeedDeviceDTO.all());
         // 构造回调地址 (示例：根据当前任务ID构造回调路径)
 //        String callbackUrl = wuhuanConfig.getTaskUrl() + "/callback/" + task.getTaskId();
 //        requestDTO.setCallbackUrl(callbackUrl);
@@ -351,43 +354,34 @@ public class CalculationTaskServiceImpl extends ServiceImpl<CalculationTaskMappe
     @Transactional(rollbackFor = Exception.class)
     @Override
     public void handleCallback(String taskId, List<AiProjectCreateReqVO> callbackData) {
-        // 1. 查询任务
         CalculationTask task = getTaskByTaskId(taskId);
         if (task == null) {
             log.warn("回调失败，任务不存在，ID: {}", taskId);
             throw new ServiceException(404, "任务不存在");
         }
-        // 2. 更新回调时间和数据
         task.setCallbackData(callbackData);
         task.setCallbackTime(LocalDateTime.now());
         task.setEndTime(LocalDateTime.now());
-
-        // 3. 根据回调数据判断并更新状态
-        // 假设回调数据结构为 Map 或者包含 status 字段的 JSON 对象
-        String statusFromCallback = extractStatusFromCallback(callbackData); // 需实现具体的提取逻辑
-
+        String statusFromCallback = extractStatusFromCallback(callbackData);
         if ("SUCCESS".equalsIgnoreCase(statusFromCallback)) {
             task.setCalculationStatus(CalculationTaskEnum.COMPLETED.getCode());
-            // 【核心业务】调用项目服务的“回调创建”方法
             try {
-                List<Long> projectIds =aiProjectService.createByCallback(task, callbackData);
+                // 先清理同区域的旧智能选址项目（未核查 + 未分配 + 智能选址阶段），避免与新结果重复
+                int deleted = aiProjectService.deletePreliminaryProjectsByRegion(callbackData);
+                log.info("[智能选址回调] 清理旧智能选址项目完成, taskId={}, deleted={}", taskId, deleted);
+                // 再创建新项目
+                List<Long> projectIds = aiProjectService.createByCallback(task, callbackData);
                 task.setCallbackAfterCreateProjectIds(projectIds);
             } catch (Exception e) {
-                log.error("回调成功，但创建AI项目失败, taskId: {}，callbackData: {}", taskId, callbackData,e);
-                throw new ServiceException(500, "回调数据异常，无法创建项目"); // 抛出异常回滚任务状态更新
+                log.error("回调成功，但创建AI项目失败, taskId: {}，callbackData: {}", taskId, callbackData, e);
+                throw new ServiceException(500, "回调数据异常，无法创建项目");
             }
         } else if ("FAILED".equalsIgnoreCase(statusFromCallback)) {
             task.setCalculationStatus(CalculationTaskEnum.FAILED.getCode());
-            // 可以从 callbackData 中提取 failureReason
             task.setFailureReason("三方回调返回失败");
         }
-        // 如果任务之前状态是取消，且回调强制更改状态，需根据业务逻辑决定是否覆盖，这里默认回调为准
-
-        // 4. 更新数据库
         baseMapper.updateById(task);
         log.info("任务回调处理完成，TaskId: {}, Status: {}", task.getTaskId(), task.getCalculationStatus());
-
-        // 5. 预留接口：通知执行其他任务
         notifySubsequentTasks(task);
     }
 

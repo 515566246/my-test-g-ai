@@ -1,5 +1,6 @@
 package com.green.cloud.ai.service.param.split.impl;
 
+import cn.hutool.core.util.StrUtil;
 import cn.hutool.json.JSONArray;
 import cn.hutool.json.JSONObject;
 import cn.hutool.json.JSONUtil;
@@ -46,6 +47,7 @@ public class FeasibilityStudySplitter implements ParamSplitter {
         }
         splitFinancialRate(sourceParams, splitResult);
         splitCoordinate(sourceParams, splitResult);
+        appendCustomParams(sourceParams, splitResult);
         return splitResult;
     }
 
@@ -128,6 +130,14 @@ public class FeasibilityStudySplitter implements ParamSplitter {
             return new BigDecimal(String.valueOf(value).trim());
         } catch (NumberFormatException e) {
             return null;
+        }
+    }
+
+    private void appendCustomParams(Map<String, Object> sourceParams, Map<String, Object> splitResult) {
+        String projectName = sourceParams.get("${project_name}").toString();
+        String windFarmName = sourceParams.get("${wind_farm_name}").toString();
+        if (StrUtil.isEmpty(projectName) && StrUtil.isNotEmpty(windFarmName)) {
+            splitResult.put("${project_name}", windFarmName);
         }
     }
 }

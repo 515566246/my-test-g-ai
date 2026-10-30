@@ -37,15 +37,15 @@ public class UploadParseParamProvider implements CommonReportParamProvider {
     @Override
     @SuppressWarnings("unchecked")
     public CommonReportParamVO fetch(AiProjectReport report) throws Exception {
-        Object parsedDataJson = report.getParsedDataJson();
-        if (parsedDataJson == null || StrUtil.isBlank(String.valueOf(parsedDataJson))) {
+        Object parseResultJson = report.getParseResultJson();
+        if (parseResultJson == null || StrUtil.isBlank(String.valueOf(parseResultJson))) {
             throw new ServiceException(400, "上传解析的可研报告缺少 parsed_data_json, reportId: " + report.getId());
         }
         JSONObject parsed;
-        if (parsedDataJson instanceof Map) {
-            parsed = new JSONObject((Map<String, Object>) parsedDataJson);
+        if (parseResultJson instanceof Map) {
+            parsed = new JSONObject((Map<String, Object>) parseResultJson);
         } else {
-            parsed = JSONUtil.parseObj(String.valueOf(parsedDataJson));
+            parsed = JSONUtil.parseObj(String.valueOf(parseResultJson));
         }
 
         BigDecimal totalCapacityMw = toBigDecimal(parsed.getStr(CAPACITY_KEY_TOTAL, null));

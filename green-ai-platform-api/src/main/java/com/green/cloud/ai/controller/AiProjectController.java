@@ -7,12 +7,18 @@ import com.green.cloud.ai.api.dto.req.ai.*;
 import com.green.cloud.ai.api.dto.resp.ai.OverviewStatisticsRespVO;
 import com.green.cloud.ai.api.dto.resp.ai.ProjectOverlapRespVO;
 import com.green.cloud.ai.api.dto.resp.ai.ProvinceStatisticsRespVO;
+import com.green.cloud.ai.api.dto.resp.report.SxRoadLineDataDTO;
+import com.green.cloud.ai.domain.rpc.ReportSxResultApi;
 import com.green.cloud.ai.entity.AiProject;
+import com.green.cloud.ai.entity.ProjectRelation;
+import com.green.cloud.ai.enums.ProjectRelationCreateTypeEnum;
 import com.green.cloud.ai.enums.ProjectStageEnum;
 import com.green.cloud.ai.infrastructure.RouteConstant;
 import com.green.cloud.ai.service.AiProjectService;
+import com.green.cloud.ai.service.ProjectRelationService;
 import com.green.cloud.framework.common.pojo.CommonResult;
 import com.green.cloud.framework.common.pojo.PageResult;
+import com.green.cloud.product.wind.enums.project.ProjectStatusEnum;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import lombok.RequiredArgsConstructor;
@@ -38,6 +44,7 @@ import java.util.stream.Collectors;
 public class AiProjectController {
 
     private final AiProjectService service;
+    private final ProjectRelationService projectRelationService;
 
     @ApiOperation("创建")
     @PostMapping("/create")
@@ -150,12 +157,31 @@ public class AiProjectController {
                 aiProject.setBoosterStationLocations(updateReqDTO.getBoosterStationLocations());
             }
 
-            // 3. 标记为需要重跑
-            aiProject.setIsReturnProject((byte) 1);
+            // 3. 标记为需要重跑  不在标记冲泡，需要单独调用接口触发修改该值
+            aiProject.setIsReturnProject((byte) 0);
 
         } else {
             return CommonResult.error(400, "未检测到场区范围、风机点位或升压站位置的变更数据");
         }
+        service.updateAiProject(aiProject);
+        return CommonResult.success(true);
+    }
+
+    @ApiOperation("更新重跑项目状态 isReturnProject=1 重新计算  isReturnProject=0 不重新计算")
+    @PutMapping("/updateCalculateStatus/{projectId}")
+    @PermitAll
+    public CommonResult<Boolean> updateCalculateStatus(@PathVariable("projectId") Long projectId,@RequestParam("isReturnProject")  Byte isReturnProject) {
+        AiProject aiProject = service.getAiProject(projectId);
+        if (aiProject == null) {
+            return CommonResult.error(400, "项目不存在");
+        }
+        ProjectRelation relation = projectRelationService.getByAiProjectIdCreateType(projectId, ProjectRelationCreateTypeEnum.AI_CALCULATION.getCode());
+        if(relation!=null){
+            if (!relation.getReportProjectStatus().equals(ProjectStatusEnum.COMPLETED.getStatusCode())) {
+                return CommonResult.error(400, "项目计算中，无法修改重新计算状态");
+            }
+        }
+        aiProject.setIsReturnProject(isReturnProject);
         service.updateAiProject(aiProject);
         return CommonResult.success(true);
     }
@@ -225,4 +251,29 @@ public class AiProjectController {
     }
 
 
+
+    private final ReportSxResultApi reportSxResultApi;
+
+    @ApiOperation("获取项目道路线路数据")
+    @GetMapping("/roadLine/{projectId}")
+    @PermitAll
+    public CommonResult<SxRoadLineDataDTO> getRoadAndLineData(@PathVariable("projectId") Long projectId) {
+        AiProject aiProject = service.getAiProject(projectId);
+        if (aiProject == null) {
+            return CommonResult.error(400, "项目不存在");
+        }
+        ProjectRelation relation = projectRelationService.getByAiProjectIdCreateType(
+                projectId, ProjectRelationCreateTypeEnum.AI_CALCULATION.getCode());
+        if (relation == null || relation.getReportProjectId() == null) {
+            return CommonResult.error(400, "未查询到智能选址的可研项目关联");
+        }
+        Integer status = relation.getReportProjectStatus();
+        if (!ProjectStatusEnum.COMPLETED.getStatusCode().equals(status)) {
+            return CommonResult.error(400, "可研项目尚未计算完成，无法获取道路线路数据，当前状态: " + status);
+        }
+        SxRoadLineDataDTO result = reportSxResultApi
+                .getRoadAndLineData(relation.getReportProjectId())
+                .getCheckedData();
+        return CommonResult.success(result);
+    }
 }

@@ -108,6 +108,7 @@ public class AiProjectReportController {
 
     @PostMapping("/upload")
     @Operation(summary = "上传报告并提交三方解析")
+    @PermitAll
     public CommonResult<Long> upload(@Valid @RequestBody UploadReportReqDTO reqVO) {
         return CommonResult.success(reportService.uploadReport(reqVO));
     }
@@ -163,6 +164,13 @@ public class AiProjectReportController {
     public CommonResult<Boolean> editSmallParams(@PathVariable("id") Long id,
                                                   @RequestBody java.util.Map<String, Object> editedKv) {
         reportService.editSmallParams(id, editedKv);
+        return CommonResult.success(true);
+    }
+
+    @GetMapping("/{id}/confirm-parse")
+    @Operation(summary = "用户确认解析结果，PENDING_CONFIRM -> COMPLETED")
+    public CommonResult<Boolean> confirmParse(@PathVariable("id") Long id) {
+        reportService.confirmParse(id);
         return CommonResult.success(true);
     }
 }

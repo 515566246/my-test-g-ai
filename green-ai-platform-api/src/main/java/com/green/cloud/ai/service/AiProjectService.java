@@ -79,4 +79,6 @@ public interface AiProjectService extends IService<AiProject> {
     void updateReviewStatus(AiProjectReviewStatusUpdateReqVO reqVO);
 
     void handleZwApprovalCallback(ZwApprovalCallbackReqVO reqVO);
+
+    int deletePreliminaryProjectsByRegion(List<AiProjectCreateReqVO> callbackData);
 }

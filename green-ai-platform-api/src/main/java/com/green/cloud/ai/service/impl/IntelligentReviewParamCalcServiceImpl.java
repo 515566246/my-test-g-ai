@@ -3,15 +3,17 @@ package com.green.cloud.ai.service.impl;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.green.cloud.ai.api.dto.req.ai.FileContent;
+import com.green.cloud.ai.api.dto.resp.ProjectRelationRespDTO;
 import com.green.cloud.ai.api.dto.resp.ai.AiProjectFileRespDTO;
+import com.green.cloud.ai.entity.AiProjectReport;
 import com.green.cloud.ai.entity.ReviewRelation;
-import com.green.cloud.ai.service.AiProjectFileService;
-import com.green.cloud.ai.service.IntelligentReviewParamCalcService;
-import com.green.cloud.ai.service.ReviewRelationService;
+import com.green.cloud.ai.service.*;
+import com.green.cloud.framework.common.util.json.JsonUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import javax.annotation.Resource;
 import java.text.DecimalFormat;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -36,6 +38,12 @@ public class IntelligentReviewParamCalcServiceImpl implements IntelligentReviewP
 
     @Autowired
     private AiProjectFileService aiProjectFileService;
+
+    @Resource
+    private AiProjectReportService reportService;
+
+    @Autowired
+    private ProjectRelationService projectRelationService;
 
     // ==================================================================
     // 概算单价类参数配置：中文名 -> 英文变量
@@ -136,10 +144,20 @@ public class IntelligentReviewParamCalcServiceImpl implements IntelligentReviewP
     @Override
     public Map<String, Object> calcIntelligentReview(Long aiProjectId, Long reviewProjectId) {
         Map<String, Object> result = new HashMap<>();
-        //TODO 获取第一个的可研参数 平台计算的
-        Map<String, Object> platformParams = new HashMap<>();
-        //TODO 获取第二个的可研参数 识别解析的
-        Map<String, Object> reportParams = new HashMap<>();
+        //获取关联表中的id
+        ReviewRelation reviewRelation = reviewRelationService.getReviewRelationByReviewProjectId(reviewProjectId);
+        Long originalProjectId = reviewRelation.getOriginalProjectId();//原引用报告项目id，这个是原来上传的id
+
+        //报告识别的参数
+        AiProjectReport aiProjectReport = reportService.getReport(originalProjectId);
+        String parseResultJson = aiProjectReport.getParseResultJson();
+        Map<String, Object> platformParams = JsonUtil.json2map(parseResultJson);
+
+        //平台跑的返回参数
+        ProjectRelationRespDTO projectRelationResp = projectRelationService.getByReportProjectId(reviewProjectId);
+        String reportParamResult = projectRelationResp.getReportParamResult();
+        Map<String, Object> reportParams = JsonUtil.json2map(reportParamResult);
+
         // ---------- 风资源评审 ----------
         List<String> windItems = new ArrayList<>();
         windItems.add(compareWindTowerHubHeight(platformParams, reportParams));
@@ -200,7 +218,6 @@ public class IntelligentReviewParamCalcServiceImpl implements IntelligentReviewP
         result.put("${financialReview}", joinWithIndex(finItems));
 
         // ---------- 通用顶层参数 ----------
-        ReviewRelation reviewRelation = reviewRelationService.getReviewRelationByReviewProjectId(reviewProjectId);
         LocalDateTime createTime = reviewRelation.getCreateTime();
         result.put("${reportName}", buildReportName(platformParams));
         result.put("${projectCreateDate}", createTime.format(DateTimeFormatter.ofPattern("yyyy-MM-dd")));
