@@ -37,11 +37,16 @@ public interface SxReportKey {
     /** 请示文件类型 - 来源：前端填写（多类型时循环使用） */
     String SX_REQUEST_DOC_TYPE = "${SX_request_doc_type}";
 
+    //    项目选址类型（简写/详细）
+    String SX_SITE_SELECTION_TYPE = "${SX_site_selection_type}";
+    //请示文件标题
+    String SX_REQUEST_DOC_CONTENT = "${SX_request_doc_content}";
+
     /** 对接政府部门 - 来源：前端填写 */
     String SX_DOCKING_DEPARTMENT = "${SX_docking_department}";
 
     /** 场区所属市 - 来源：可研获取（值同 ${district_site_belongs}） */
-    String SX_BELONGING_CITY = "${SX_belonging_city}";
+    String SX_BELONGING_CITY = "${district_site_belongs}";
 
     /** 项目所属市县区 - 来源：复用 ${SX_project_address}（立项报告用） */
     String SX_BELONGING_REGION = "${SX_belonging_region}";

@@ -18,9 +18,8 @@ import java.util.List;
 @AllArgsConstructor
 public class ReportUploadDetailVO {
 
-    private String parseResultJson;
 
-    private Object parsedDataJson;
+    private Object parseResultJson;
 
     private List<CommonReportParamVO.ParamItemVO> paramList;
 

@@ -5,6 +5,7 @@ import com.green.cloud.ai.api.dto.req.ai.FileInfoDTO;
 import com.green.cloud.ai.api.dto.resp.DeclarationYearSummaryRespDTO;
 import com.green.cloud.ai.api.dto.resp.ProjectPerformanceVO;
 import com.green.cloud.ai.api.dto.resp.ai.AiProjectFileRespDTO;
+import com.green.cloud.ai.domain.rpc.ReportSxResultApi;
 import com.green.cloud.ai.entity.AiProject;
 import com.green.cloud.ai.service.*;
 import com.green.cloud.ai.service.param.process.ReportParamProcessService;
@@ -17,6 +18,7 @@ import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import javax.annotation.Resource;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
@@ -47,6 +49,8 @@ public class CompetitiveAllocationCalServiceImpl implements CompetitiveAllocatio
     @Autowired
     private CompanyDeclarationSituationService companyDeclaSituatService;
 
+    @Resource
+    private ReportSxResultApi reportSxResultApi;
 
     // 判断关键字常量（模糊匹配）
     private static final String TAG_SUPPORT_BUILD = "支持建设";
@@ -70,8 +74,8 @@ public class CompetitiveAllocationCalServiceImpl implements CompetitiveAllocatio
 
 
         Long fsProjectId = (Long) params.get("${FsProjectId}");//可研项目id
-        //TODO:  获取  引用的报告处理后的参数需要完善
-        Map<String, Object> reportParams=new HashMap<>();
+        //获取引用的报告的参数
+        Map<String, String> reportParams = reportSxResultApi.listReportParamResult(fsProjectId).getCheckedData();
 
         String resourceReportId = (String) params.get("${resourceReportId}");
         String resourceReportName = (String) params.get("${resourceReportName}");
@@ -511,7 +515,7 @@ public class CompetitiveAllocationCalServiceImpl implements CompetitiveAllocatio
      *   ${wind_tower_latitude}    -> 对应纬度，多个用分隔符
      * 输出：23987#（N35.2633000  E109.9071433）、9876#（N35.2633000  E109.9071433）
      */
-    private  String buildWindTowerCoord(java.util.Map<String, Object> reportParams) {
+    private  String buildWindTowerCoord(java.util.Map<String, String> reportParams) {
         String numbers = str(reportParams.get("${wind_tower_number}"));
         String longitudes = str(reportParams.get("${wind_tower_longitude}"));
         String latitudes = str(reportParams.get("${wind_tower_latitude}"));

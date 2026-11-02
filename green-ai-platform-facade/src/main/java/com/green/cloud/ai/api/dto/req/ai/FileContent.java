@@ -117,6 +117,10 @@ public class FileContent implements java.io.Serializable {
     @Schema(description = "SVG容量【接入批复文件专用】", example = "±10Mvar", required = false)
     private String svgCapacity;
 
+    /** 核准容量：仅【核准批复】使用 */
+    @Schema(description = "核准容量【核准批复】", example = "50WMW", required = false)
+    private String approvedCapacity;
+
     // ==================== 原有字段 ====================
 
     @Schema(description = "识别时间", example = "", required = false)

@@ -23,12 +23,15 @@ import com.green.cloud.ai.enums.ProjectStageEnum;
 import com.green.cloud.ai.enums.UserShowEnum;
 import com.green.cloud.ai.infrastructure.enums.ProjectReviewStageEnum;
 import com.green.cloud.ai.infrastructure.enums.ReviewStatusEnum;
+import com.green.cloud.ai.infrastructure.enums.WindSpeedDeviceEnum;
 import com.green.cloud.ai.mapper.AiProjectMapper;
 import com.green.cloud.ai.service.AiProjectFileService;
 import com.green.cloud.ai.service.AiProjectService;
 import com.green.cloud.framework.common.exception.ServiceException;
 import com.green.cloud.framework.common.pojo.PageResult;
 import com.green.cloud.framework.mybatis.core.query.LambdaQueryWrapperX;
+import com.green.cloud.framework.security.core.dto.AdminUserRespDTO;
+import com.green.cloud.framework.security.core.util.SecurityFrameworkUtils;
 import jodd.util.StringUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.locationtech.jts.geom.*;
@@ -44,12 +47,13 @@ import java.util.stream.Collectors;
 /**
  *  服务实现类
  */
+
 @Slf4j
 @Service
 public class AiProjectServiceImpl extends ServiceImpl<AiProjectMapper, AiProject> implements AiProjectService {
 
     @Autowired
-    private  AiProjectFileService aiProjectFileService;
+    private AiProjectFileService aiProjectFileService;
     private static final GeometryFactory GEOMETRY_FACTORY = new GeometryFactory(new PrecisionModel(), 0);
 
 
@@ -192,10 +196,19 @@ public class AiProjectServiceImpl extends ServiceImpl<AiProjectMapper, AiProject
     public PageResult<AiProjectRespDTO> getAiProjectPage(AiProjectPageReqVO pageQuery) {
         LambdaQueryWrapper<AiProject> queryWrapper = buildQueryWrapper(pageQuery);
         PageResult<AiProject> selectPageResult = baseMapper.selectPage(pageQuery, queryWrapper);
-
-
+        List<AiProjectRespDTO> dtoList = BeanUtil.copyToList(selectPageResult.getList(), AiProjectRespDTO.class);
+        // 根据推荐机型编号回填推荐机型名称
+        for (AiProjectRespDTO dto : dtoList) {
+            if (dto == null || StrUtil.isBlank(dto.getRecommendedModel())) {
+                continue;
+            }
+            WindSpeedDeviceEnum device = WindSpeedDeviceEnum.getByDeviceCode(dto.getRecommendedModel());
+            if (device != null) {
+                dto.setDeviceModel(device.getDeviceModel());
+            }
+        }
         PageResult<AiProjectRespDTO> pageResult = new PageResult<>();
-        pageResult.setList(BeanUtil.copyToList(selectPageResult.getList(), AiProjectRespDTO.class));
+        pageResult.setList(dtoList);
         pageResult.setTotal(selectPageResult.getTotal());
         pageResult.setPageNo(selectPageResult.getPageNo());
         pageResult.setPageSize(selectPageResult.getPageSize());
@@ -210,25 +223,22 @@ public class AiProjectServiceImpl extends ServiceImpl<AiProjectMapper, AiProject
 
     @Override
     public List<AiProject> listForConfig(Byte isAssigned, Byte isVerified) {
-        // 1. 构建 Wrapper
         LambdaQueryWrapperX<AiProject> wrapper = new LambdaQueryWrapperX<>();
-
+        // excludeAssigned=1 表示"排除已分配"，此时已分配的项目作为避让对象；
+        // excludeAssigned=0 表示"不排除已分配"，则不应把 isAssigned=0 的项目当作避让对象
+        boolean needAssign = isAssigned != null && isAssigned == 1;
+        boolean needVerify = isVerified != null && isVerified == 1;
         wrapper.and(w -> {
-            // 条件 1: isAssigned = 1
-            // 使用 eq 需要注意判空，如果不为空则加入 or 条件
-            w.eq(AiProject::getIsAssigned, isAssigned)
-                    // 条件 2: isVerified = 1
-                    .or()
-                    .eq(AiProject::getIsVerified, isVerified)
-                    // 条件 3: isReserved = 1
-                    .or()
-                    .eq(AiProject::getIsReserved, (byte) 1)
-                    // 条件 4: isEstablished = 1
-                    .or()
+            if (needAssign) {
+                w.eq(AiProject::getIsAssigned, (byte) 1).or();
+            }
+            if (needVerify) {
+                w.eq(AiProject::getIsVerified, (byte) 1).or();
+            }
+            w.eq(AiProject::getIsReserved, (byte) 1).or()
                     .eq(AiProject::getIsEstablished, (byte) 1);
         });
         return baseMapper.selectList(wrapper);
-
     }
 
 
@@ -556,36 +566,36 @@ public class AiProjectServiceImpl extends ServiceImpl<AiProjectMapper, AiProject
      * @param newStageCode 新的项目阶段代码
      */
     private void handleStageTimeUpdate(AiProject project, String newStageCode) {
-        // 1. 获取当前时间
         LocalDateTime now = LocalDateTime.now();
-
-        // 2. 将字符串代码转换为枚举
         ProjectStageEnum stageEnum = ProjectStageEnum.fromCode(newStageCode);
-
-        // 3. 如果枚举转换失败，则不处理
         if (stageEnum == null) {
             return;
         }
-
-        // 4. 根据 Enum 常量判断并设置对应的时间字段
+        Long operatorId = getCurrentOperatorId();
         switch (stageEnum) {
             case PROJECT_RESERVE:
                 project.setProjectReserveTime(now);
+                project.setProjectReserveOperatorId(operatorId);
                 break;
             case PROJECT_INITIATION:
                 project.setProjectInitiationTime(now);
+                project.setProjectInitiationOperatorId(operatorId);
                 break;
             case FEASIBILITY_REVIEW:
                 project.setFeasibilityReviewTime(now);
+                project.setFeasibilityReviewOperatorId(operatorId);
                 break;
             case INVESTMENT_DECISION:
                 project.setInvestmentDecisionTime(now);
+                project.setInvestmentDecisionOperatorId(operatorId);
                 break;
             case PROJECT_CONSTRUCTION:
                 project.setProjectConstructionTime(now);
+                project.setProjectConstructionOperatorId(operatorId);
                 break;
             case PROJECT_OPERATION:
                 project.setProjectOperationTime(now);
+                project.setProjectOperationOperatorId(operatorId);
                 break;
             default:
                 break;
@@ -595,34 +605,27 @@ public class AiProjectServiceImpl extends ServiceImpl<AiProjectMapper, AiProject
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void updateVerifyInfo(AiProjectVerifyUpdateReqVO reqVO) {
-        // 1. 校验项目是否存在
         AiProject project = baseMapper.selectById(reqVO.getId());
         if (project == null) {
             throw new ServiceException(400, "项目不存在");
         }
-
-        // 2. 【核心逻辑】智能判断 isVerified
         Byte finalIsVerified = reqVO.getIsVerified();
-
-        // 规则：如果核查结论不为空，则强制标记为已核查 (1)
         if (StrUtil.isNotBlank(reqVO.getVerificationConclusion())) {
             finalIsVerified = 1;
         } else if (finalIsVerified == null) {
             finalIsVerified = 0;
         }
-
-        // 3. 构建更新条件
-        LambdaUpdateWrapper<AiProject> updateWrapper = Wrappers.lambdaUpdate(AiProject.class)
-                .eq(AiProject::getId, reqVO.getId())
-                .set(AiProject::getIsVerified, finalIsVerified)
-                .set(AiProject::getVerificationConclusion, reqVO.getVerificationConclusion())
-                .set(AiProject::getVerificationAttachments, reqVO.getVerificationAttachments())
-                // ===== 新增字段 =====
-                .set(AiProject::getLandformFeature, reqVO.getLandformFeature())
-                .set(AiProject::getHorstType, reqVO.getHorstType())
-                .set(AiProject::getIsSensitive, reqVO.getIsSensitive());
-        // 4. 执行更新
-        baseMapper.update(null, updateWrapper);
+        // 必须走 updateById，让 @TableField(typeHandler = JacksonTypeHandler.class) 生效；
+        // LambdaUpdateWrapper.set() 不会应用字段 typeHandler，直接传 List 会导致 PG 报 ArrayList 类型推断失败。
+        AiProject updateEntity = new AiProject();
+        updateEntity.setId(reqVO.getId());
+        updateEntity.setIsVerified(finalIsVerified);
+        updateEntity.setVerificationConclusion(reqVO.getVerificationConclusion());
+        updateEntity.setVerificationAttachments(reqVO.getVerificationAttachments());
+        updateEntity.setLandformFeature(reqVO.getLandformFeature());
+        updateEntity.setHorstType(reqVO.getHorstType());
+        updateEntity.setIsSensitive(reqVO.getIsSensitive());
+        baseMapper.updateById(updateEntity);
     }
 
     @Transactional(rollbackFor = Exception.class)
@@ -851,33 +854,24 @@ public class AiProjectServiceImpl extends ServiceImpl<AiProjectMapper, AiProject
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void updateProjectStage(AiProjectStageUpdateReqVO reqVO) {
-        // 1. 校验项目是否存在
         AiProject project = baseMapper.selectById(reqVO.getId());
         if (project == null) {
             throw new ServiceException(400, "项目不存在");
         }
-
-        // 2. 校验阶段是否合法
         ProjectStageEnum newStageEnum = ProjectStageEnum.fromCode(reqVO.getNewStage());
         if (newStageEnum == null) {
             throw new ServiceException(400, "项目阶段不合法");
         }
-        // 3. 构建更新条件
-        LambdaUpdateWrapper<AiProject> updateWrapper = new LambdaUpdateWrapper<>();
-        updateWrapper.eq(AiProject::getId, reqVO.getId())
-                .set(AiProject::getProjectStage, reqVO.getNewStage());
-
-        // 4. 更新阶段时间（根据新阶段设置对应的时间字段）
+        project.setProjectStage(reqVO.getNewStage());
         handleStageTimeUpdate(project, reqVO.getNewStage());
-        // 5. 执行更新
-        baseMapper.update(null, updateWrapper);
+        baseMapper.updateById(project);
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void checkRequiredFilesAndProceed(AiProjectStageUpdateReqVO reqVO) {
-        Long aiProjectId=reqVO.getId();
-        String currentStage=reqVO.getNewStage();
+        Long aiProjectId = reqVO.getId();
+        String currentStage = reqVO.getNewStage();
         // 1. 查询当前阶段下，标记为必传 的文件记录
         List<AiProjectFile> requiredFiles = aiProjectFileService.list(Wrappers.lambdaQuery(AiProjectFile.class)
                 .eq(AiProjectFile::getAiProjectId, aiProjectId)
@@ -885,7 +879,7 @@ public class AiProjectServiceImpl extends ServiceImpl<AiProjectMapper, AiProject
                 .eq(AiProjectFile::getIsRequiredUpload, true)
         );
 
-        if(CollUtil.isEmpty(requiredFiles)){
+        if (CollUtil.isEmpty(requiredFiles)) {
             throw new ServiceException(400, "当前阶段缺少必传文件");
         }
 
@@ -893,7 +887,7 @@ public class AiProjectServiceImpl extends ServiceImpl<AiProjectMapper, AiProject
         for (AiProjectFile file : requiredFiles) {
             if (CollUtil.isEmpty(file.getFileUrlList())) {
                 // 抛出异常，拦截接口，提示具体缺失的文件类型
-                throw new ServiceException(400,String.format("当前阶段 [%s] 存在必传文件 [%s] 尚未上传，无法进行下一阶段操作",
+                throw new ServiceException(400, String.format("当前阶段 [%s] 存在必传文件 [%s] 尚未上传，无法进行下一阶段操作",
                         currentStage, file.getFileTypeTag()));
             }
         }
@@ -947,6 +941,7 @@ public class AiProjectServiceImpl extends ServiceImpl<AiProjectMapper, AiProject
         }
         return false;
     }
+
     /**
      * 获取经度
      */
@@ -1018,7 +1013,6 @@ public class AiProjectServiceImpl extends ServiceImpl<AiProjectMapper, AiProject
     }
 
 
-
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void handleZwApprovalCallback(ZwApprovalCallbackReqVO reqVO) {
@@ -1050,6 +1044,74 @@ public class AiProjectServiceImpl extends ServiceImpl<AiProjectMapper, AiProject
                     .set(AiProject::getProjectReserveTime, null));
             log.info("[作为回调] 审批不通过, aiProjectId={}, 停留阶段={}",
                     project.getId(), project.getProjectStage());
+        }
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public int deletePreliminaryProjectsByRegion(List<AiProjectCreateReqVO> callbackData) {
+        if (CollUtil.isEmpty(callbackData)) {
+            return 0;
+        }
+        // 按 province + city + district 去重
+        Set<String> regionKeys = new LinkedHashSet<>();
+        for (AiProjectCreateReqVO item : callbackData) {
+            if (item == null) {
+                continue;
+            }
+            String province = StrUtil.nullToEmpty(item.getProvince());
+            String city = StrUtil.nullToEmpty(item.getCity());
+            String district = StrUtil.nullToEmpty(item.getDistrict());
+            if (province.isEmpty() && city.isEmpty() && district.isEmpty()) {
+                // 全空时不处理，避免误删范围过大的数据
+                log.warn("[智能选址回调] 回调项 province/city/district 全为空，跳过, projectName={}",
+                        item.getProjectName());
+                continue;
+            }
+            regionKeys.add(province + "|" + city + "|" + district);
+        }
+        if (regionKeys.isEmpty()) {
+            return 0;
+        }
+
+        int totalDeleted = 0;
+        for (String key : regionKeys) {
+            String[] parts = key.split("\\|", -1);
+            String province = parts[0];
+            String city = parts[1];
+            String district = parts[2];
+
+            LambdaQueryWrapper<AiProject> wrapper = Wrappers.lambdaQuery(AiProject.class)
+                    .eq(AiProject::getProvince, province)
+                    .eq(AiProject::getCity, city)
+                    .eq(AiProject::getDistrict, district)
+                    .eq(AiProject::getProjectStage, ProjectStageEnum.PRELIMINARY_SELECTION.getCode())
+                    .eq(AiProject::getIsVerified, (byte) 0)
+                    .eq(AiProject::getIsAssigned, (byte) 0)
+                    .eq(AiProject::getCreateFrom, CreateFromEnum.AI_CALCULATION.getCode());
+
+            List<AiProject> toDelete = baseMapper.selectList(wrapper);
+            if (CollUtil.isEmpty(toDelete)) {
+                continue;
+            }
+            List<Long> ids = toDelete.stream()
+                    .map(AiProject::getId)
+                    .collect(Collectors.toList());
+            baseMapper.deleteBatchIds(ids);
+            totalDeleted += ids.size();
+            log.info("[智能选址回调] 清理旧智能选址项目完成, province={}, city={}, district={}, count={}, ids={}",
+                    province, city, district, ids.size(), ids);
+        }
+        return totalDeleted;
+    }
+
+    private Long getCurrentOperatorId() {
+        try {
+            AdminUserRespDTO adminUser = SecurityFrameworkUtils.getLoginUser().getAdminUser();
+            return adminUser == null ? null : adminUser.getId();
+        } catch (Exception e) {
+            log.warn("[阶段变更] 获取当前登录用户失败，操作人ID置空", e);
+            return null;
         }
     }
 }

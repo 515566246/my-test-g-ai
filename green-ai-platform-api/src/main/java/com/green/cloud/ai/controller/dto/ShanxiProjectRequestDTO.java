@@ -18,6 +18,9 @@ public class ShanxiProjectRequestDTO {
     @NotBlank(message = "风机点位不能为空")
     private String devicePoints;        // JSON数组字符串，如 "[{"longitude":...,"latitude":...}]"
 
+    @NotBlank(message = "升压站点位不能为空")
+    private String boosterStationLocations;        // JSON数组字符串，如 "[{"lng":107.3640352146,"lat":27.0850197106,"isBest":1}]"
+
     @NotNull(message = "装机容量不能为空")
     private BigDecimal currentProjectCapacity; // 单位：MW
 
@@ -26,4 +29,7 @@ public class ShanxiProjectRequestDTO {
 
     // 公司ID（如果不传则使用默认值）
     private Long companyId;
+
+    /** 推荐机型编号（来自 ai_project.recommended_model），非空时写入可研的 preferDeviceCodes */
+    private String recommendedModel;
 }

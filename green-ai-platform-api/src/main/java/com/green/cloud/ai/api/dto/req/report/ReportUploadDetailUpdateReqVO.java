@@ -16,7 +16,7 @@ public class ReportUploadDetailUpdateReqVO {
     private Long reportId;
 
     /** 提取后结构化 JSON（可编辑，覆盖写入 parsed_data_json） */
-    private Map<String, Object> parsedDataJson;
+    private Map<String, Object> parseResultJson;
 
     /** 文件URL */
     private String fileUrl;

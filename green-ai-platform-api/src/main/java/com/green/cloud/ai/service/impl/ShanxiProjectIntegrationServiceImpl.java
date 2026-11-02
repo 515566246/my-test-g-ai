@@ -1,16 +1,21 @@
 package com.green.cloud.ai.service.impl;
 
 
+import cn.hutool.core.util.StrUtil;
 import cn.hutool.json.JSONUtil;
 import com.green.cloud.ai.ShanxiProjectConstant;
+import com.green.cloud.ai.api.dto.req.ai.BoosterStationLocationDTO;
+import com.green.cloud.ai.api.dto.req.ai.WindTurbinePointDTO;
 import com.green.cloud.ai.controller.dto.ShanxiProjectRequestDTO;
 import com.green.cloud.ai.entity.AiProject;
 import com.green.cloud.ai.entity.ProjectRelation;
 import com.green.cloud.ai.enums.ProjectRelationCreateTypeEnum;
+import com.green.cloud.ai.infrastructure.enums.WindSpeedDeviceEnum;
 import com.green.cloud.ai.service.AiProjectService;
 import com.green.cloud.ai.service.ProjectRelationService;
 import com.green.cloud.ai.service.ReportProjectService;
 import com.green.cloud.ai.util.ShanxiDynamicParamCalculator;
+import com.green.cloud.framework.common.exception.ServiceException;
 import com.green.cloud.framework.common.pojo.CommonResult;
 import com.green.cloud.product.wind.api.project.ProjectApi;
 import com.green.cloud.product.wind.api.project.ProjectDetailApi;
@@ -26,8 +31,11 @@ import org.springframework.util.Assert;
 import org.springframework.web.bind.annotation.GetMapping;
 
 import java.math.BigDecimal;
+import java.util.Collections;
+import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 @Service
 @Slf4j
@@ -60,24 +68,42 @@ public class ShanxiProjectIntegrationServiceImpl {
      */
     public Long createProjectFromAiProject(Long aiProjectId) {
         log.info("【陕西项目集成】根据 ai_project ID 创建可研项目，aiProjectId: {}", aiProjectId);
-
-        // 1. 查询 ai_project 记录
         AiProject aiProject = aiProjectService.getAiProject(aiProjectId);
         if (aiProject == null) {
-            throw new IllegalArgumentException("ai_project 记录不存在，ID: " + aiProjectId);
+            throw new ServiceException(400,"ai_project 记录不存在，ID: " + aiProjectId);
         }
 
-        // 2. 组装 ShanxiProjectRequestDTO
+        // 过滤不可用点位：isAvailable = 0 的点位不参与创建
+        List<WindTurbinePointDTO> availableTurbines = aiProject.getWindTurbinePoints() == null
+                ? Collections.emptyList()
+                : aiProject.getWindTurbinePoints().stream()
+                    .filter(Objects::nonNull)
+                    .filter(v -> v.getIsAvailable() == null || v.getIsAvailable() == 1)
+                    .filter(v -> !Integer.valueOf(1).equals(v.getIsReserve()))
+                    .collect(Collectors.toList());
+
+        List<BoosterStationLocationDTO> availableBoosters = aiProject.getBoosterStationLocations() == null
+                ? Collections.emptyList()
+                : aiProject.getBoosterStationLocations().stream()
+                    .filter(Objects::nonNull)
+                    .filter(v -> v.getIsAvailable() == null || v.getIsAvailable() == 1)
+                    .filter(v -> Integer.valueOf(1).equals(v.getIsBest()))
+                    .collect(Collectors.toList());
+
+        log.info("【陕西项目集成】可用点位过滤完成, aiProjectId={}, availableTurbineCount={}, availableBoosterCount={}",
+                aiProjectId, availableTurbines.size(), availableBoosters.size());
+
         ShanxiProjectRequestDTO request = new ShanxiProjectRequestDTO();
         request.setProjectName(aiProject.getProjectName());
-        request.setCoordinate(JSONUtil.toJsonStr(aiProject.getCoordinate()));  // 直接取 JSON 字符串
-        request.setDevicePoints(JSONUtil.toJsonStr(aiProject.getWindTurbinePoints())); // 风机点位 JSON
+        request.setCoordinate(JSONUtil.toJsonStr(aiProject.getCoordinate()));
+        request.setDevicePoints(JSONUtil.toJsonStr(availableTurbines));
+        request.setBoosterStationLocations(JSONUtil.toJsonStr(availableBoosters));
         request.setCurrentProjectCapacity(aiProject.getCurrentProjectCapacity());
         request.setAiProjectId(aiProjectId);
-        // 公司ID可从 aiProject 中获取，若没有则使用默认
         request.setCompanyId(defaultReportUserId);
-
-        // 3. 调用原有创建方法
+        request.setRecommendedModel(aiProject.getRecommendedModel());
+        log.info("【陕西项目集成】推荐机型透传, aiProjectId={}, recommendedModel={}",
+                aiProjectId, aiProject.getRecommendedModel());
         return createProject(request);
     }
 
@@ -190,6 +216,18 @@ public class ShanxiProjectIntegrationServiceImpl {
         dto.setStorageHours(ShanxiProjectConstant.STORAGE_HOURS);
         // 储能租赁单价（万元/MWh/年），不配置时填0
         dto.setRentalUnitPrice(ShanxiProjectConstant.RENTAL_UNIT_PRICE);
+        // 倾向设备编码：优先使用 ai_project.recommended_model，为空时保持空串 写入到 Version 中，防止出问题
+        if (StrUtil.isNotEmpty(request.getRecommendedModel())) {
+            log.info("【陕西项目集成】使用推荐机型: recommendedModel={}", request.getRecommendedModel());
+            WindSpeedDeviceEnum byDeviceCode = WindSpeedDeviceEnum.getByDeviceCode(request.getRecommendedModel());
+            if (byDeviceCode != null) {
+                log.info("【陕西项目集成】推荐机型对应设备枚举 deviceCode={}, ratedPowerMw={}", byDeviceCode.getDeviceCode(), byDeviceCode.getRatedPowerMw());
+                //Uu5omo2u,6.25,1
+                String preferDeviceCodes =byDeviceCode.getDeviceCode() + "," + byDeviceCode.getRatedPowerMw() + ",1";
+                dto.setPreferDeviceCodes(preferDeviceCodes);
+            }
+        }
+
 
         // ===== 步骤与标识 =====
         dto.setStep(1);                // 第一步
@@ -202,11 +240,10 @@ public class ShanxiProjectIntegrationServiceImpl {
         dto.setIsTerrainImage(0);          // 无地形图
         dto.setIsHaveDevicePoints(0);      // 无风机点位文件标识（实际点位通过 devicePoints 字段传入）
         dto.setTerrainImageFile("[]");     // 地形图文件为空
-        dto.setBoosterStationLocations("[]"); // 升压站坐标为空
+        dto.setBoosterStationLocations(request.getBoosterStationLocations()); // 升压站坐标为空
         dto.setUserBoosterStationAreaPoint("[]"); // 用户上传升压站区域为空
         dto.setDevicePointsPlane("[]");    // 风机点位平面坐标为空
         dto.setBoosterStationFilePath("[]"); // 升压站文件为空
-        dto.setPreferDeviceCodes("");       // 倾向设备编码为空
 
         // ===== 动态参数（由陕西系统传入） =====
         dto.setProjectName(request.getProjectName());                // 项目名称
@@ -222,7 +259,7 @@ public class ShanxiProjectIntegrationServiceImpl {
 
         // ===== 归属公司 =====
         dto.setCompanyId(request.getCompanyId()); // 公司ID（项目归属）
-
+        log.info("【陕西智能选址，构建科研参数1】buildStep1Request: dto={}", JSONUtil.toJsonStr(dto));
         return dto;
     }
 

@@ -224,4 +224,16 @@ public class AiProject extends BaseEntity {
     @Schema(description = "备注", example = "项目备注信息")
     private String notes;
 
+@Schema(description = "项目储备操作人ID")
+private Long projectReserveOperatorId;
+@Schema(description = "项目立项操作人ID")
+private Long projectInitiationOperatorId;
+@Schema(description = "可研审查操作人ID")
+private Long feasibilityReviewOperatorId;
+@Schema(description = "投资决策操作人ID")
+private Long investmentDecisionOperatorId;
+@Schema(description = "项目施工操作人ID")
+private Long projectConstructionOperatorId;
+@Schema(description = "项目投产操作人ID")
+private Long projectOperationOperatorId;
 }

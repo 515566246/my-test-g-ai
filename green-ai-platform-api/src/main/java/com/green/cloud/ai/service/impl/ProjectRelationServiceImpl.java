@@ -165,6 +165,19 @@ public class ProjectRelationServiceImpl extends ServiceImpl<ProjectRelationMappe
     }
 
     @Override
+    public ProjectRelation getByAiProjectIdCreateType(Long aiProjectId, Integer createType) {
+        //参数不能为空
+        if (aiProjectId == null  || createType == null) {
+            throw new ServiceException(500, "查询参数不能为空");
+        }
+        return baseMapper.selectOne(Wrappers.lambdaQuery(ProjectRelation.class)
+                .eq(ProjectRelation::getAiProjectId, aiProjectId)
+                .eq(ProjectRelation::getCreateType, createType)
+                .orderByDesc(ProjectRelation::getCreateTime)
+                .last("LIMIT 1"));
+    }
+
+    @Override
     public Map<String,String> fetchReportResult(ProjectRelation relation) {
     Long reportProjectId = relation.getReportProjectId();
     log.info("[关联同步] 调用结果接口(Feign), reportProjectId={}", reportProjectId);

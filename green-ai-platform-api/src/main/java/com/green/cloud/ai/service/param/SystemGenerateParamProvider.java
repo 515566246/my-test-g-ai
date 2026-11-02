@@ -49,7 +49,7 @@ public class SystemGenerateParamProvider implements CommonReportParamProvider {
 
     @Override
 public CommonReportParamVO fetch(AiProjectReport report) throws Exception {
-    Map<String, Object> parsed = parseToMap(report.getParsedDataJson());
+    Map<String, Object> parsed = parseToMap(report.getParseResultJson());
     if (parsed != null && !parsed.isEmpty()) {
         return buildFromParsedData(report, parsed);
     }

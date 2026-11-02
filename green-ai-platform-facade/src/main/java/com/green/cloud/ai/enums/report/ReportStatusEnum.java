@@ -27,7 +27,8 @@ public enum ReportStatusEnum {
     /** 待解析 */
     PENDING_PARSE("PENDING_PARSE", "待解析"),
     /** 解析中 */
-    PARSING("PARSING", "解析中");
+        PARSING("PARSING", "解析中"),
+    PENDING_CONFIRM("PENDING_CONFIRM", "解析后待确认");
 
     /** 编码 */
     private final String code;

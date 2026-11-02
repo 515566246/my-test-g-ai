@@ -39,8 +39,8 @@ public class SxReportController {
     @PermitAll
     public CommonResult<List<SxReportParamsRespVO>> requestDocument(
             @Valid @RequestBody SxRequestDocumentParamReqVO req) {
-        log.info("[SX报告-请示文件] aiProjectId={}, reportProjectId={}, docTypeCount={}",
-                req.getAiProjectId(), req.getReportProjectId(),
+        log.info("[SX报告-请示文件] aiProjectId={}, aiProjectReportId={}, docTypeCount={}",
+                req.getAiProjectId(), req.getAiProjectReportId(),
                 req.getRequestDocTypes() == null ? 0 : req.getRequestDocTypes().size());
         return CommonResult.success(sxReportParamService.buildRequestDocumentParams(req));
     }
