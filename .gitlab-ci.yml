@@ -18,10 +18,12 @@ variables:
   # === 目标服务器 ===
   TEST_HOST: "172.16.14.71"
   PROD_HOST: "172.16.12.105"
+  SHANXI_PROD_HOST: "172.16.12.41"
 
   # === 分环境 SSH 凭据 ===
   TEST_SSH_USER: "root"               # 通常无需修改
   PROD_SSH_USER: "root"               # 通常无需修改
+  SHANXI_PROD_SSH_USER: "root"
 
   # === Docker 网络 ===
   DOCKER_NETWORK: "server_default"    # 通常无需修改，确保网络存在

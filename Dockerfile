@@ -48,7 +48,7 @@ USER appuser
 
 # JVM 参数配置
 # 根据你的需求调整内存大小（-Xms, -Xmx）
-ENV JAVA_OPTS="-Xms2048m -Xmx2048m -XX:+UseContainerSupport -XX:+HeapDumpOnOutOfMemoryError -XX:HeapDumpPath=/opt/app/heapdump.hprof -Djava.security.egd=file:/dev/./urandom -Dfile.encoding=UTF-8 -Duser.timezone=Asia/Shanghai -Dserver.shutdown=graceful -Dspring.lifecycle.timeout-per-shutdown-phase=30s"
+ENV JAVA_OPTS="-Xms2048m -Xmx2048m -XX:+UseContainerSupport -XX:+HeapDumpOnOutOfMemoryError -XX:HeapDumpPath=/opt/app/heapdump.hprof -Djava.security.egd=file:/dev/./urandom -Dfile.encoding=UTF-8 -Duser.timezone=Asia/Shanghai -Dserver.shutdown=graceful -Dspring.lifecycle.timeout-per-shutdown-phase=30s -Drocketmq.client.logRoot=/tmp/rocketmqlogs"
 
 # 暴露你的应用端口，根据你的 application.properties 或 application.yml 配置调整
 # 参考项目是 10007，你需要确认你的项目端口
