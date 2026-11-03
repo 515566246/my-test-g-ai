@@ -1,5 +1,6 @@
 package com.green.cloud.ai.service.sxreport;
 
+import cn.hutool.core.util.StrUtil;
 import com.green.cloud.ai.api.dto.req.report.SxInitiationReportParamReqVO;
 import com.green.cloud.ai.api.dto.req.report.SxMeetingNoticeParamReqVO;
 import com.green.cloud.ai.api.dto.req.report.SxRequestDocumentParamReqVO;
@@ -227,18 +228,36 @@ public class SxReportParamServiceImpl implements SxReportParamService {
         // 项目详细地址（复用请示文件的纯地址，不含用地面积段落）
         p.put(SxReportKey.SX_PROJECT_DETAILED_ADDRESS, projectAddress);
 
-        // 项目所属市县区（同项目地址）
-        p.put(SxReportKey.SX_BELONGING_REGION, projectAddress);
+        // 项目所属市县区 从可研获取 ${project_city_name} + ${district_site_belongs}
+        String SX_belonging_region = fs.get("project_city_name") + fs.get("district_site_belongs");
+        p.put(SxReportKey.SX_BELONGING_REGION, SX_belonging_region);
 
-        // 地垒类型（直接透传 AiProject.horstType，汉字）
-        p.put(SxReportKey.SX_HORST_TYPE, project.getHorstType());
+        // 地垒类型（直接透传 AiProject.horstType，汉字） 如果没有,从获取 ${project_horst_type}，若项目信息也无则返回：待进一步核查
+        String SX_horst_type = project.getHorstType(); // 从项目信息获取
+        if (StrUtil.isEmpty(SX_horst_type)) {
+            SX_horst_type = fs.get("project_horst_type"); // 从可研参数获取
+            if (StrUtil.isEmpty(SX_horst_type)) {
+                SX_horst_type = "待进一步核查";
+            }
+        }
+        p.put(SxReportKey.SX_HORST_TYPE, SX_horst_type);
 
-        // 地貌特征（AiProject.landformFeature）
-        p.put(SxReportKey.SX_LANDFORM_FEATURE, project.getLandformFeature());
+        // 地貌特征（AiProject.landformFeature） 若无数据，找项目信息{project_landform_type}，若项目信息也无则返回：黄土高原沟壑
+        String SX_landform_feature = project.getLandformFeature(); // 从项目信息获取
+        if (StrUtil.isEmpty(SX_landform_feature)) {
+            SX_landform_feature = fs.get("project_landform_type"); // 从可研参数获取
+            if (StrUtil.isEmpty(SX_landform_feature)) {
+                SX_landform_feature = "黄土高原沟壑";
+            }
+        }
+        p.put(SxReportKey.SX_LANDFORM_FEATURE, SX_landform_feature);
 
-        // 是否涉敏（1→"是"，其他→"否"）
-        p.put(SxReportKey.SX_IS_SENSITIVE,
-                (project.getIsSensitive() != null && project.getIsSensitive() == 1) ? "是" : "否");
+        // 是否涉敏 取 project.verificationConclusion  若无数据，则返回：本项目拟选场址范围及附近暂不涉及新版生态红线、环境保护、基本农田、林地禁占区、压覆矿产、文物古迹、军事等限制项目开发的敏感性因素，待进一步核查。
+        String SX_is_sensitive = project.getVerificationConclusion(); // 从项目信息获取
+        if (StrUtil.isEmpty(SX_is_sensitive)) {
+            SX_is_sensitive = "本项目拟选场址范围及附近暂不涉及新版生态红线、环境保护、基本农田、林地禁占区、压覆矿产、文物古迹、军事等限制项目开发的敏感性因素，待进一步核查。";
+        }
+        p.put(SxReportKey.SX_IS_SENSITIVE,SX_is_sensitive);
 
         // ========== 组合逻辑 ==========
         // 项目建设背景（BidReportDictEnum.YEAR_2026 模板）
