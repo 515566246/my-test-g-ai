@@ -94,6 +94,6 @@ public class BasicInfoAddReqDTO {
     private String companyProfile;
 
     @Schema(description = "企业文件")
-    @NotBlank(message = "企业文件不能为空")
+    @NotNull(message = "企业文件不能为空")
     private CompanyFileReqDTO  companyFileReqDTO;
 }
