@@ -42,7 +42,7 @@ public class BasicInfoAddReqDTO {
     private LocalDateTime registrationDate;
 
     @Schema(description = "实收注册资本")
-    @NotBlank(message = "实收注册资本不能为空")
+    @NotNull(message = "实收注册资本不能为空")
     private BigDecimal paidUpCapital;
 
     @Schema(description = "实收注册资本单位", example = "亿元")
@@ -66,7 +66,7 @@ public class BasicInfoAddReqDTO {
     private LocalDateTime financialDate;
 
     @Schema(description = "固定资产")
-    @NotBlank(message = "固定资产不能为空")
+    @NotNull(message = "固定资产不能为空")
     private BigDecimal fixedAssets;
 
     @Schema(description = "固定资产单位", example = "亿元")
@@ -74,7 +74,7 @@ public class BasicInfoAddReqDTO {
     private String fixedAssetsUnit;
 
     @Schema(description = "总资产")
-    @NotBlank(message = "总资产不能为空")
+    @NotNull(message = "总资产不能为空")
     private BigDecimal totalAssets;
 
     @Schema(description = "总资产单位", example = "亿元")
@@ -82,7 +82,7 @@ public class BasicInfoAddReqDTO {
     private String totalAssetsUnit;
 
     @Schema(description = "净资产")
-    @NotBlank(message = "净资产不能为空")
+    @NotNull(message = "净资产不能为空")
     private BigDecimal netAssets;
 
     @Schema(description = "净资产单位", example = "亿元")
