@@ -31,7 +31,7 @@ public class ZwController {
     private final AiProjectService aiProjectService;
 
     @PostMapping("/callback/approval")
-    @Operation(summary = "审批结果回调（其他公司回调本平台）")
+    @Operation(summary = "审批结果回调（其他公司回调本平台）")//后期如何需要审批人的话再加下
     @PermitAll
     public CommonResult<Boolean> approvalCallback(@Valid @RequestBody ZwApprovalCallbackReqVO reqVO) {
         log.info("[作为回调] 收到审批回调, aiProjectId={}, approvalStatus={}",

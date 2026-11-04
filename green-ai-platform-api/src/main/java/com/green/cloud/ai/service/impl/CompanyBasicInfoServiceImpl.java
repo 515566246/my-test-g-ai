@@ -48,6 +48,10 @@ public class CompanyBasicInfoServiceImpl  implements CompanyBasicInfoService {
         wrapper.eq(CompanyBasicInfo::getCompanyId, companyId);
         wrapper.eq(CompanyBasicInfo::getDeleted, 0);
         CompanyBasicInfo companyBasicInfo = basicInfoMapper.selectOne(wrapper);
+        if(Objects.isNull(companyBasicInfo)){
+            log.warn("该企业ID:{}数据不存在",companyId);
+            return null;
+        }
         CompanyBasicInfoVO companyBasicInfoVO = new CompanyBasicInfoVO();
         BeanUtils.copyProperties(companyBasicInfo,companyBasicInfoVO);
 
