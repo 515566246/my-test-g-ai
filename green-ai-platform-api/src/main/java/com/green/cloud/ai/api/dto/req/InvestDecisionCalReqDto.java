@@ -39,8 +39,10 @@ public class InvestDecisionCalReqDto {
     private String requestCompanyName;
 
     @Schema(description = "联系人")
+    @NotBlank(message = "联系人不能为空")
     private String nickname;
 
     @Schema(description = "手机号")
+    @NotBlank(message = "手机号不能为空")
     private String mobile;
 }
