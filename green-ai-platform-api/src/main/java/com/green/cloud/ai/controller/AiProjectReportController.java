@@ -118,6 +118,7 @@ public class AiProjectReportController {
     @PermitAll
     public CommonResult<Boolean> parseCallback(@RequestBody ParseCallbackReqDTO reqVO) {
         log.info("[解析回调] 收到三方回调, reportId={}, parseStatus={}", reqVO.getReportId(), reqVO.getParseStatus());
+        log.info("[解析回调] 收到三方回调完整参数: {}", reqVO);
         reportService.handleParseCallback(reqVO);
         return CommonResult.success(true);
     }
