@@ -641,7 +641,7 @@ public class AiProjectReportServiceImpl implements AiProjectReportService {
             if (CollUtil.isEmpty(parsedData)) {
                 parsedData = parseToMap(reqVO.getRawData());
             }
-            updateWrapper.set(AiProjectReport::getParseResultJson, JsonUtils.toJsonString(parsedData))
+            updateWrapper.set(AiProjectReport::getParseResultJson, reqVO.getRawData())
                     .set(AiProjectReport::getTotalCapacityMw, parsed.getTotalCapacityMw())
                     .set(AiProjectReport::getCurrentCapacityMw, parsed.getCurrentCapacityMw())
                     .set(AiProjectReport::getCapitalFinancialRate, parsed.getCapitalFinancialRate())
