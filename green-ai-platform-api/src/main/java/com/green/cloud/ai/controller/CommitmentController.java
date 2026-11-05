@@ -8,6 +8,7 @@ import io.swagger.annotations.ApiOperation;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
+import javax.validation.Valid;
 import java.util.Map;
 
 /**
@@ -27,7 +28,7 @@ public class CommitmentController {
     /** 项目承诺书文件 - 参数计算 */
     @PostMapping("/calc")
     @ApiOperation("项目承诺书文件 - 参数计算")
-    public CommonResult<Map<String, Object>> calcProjectCommitment(@RequestBody CommitmentCalReqDto params) {
+    public CommonResult<Map<String, Object>> calcProjectCommitment(@RequestBody @Valid CommitmentCalReqDto params) {
         return CommonResult.success(commitmentParamCalService.calcProjectCommitment(params));
     }
 }

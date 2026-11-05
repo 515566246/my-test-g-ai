@@ -1,6 +1,7 @@
 package com.green.cloud.ai.service.impl;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import com.green.cloud.ai.api.dto.req.InvestDecisionCalReqDto;
 import com.green.cloud.ai.api.dto.req.ai.FileContent;
 import com.green.cloud.ai.api.dto.req.ai.FileInfoDTO;
 import com.green.cloud.ai.api.dto.resp.ai.AiProjectFileRespDTO;
@@ -52,17 +53,24 @@ public class InvestDecisionCalServiceImpl implements InvestDecisionCalService {
 
 
     @Override
-    public Map<String, Object> calcInvestDecision(Map<String, Object> params) {
+    public Map<String, Object> calcInvestDecision(InvestDecisionCalReqDto params) {
         LoginUser loginUser = SecurityFrameworkUtils.getLoginUser();
         AdminUserRespDTO adminUser = loginUser.getAdminUser();
         String nickname = adminUser.getNickname();
         String mobile = adminUser.getMobile();
-        Map<String, Object> resultMap = new HashMap<>();
-        Long aiProjectId = (Long) params.get("${aiProjectId}");
-        Long fsProjectId = (Long) params.get("${FsProjectId}");
+        if(StringUtils.isNotBlank(params.getNickname())) {
+            nickname = params.getNickname();
+        }
+        if(StringUtils.isNotBlank(params.getMobile())) {
+            mobile = params.getMobile();
+        }
 
-        String toNode = (String) params.get("${toNode}");
-        String companyName = (String) params.get("${companyName}");//默认用户的公司名称
+        Map<String, Object> resultMap = new HashMap<>();
+        Long aiProjectId = params.getAiProjectId();
+        Long fsProjectId = params.getFsProjectId();
+
+        String toNode = params.getToNode();
+        String companyName = params.getCompanyName();//默认用户的公司名称
         AiProject aiProject = aiProjectService.getAiProject(aiProjectId);
 
         // 获取项目关联的所有支持性文件（判空处理）
@@ -82,8 +90,8 @@ public class InvestDecisionCalServiceImpl implements InvestDecisionCalService {
         Map<String, String> reportParams = reportSxResultApi.listReportParamResult(fsProjectId).getCheckedData();
 
         // 用户填写的请示公司（可编辑）
-        String requestCompanyId = (String) params.get("${requestCompanyId}");
-        String requestCompanyName = (String) params.get("${requestCompany}");
+        String requestCompanyId = params.getRequestCompanyId();
+        String requestCompanyName = params.getRequestCompanyName();
 
         if ("to新能源公司".equals(toNode)) {
             //todo  新能源公司 → 默认取项目公司的上级公司（动态）--跟公司id，获取上级公司
