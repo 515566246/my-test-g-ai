@@ -26,7 +26,7 @@ public class CompetitiveAllocationCalController {
 
 
     @ApiOperation("竞配文件 - 参数计算")
-    @GetMapping("/calc")
+    @PostMapping("/calc")
     public CommonResult<Map<String, Object>> calcCompetitiveAllocation(@RequestBody @Valid CompetitiveAllocationCalReqDto params) {
         return CommonResult.success(competitiveAllocationCalService.calcCompetitiveAllocation(params));
     }
