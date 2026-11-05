@@ -26,7 +26,7 @@ public class InvestDecisionCalController {
     private InvestDecisionCalService investDecisionCalService;
 
     @ApiOperation("投资决策文件 - 参数计算")
-    @GetMapping("/calc")
+    @PostMapping("/calc")
     public CommonResult<Map<String, Object>> calcInvestDecision(@RequestBody @Valid InvestDecisionCalReqDto params) {
         return CommonResult.success(investDecisionCalService.calcInvestDecision(params));
     }
