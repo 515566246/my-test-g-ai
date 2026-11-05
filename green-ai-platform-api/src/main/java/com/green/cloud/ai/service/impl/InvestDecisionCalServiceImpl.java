@@ -55,6 +55,7 @@ public class InvestDecisionCalServiceImpl implements InvestDecisionCalService {
     @Override
     public Map<String, Object> calcInvestDecision(InvestDecisionCalReqDto params) {
         LoginUser loginUser = SecurityFrameworkUtils.getLoginUser();
+        log.info("loginUser: {}", loginUser);
         AdminUserRespDTO adminUser = loginUser.getAdminUser();
         String nickname = adminUser.getNickname();
         String mobile = adminUser.getMobile();

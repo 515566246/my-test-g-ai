@@ -56,8 +56,8 @@ public class CommitmentParamCalServiceImpl implements CommitmentParamCalService 
         String projectFundingRatio = fsReportParams.get("${project_funding_ratio}");
         resultMap.put("${project_funding_ratio}", projectFundingRatio);
 
-        Double projectInstallCapacity = Double.valueOf(fsReportParams.get("${project_selected_device_install_capacity}"));
-        projectInstallCapacity /= 10.0;
+        String installCapacityStr = fsReportParams.get("${project_selected_device_install_capacity}");
+        double projectInstallCapacity = parseDouble(installCapacityStr, 0.0) / 10.0;
         resultMap.put("${projectCapacity}", projectInstallCapacity);
 
         if(constructProjectName != null){
@@ -186,6 +186,20 @@ public class CommitmentParamCalServiceImpl implements CommitmentParamCalService 
 
 
         return resultMap;
+    }
+
+
+    /** 字符串转 double：为空或格式非法时返回默认值 */
+    private static double parseDouble(String value, double defaultValue) {
+        if (value == null || value.trim().isEmpty()) {
+            return defaultValue;
+        }
+        try {
+            return Double.parseDouble(value.trim());
+        } catch (NumberFormatException e) {
+            log.warn("数值参数解析失败, value={}", value);
+            return defaultValue;
+        }
     }
 
 
