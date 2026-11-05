@@ -1,5 +1,6 @@
 package com.green.cloud.ai.service.impl;
 
+import com.green.cloud.ai.api.dto.req.CommitmentCalReqDto;
 import com.green.cloud.ai.api.dto.resp.ai.AiProjectFileRespDTO;
 import com.green.cloud.ai.domain.rpc.ReportSxResultApi;
 import com.green.cloud.ai.enums.ProjectStageFileEnum;
@@ -34,32 +35,37 @@ public class CommitmentParamCalServiceImpl implements CommitmentParamCalService 
 
 
     @Override
-    public Map<String, Object> calcProjectCommitment(Map<String, Object> params) {
-        Long aiProjectId = (Long) params.get("${aiProjectId}");
+    public Map<String, Object> calcProjectCommitment(CommitmentCalReqDto params) {
+        Long aiProjectId = params.getAiProjectId();
 
-        Long fsProjectId = (Long) params.get("${FsProjectId}");
+        Long fsProjectId = params.getFsProjectId();
+
+        String constructProjectName = params.getConstructProjectName();
 
         Map<String, Object> resultMap = new HashMap<>();
 
         //获取可研报告参数
         Map<String, String> fsReportParams = reportSxResultApi.listReportParamResult(fsProjectId).getCheckedData();
 
-        String projectName = (String) params.get("${project_name}");
+        String projectName = fsReportParams.get("${project_name}");
         resultMap.put("${project_name}", projectName);
 
-        Double equityAfterTaxInternalRate = (Double) params.get("${equity_after_tax_internal_rate}");
+        String equityAfterTaxInternalRate = fsReportParams.get("${equity_after_tax_internal_rate}");
         resultMap.put("${equity_after_tax_internal_rate}", equityAfterTaxInternalRate);
 
-        Double projectFundingRatio = (Double) params.get("${project_funding_ratio}");
+        String projectFundingRatio = fsReportParams.get("${project_funding_ratio}");
         resultMap.put("${project_funding_ratio}", projectFundingRatio);
 
-        Double projectInstallCapacity = (Double) params.get("${projectSelectedDeviceInstallCapacity}");
+        Double projectInstallCapacity = Double.valueOf(fsReportParams.get("${project_selected_device_install_capacity}"));
         projectInstallCapacity /= 10.0;
         resultMap.put("${projectCapacity}", projectInstallCapacity);
 
-
-        String constructProjectName = (String) params.get("${construct_project_name}");
-        resultMap.put("${construct_project_name}", constructProjectName);
+        if(constructProjectName != null){
+            resultMap.put("${construct_project_name}", constructProjectName);
+        }else{
+            constructProjectName = fsReportParams.get("${construct_project_name}");
+            resultMap.put("${construct_project_name}", constructProjectName);
+        }
 
         // 项目承诺
         List<AiProjectFileRespDTO> listProjectFileResp =
