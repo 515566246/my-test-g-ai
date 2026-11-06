@@ -46,6 +46,8 @@ public class CompetitiveAllocationCalReqDto {
     @NotBlank(message = "企业名称不能为空")
     private String enterpriseName ;//企业名称
 
+    @Schema(description = "申报承诺书url")
+    private String declarationCommitmentUrl ;//申报承诺书url
 
     @Schema(description = "总资产得分")
     private String totalAssetsScore ;//总资产得分

@@ -69,6 +69,9 @@ public class CompetitiveAllocationCalServiceImpl implements CompetitiveAllocatio
 
         Long enterpriseId = params.getEnterpriseId();//企业id
         Long fsProjectId = params.getFsProjectId();//可研项目id
+
+        String declarationCommitmentUrl = params.getDeclarationCommitmentUrl();
+
         //获取引用的报告的参数
         Map<String, String> reportParams = reportSxResultApi.listReportParamResult(fsProjectId).getCheckedData();
 
@@ -82,6 +85,7 @@ public class CompetitiveAllocationCalServiceImpl implements CompetitiveAllocatio
 
         resultMap.put("${resourceReportId}", resourceReportId);
         resultMap.put("${resourceReportName}", resourceReportName);
+        resultMap.put("${declarationCommitmentUrl}", declarationCommitmentUrl);
 
         LocalDate now = LocalDate.now();
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy年M月d日");
