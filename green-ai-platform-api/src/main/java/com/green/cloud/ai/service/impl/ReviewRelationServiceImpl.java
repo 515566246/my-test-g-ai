@@ -131,6 +131,7 @@ public class ReviewRelationServiceImpl implements ReviewRelationService {
             existRelation.setReportProjectCode(relation.getReportProjectCode());
             projectRelationService.updateProjectRelation(existRelation);
         }else{
+            relation.setCreateType(ProjectRelationCreateTypeEnum.AI_REVIEW.getCode());
             projectRelationService.createProjectRelation(relation);
         }
         log.info("项目关联关系保存成功，陕西项目ID: {}, 可研项目ID: {}, 可研项目编号: {}",
