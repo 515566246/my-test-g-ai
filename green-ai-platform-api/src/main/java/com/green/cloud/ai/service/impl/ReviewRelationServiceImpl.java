@@ -123,12 +123,13 @@ public class ReviewRelationServiceImpl implements ReviewRelationService {
         }
         relation.setReportProjectCode(projectCode);
 
-        ProjectRelation existRelation = projectRelationService.getReviewProjectByParams(aiProjectId, projectId, ProjectRelationCreateTypeEnum.AI_REVIEW.getCode());
+        ProjectRelation existRelation = projectRelationService.getReviewProjectByParams(aiProjectId, projectId, ProjectRelationCreateTypeEnum.USER.getCode());
         if (Objects.nonNull(existRelation)) {
             existRelation.setCurrentProjectCapacity(relation.getCurrentProjectCapacity());
             existRelation.setTotalProjectCapacity(relation.getTotalProjectCapacity());
             existRelation.setReportProjectName(relation.getReportProjectName());
             existRelation.setReportProjectCode(relation.getReportProjectCode());
+            existRelation.setCreateType(ProjectRelationCreateTypeEnum.AI_REVIEW.getCode());
             projectRelationService.updateProjectRelation(existRelation);
         }else{
             relation.setCreateType(ProjectRelationCreateTypeEnum.AI_REVIEW.getCode());
