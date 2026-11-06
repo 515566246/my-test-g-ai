@@ -63,9 +63,9 @@ public class CompetitiveAllocationCalServiceImpl implements CompetitiveAllocatio
     @Override
     public Map<String, Object> calcCompetitiveAllocation(CompetitiveAllocationCalReqDto params) {
         LoginUser loginUser = SecurityFrameworkUtils.getLoginUser();
-        AdminUserRespDTO adminUser = loginUser.getAdminUser();
-        String nickname = adminUser.getNickname();
-        String mobile = adminUser.getMobile();
+        //todo 待查询用户信息
+        String nickname = "陕西管理员";
+        String mobile = "15601691303";
 
         Long enterpriseId = params.getEnterpriseId();//企业id
         Long fsProjectId = params.getFsProjectId();//可研项目id
