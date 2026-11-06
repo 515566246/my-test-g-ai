@@ -181,7 +181,7 @@ public class CompetitiveAllocationCalServiceImpl implements CompetitiveAllocatio
         resultMap.put("${projStatus}", projStatus);
 
         //陕西华电新能源发电有限公司 默认这个企业
-        Map<String, Object> enterpriseMap = shanxiReportParamCalcService.calcEnterpriseInfo(ENTERPRISE_ID);
+        Map<String, Object> enterpriseMap = shanxiReportParamCalcService.calcEnterpriseInfo(enterpriseId);
         resultMap.putAll(enterpriseMap);
 
         //业绩内容 ${performanceDesc}
