@@ -51,7 +51,7 @@ import java.util.stream.Collectors;
 @Service
 public class ReviewRelationServiceImpl implements ReviewRelationService {
 
-    @Autowired
+    @Resource
     private ReviewRelationMapper reviewRelationMapper;
 
     @Autowired
