@@ -3,6 +3,8 @@ package com.green.cloud.ai.controller;
 import com.green.cloud.ai.api.dto.req.ZwApprovalCallbackReqVO;
 import com.green.cloud.ai.service.AiProjectService;
 import com.green.cloud.framework.common.pojo.CommonResult;
+import io.swagger.annotations.Api;
+import io.swagger.annotations.ApiOperation;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
@@ -22,7 +24,7 @@ import javax.validation.Valid;
  * 该接口已加入安全白名单，无需登录认证。
  */
 @Slf4j
-@Tag(name = "作为回调接口")
+@Api(tags = "工作任务单回调接口")
 @RestController
 @RequestMapping("/api/zw")
 @RequiredArgsConstructor
@@ -31,7 +33,7 @@ public class ZwController {
     private final AiProjectService aiProjectService;
 
     @PostMapping("/callback/approval")
-    @Operation(summary = "审批结果回调（其他公司回调本平台）")//后期如何需要审批人的话再加下
+    @ApiOperation(value = "审批结果回调（其他公司回调本平台）")//后期如何需要审批人的话再加下
     @PermitAll
     public CommonResult<Boolean> approvalCallback(@Valid @RequestBody ZwApprovalCallbackReqVO reqVO) {
         log.info("[作为回调] 收到审批回调, aiProjectId={}, approvalStatus={}",
