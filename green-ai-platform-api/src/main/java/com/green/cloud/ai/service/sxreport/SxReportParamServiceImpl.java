@@ -93,14 +93,14 @@ public class SxReportParamServiceImpl implements SxReportParamService {
         AiProject project = loadProject(req.getAiProjectId());
         Map<String, String> fs = loadReportParams(req.getAiProjectReportId());
         Map<String, Object> common = new LinkedHashMap<>();
-        common.put(SxReportKey.PROJECT_NAME, fs.get("${project_name}"));
+        common.put(SxReportKey.PROJECT_NAME, fs.get("${${project_name}}"));
         common.put(SxReportKey.PROJECT_CAPACITY,
                 req.getProjectCapacity() != null
                         ? req.getProjectCapacity()
-                        : investmentFormatter.divideByTen(fs.get("projectSelectedDeviceInstallCapacity")));
+                        : investmentFormatter.divideByTen(fs.get("${projectSelectedDeviceInstallCapacity}")));
         common.put(SxReportKey.TOTAL_INVESTMENT,
                 investmentFormatter.formatTotalInvestment(req.getTotalInvestment(),
-                        fs.get("total_investment_in_project")));
+                        fs.get("${total_investment_in_project}")));
         String projectAddress = projectAddressBuilder.buildProvinceCityDistrictTown(project);
         common.put(SxReportKey.SX_PROJECT_ADDRESS, projectAddress);
         String detailedAddress = isBlank(req.getSiteSelectionContent())
@@ -153,9 +153,9 @@ public class SxReportParamServiceImpl implements SxReportParamService {
      */
     private String buildDetailedAddress(String projectAddress, AiProject project, Map<String, String> fs) {
         String area = investmentFormatter.sumLandArea(
-                fs.get("permanent_land_wind_farms"),
-                fs.get("long_term_leasing_wind_farms"),
-                fs.get("temporary_lease_wind_farm_land"));
+                fs.get("${permanent_land_wind_farms"),
+                fs.get("${long_term_leasing_wind_farms"),
+                fs.get("${temporary_lease_wind_farm_land}"));
         int turbineCount = (project.getWindTurbinePoints() == null)
                 ? 0 : project.getWindTurbinePoints().size();
         return String.format(
@@ -173,7 +173,7 @@ public class SxReportParamServiceImpl implements SxReportParamService {
         Map<String, Object> p = new LinkedHashMap<>();
 
         // 1. 项目名称（可研）
-        p.put(SxReportKey.PROJECT_NAME, fs.get("project_name"));
+        p.put(SxReportKey.PROJECT_NAME, fs.get("${project_name}"));
 
         // 2. 会议时间（前端）
         p.put(SxReportKey.SX_MEETING_TIME, req.getMeetingTime());
@@ -209,18 +209,18 @@ public class SxReportParamServiceImpl implements SxReportParamService {
         Map<String, Object> p = new LinkedHashMap<>();
 
         // ========== 可研原样取 ==========
-        p.put(SxReportKey.PROJECT_NAME, fs.get("project_name"));
-        p.put(SxReportKey.FIELD_ELEVATION_RANGE, fs.get("project_field_elevation_range"));
-        p.put(SxReportKey.TOTAL_TURBINE_COUNT, fs.get("total_turbine_count"));
-        p.put(SxReportKey.RATED_POWER, fs.get("rated_power"));
-        p.put(SxReportKey.INSTALL_CAPACITY, fs.get("projectSelectedDeviceInstallCapacity"));
-        p.put(SxReportKey.DISTRICT_SITE_DISTANCE, fs.get("district_site_distance"));
-        p.put(SxReportKey.HUB_HEIGHT, fs.get("hub_height"));
-        p.put(SxReportKey.WIND_TOWER_SEAT_NUMBER, countWindTowerSeat(fs.get("wind_tower_number")));
-        p.put(SxReportKey.YEAR_POWER, fs.get("projectSelectedDeviceYearPower"));
-        p.put(SxReportKey.FULL_LOAD_HOURS, fs.get("projectSelectedDeviceFullLoadHours"));
-        p.put(SxReportKey.AVG_WIND_SPEED, fs.get("hubHeightRevisedAvgWindSpeedDesc"));
-        p.put(SxReportKey.AVG_WIND_POWER, fs.get("hubHeightRevisedAvgWindPowerDesc"));
+        p.put(SxReportKey.PROJECT_NAME, fs.get("${project_name}"));
+        p.put(SxReportKey.FIELD_ELEVATION_RANGE, fs.get("${project_field_elevation_range}"));
+        p.put(SxReportKey.TOTAL_TURBINE_COUNT, fs.get("${total_turbine_count}"));
+        p.put(SxReportKey.RATED_POWER, fs.get("${rated_power}"));
+        p.put(SxReportKey.INSTALL_CAPACITY, fs.get("${projectSelectedDeviceInstallCapacity}"));
+        p.put(SxReportKey.DISTRICT_SITE_DISTANCE, fs.get("${district_site_distance}"));
+        p.put(SxReportKey.HUB_HEIGHT, fs.get("${hub_height}"));
+        p.put(SxReportKey.WIND_TOWER_SEAT_NUMBER, countWindTowerSeat(fs.get("${wind_tower_number}")));
+        p.put(SxReportKey.YEAR_POWER, fs.get("${projectSelectedDeviceYearPower}"));
+        p.put(SxReportKey.FULL_LOAD_HOURS, fs.get("${projectSelectedDeviceFullLoadHours}"));
+        p.put(SxReportKey.AVG_WIND_SPEED, fs.get("${hubHeightRevisedAvgWindSpeedDesc}"));
+        p.put(SxReportKey.AVG_WIND_POWER, fs.get("${hubHeightRevisedAvgWindPowerDesc}"));
 
         // ========== 陕西项目（AiProject）取 ==========
         String projectAddress = projectAddressBuilder.buildProvinceCityDistrictTown(project);
@@ -229,13 +229,13 @@ public class SxReportParamServiceImpl implements SxReportParamService {
         p.put(SxReportKey.SX_PROJECT_DETAILED_ADDRESS, projectAddress);
 
         // 项目所属市县区 从可研获取 ${project_city_name} + ${district_site_belongs}
-        String SX_belonging_region = fs.get("project_city_name") + fs.get("district_site_belongs");
+        String SX_belonging_region = fs.get("${project_city_name") + fs.get("${district_site_belongs");
         p.put(SxReportKey.SX_BELONGING_REGION, SX_belonging_region);
 
         // 地垒类型（直接透传 AiProject.horstType，汉字） 如果没有,从获取 ${project_horst_type}，若项目信息也无则返回：待进一步核查
         String SX_horst_type = project.getHorstType(); // 从项目信息获取
         if (StrUtil.isEmpty(SX_horst_type)) {
-            SX_horst_type = fs.get("project_horst_type"); // 从可研参数获取
+            SX_horst_type = fs.get("${project_horst_type"); // 从可研参数获取
             if (StrUtil.isEmpty(SX_horst_type)) {
                 SX_horst_type = "待进一步核查";
             }
@@ -245,7 +245,7 @@ public class SxReportParamServiceImpl implements SxReportParamService {
         // 地貌特征（AiProject.landformFeature） 若无数据，找项目信息{project_landform_type}，若项目信息也无则返回：黄土高原沟壑
         String SX_landform_feature = project.getLandformFeature(); // 从项目信息获取
         if (StrUtil.isEmpty(SX_landform_feature)) {
-            SX_landform_feature = fs.get("project_landform_type"); // 从可研参数获取
+            SX_landform_feature = fs.get("${project_landform_type"); // 从可研参数获取
             if (StrUtil.isEmpty(SX_landform_feature)) {
                 SX_landform_feature = "黄土高原沟壑";
             }
@@ -262,7 +262,7 @@ public class SxReportParamServiceImpl implements SxReportParamService {
         // ========== 组合逻辑 ==========
         // 项目建设背景（BidReportDictEnum.YEAR_2026 模板）
         p.put(SxReportKey.SX_PROJECT_BACKGROUND,
-                projectBackgroundBuilder.build(projectAddress, fs.get("project_name")));
+                projectBackgroundBuilder.build(projectAddress, fs.get("${project_name}")));
 
         // 接入距离描述（新建/改扩建分支）
         p.put(SxReportKey.SX_ACCESS_DISTANCE_DESC,
@@ -297,7 +297,7 @@ public class SxReportParamServiceImpl implements SxReportParamService {
         // 附件目录（按 toNode 分支）
         p.put(SxReportKey.SX_ATTACHMENT_CATALOG,
                 attachmentCatalogBuilder.build(req.getAiProjectId(), req.getToNode(),
-                        fs.get("project_name")));
+                        fs.get("${project_name}")));
 
         // ========== 待定字段（占位，返回 null） ==========
         p.put(SxReportKey.SX_MAIN_PRICE, null);
