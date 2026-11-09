@@ -152,13 +152,13 @@ public class ProjectRelationServiceImpl extends ServiceImpl<ProjectRelationMappe
     @Override
     public ProjectRelation getReviewProjectByParams(Long aiProjectId, Long reviewProjectId, Integer createType) {
         //参数不能为空
-        if (aiProjectId == null || reviewProjectId == null || createType == null) {
+        if (aiProjectId == null || reviewProjectId == null) {
             throw new ServiceException(500, "查询参数不能为空");
         }
         ProjectRelation relation = baseMapper.selectOne(Wrappers.lambdaQuery(ProjectRelation.class)
                 .eq(ProjectRelation::getAiProjectId, aiProjectId)
                 .eq(ProjectRelation::getReportProjectId, reviewProjectId)
-                .eq(ProjectRelation::getCreateType, createType)
+                .eq(createType != null, ProjectRelation::getCreateType, createType)
                 .last("LIMIT 1"));
 
         return relation;
