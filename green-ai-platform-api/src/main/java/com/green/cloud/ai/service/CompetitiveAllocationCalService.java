@@ -1,5 +1,7 @@
 package com.green.cloud.ai.service;
 
+import com.green.cloud.ai.api.dto.req.CompetitiveAllocationCalReqDto;
+
 import java.util.Map;
 
 /**
@@ -9,6 +11,6 @@ import java.util.Map;
  */
 public interface CompetitiveAllocationCalService {
 
-    Map<String, Object> calcCompetitiveAllocation(Map<String, Object> params);
+    Map<String, Object> calcCompetitiveAllocation(CompetitiveAllocationCalReqDto params);
 
 }

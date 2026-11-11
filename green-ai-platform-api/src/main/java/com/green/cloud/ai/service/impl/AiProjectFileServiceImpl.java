@@ -153,7 +153,7 @@ public class AiProjectFileServiceImpl extends ServiceImpl<AiProjectFileMapper, A
                 .ne(currentId != null, AiProjectFile::getId, currentId)
         );
         if (count > 0) {
-            throw new ServiceException(400, String.format("项目ID[%s]下的阶段[%s]已存在文件类型[%s]，请勿重复添加", aiProjectId, projectStage, fileTypeTag));
+//            throw new ServiceException(400, String.format("项目ID[%s]下的阶段[%s]已存在文件类型[%s]，请勿重复添加", aiProjectId, projectStage, fileTypeTag));
         }
     }
 

@@ -51,7 +51,7 @@ import java.util.stream.Collectors;
 @Service
 public class ReviewRelationServiceImpl implements ReviewRelationService {
 
-    @Autowired
+    @Resource
     private ReviewRelationMapper reviewRelationMapper;
 
     @Autowired
@@ -123,14 +123,16 @@ public class ReviewRelationServiceImpl implements ReviewRelationService {
         }
         relation.setReportProjectCode(projectCode);
 
-        ProjectRelation existRelation = projectRelationService.getReviewProjectByParams(aiProjectId, projectId, ProjectRelationCreateTypeEnum.AI_REVIEW.getCode());
+        ProjectRelation existRelation = projectRelationService.getReviewProjectByParams(aiProjectId, projectId, null);
         if (Objects.nonNull(existRelation)) {
             existRelation.setCurrentProjectCapacity(relation.getCurrentProjectCapacity());
             existRelation.setTotalProjectCapacity(relation.getTotalProjectCapacity());
             existRelation.setReportProjectName(relation.getReportProjectName());
             existRelation.setReportProjectCode(relation.getReportProjectCode());
+            existRelation.setCreateType(ProjectRelationCreateTypeEnum.AI_REVIEW.getCode());
             projectRelationService.updateProjectRelation(existRelation);
         }else{
+            relation.setCreateType(ProjectRelationCreateTypeEnum.AI_REVIEW.getCode());
             projectRelationService.createProjectRelation(relation);
         }
         log.info("项目关联关系保存成功，陕西项目ID: {}, 可研项目ID: {}, 可研项目编号: {}",

@@ -1,5 +1,7 @@
 package com.green.cloud.ai.service;
 
+import com.green.cloud.ai.api.dto.req.CommitmentCalReqDto;
+
 import java.util.Map;
 
 /**
@@ -14,6 +16,6 @@ public interface CommitmentParamCalService {
      * @param params
      * @return
      */
-    Map<String, Object> calcProjectCommitment(Map<String, Object> params);
+    Map<String, Object> calcProjectCommitment(CommitmentCalReqDto params);
 
 }

@@ -61,5 +61,6 @@ wuhuan:
   env: P
 report: # 报告解析地址
   parse:
-    url: http://third-party/api/parse/submit # 解析服务地址
+    bucketName: whln-test-private
+    url: http://172.16.12.41:9994/parse # 解析服务地址
     callback-url: http://ai-platform-gateway/ai-project/report/parse/callback

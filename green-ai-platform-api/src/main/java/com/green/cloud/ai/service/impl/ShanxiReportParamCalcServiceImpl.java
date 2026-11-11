@@ -77,7 +77,7 @@ public class ShanxiReportParamCalcServiceImpl implements ShanxiReportParamCalcSe
         resultMap.put("${netAsset}", companyBasicInfo.getNetAssets());
 
         //查询编辑企业的项目业绩
-        List<ProjectPerformanceVO> listCompanyPerformance = performanceService.getListByCompanyId(ENTERPRISE_ID);
+        List<ProjectPerformanceVO> listCompanyPerformance = performanceService.getListByCompanyId(enterpriseId);
         List<ProjectPerformanceVO> listGroupPerformance = performanceService.getListByCompanyId(GROUP_ID);
         // 合并两个列表
         List<ProjectPerformanceVO> allPerformance = new ArrayList<>();
@@ -119,7 +119,7 @@ public class ShanxiReportParamCalcServiceImpl implements ShanxiReportParamCalcSe
         BigDecimal totalCompanyCapacity = windCompanyCapacity.add(pvCompanyCapacity);
 
         String provPerf = String.format(
-                "截至【%d】年底，申报企业【%s】在陕西省内已并网(持股或控股)的风电、光伏发电项目装机容量：%s万千瓦，其中：风电%s万千瓦、光伏%s万千瓦。",
+                "截至【%s】年底，申报企业【%s】在陕西省内已并网(持股或控股)的风电、光伏发电项目装机容量：%s万千瓦，其中：风电%s万千瓦、光伏%s万千瓦。",
                 perfDate, "陕西华电新能源发电有限公司",
                 windCompanyCapacity.toPlainString(),
                 pvCompanyCapacity.toPlainString(),
@@ -145,7 +145,7 @@ public class ShanxiReportParamCalcServiceImpl implements ShanxiReportParamCalcSe
         BigDecimal totalGroupCapacity = windGroupCapacity.add(pvGroupCapacity);
 
         String domPerf = String.format(
-                "截至【%d】年底，申报企业所属集团公司【%s】在国内已并网(持股或控股)的风电、光伏发电项目装机容量：%s万千瓦，其中：风电%s万千瓦、光伏%s万千瓦。",
+                "截至【%s】年底，申报企业所属集团公司【%s】在国内已并网(持股或控股)的风电、光伏发电项目装机容量：%s万千瓦，其中：风电%s万千瓦、光伏%s万千瓦。",
                 perfDate, "陕西华电新能源发电有限公司",
                 windGroupCapacity.toPlainString(),
                 pvGroupCapacity.toPlainString(),

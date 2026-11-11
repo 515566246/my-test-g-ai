@@ -1,13 +1,14 @@
 package com.green.cloud.ai.controller;
 
+import com.green.cloud.ai.api.dto.req.CompetitiveAllocationCalReqDto;
 import com.green.cloud.ai.service.CompetitiveAllocationCalService;
 import com.green.cloud.framework.common.pojo.CommonResult;
+import io.swagger.annotations.Api;
+import io.swagger.annotations.ApiOperation;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
+import javax.validation.Valid;
 import java.util.Map;
 
 /**
@@ -15,6 +16,7 @@ import java.util.Map;
  * @Date: 2026/09/24
  * @Description:
  */
+@Api(tags = "竞配相关接口")
 @RestController
 @RequestMapping("/api/competAllocat/report/")
 public class CompetitiveAllocationCalController {
@@ -23,9 +25,9 @@ public class CompetitiveAllocationCalController {
     private CompetitiveAllocationCalService competitiveAllocationCalService;
 
 
-    /** 竞配文件 - 参数计算 */
-    @GetMapping("/calc")
-    public CommonResult<Map<String, Object>> calcCompetitiveAllocation(@RequestParam Map<String, Object> params) {
+    @ApiOperation("竞配文件 - 参数计算")
+    @PostMapping("/calc")
+    public CommonResult<Map<String, Object>> calcCompetitiveAllocation(@RequestBody @Valid CompetitiveAllocationCalReqDto params) {
         return CommonResult.success(competitiveAllocationCalService.calcCompetitiveAllocation(params));
     }
 

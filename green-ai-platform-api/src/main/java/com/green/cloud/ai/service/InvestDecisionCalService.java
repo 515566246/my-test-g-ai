@@ -1,5 +1,7 @@
 package com.green.cloud.ai.service;
 
+import com.green.cloud.ai.api.dto.req.InvestDecisionCalReqDto;
+
 import java.util.Map;
 
 /**
@@ -9,5 +11,5 @@ import java.util.Map;
  */
 public interface InvestDecisionCalService {
 
-    Map<String, Object> calcInvestDecision(Map<String, Object> params);
+    Map<String, Object> calcInvestDecision(InvestDecisionCalReqDto params);
 }

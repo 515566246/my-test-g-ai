@@ -1,19 +1,16 @@
 package com.green.cloud.ai.service.impl;
 
-import cn.hutool.core.util.StrUtil;
+import com.green.cloud.ai.api.dto.req.CompetitiveAllocationCalReqDto;
 import com.green.cloud.ai.api.dto.req.ai.FileInfoDTO;
 import com.green.cloud.ai.api.dto.resp.DeclarationYearSummaryRespDTO;
-import com.green.cloud.ai.api.dto.resp.ProjectPerformanceVO;
 import com.green.cloud.ai.api.dto.resp.ai.AiProjectFileRespDTO;
 import com.green.cloud.ai.domain.rpc.ReportSxResultApi;
 import com.green.cloud.ai.entity.AiProject;
 import com.green.cloud.ai.service.*;
-import com.green.cloud.ai.service.param.process.ReportParamProcessService;
 import com.green.cloud.framework.security.core.dto.AdminUserRespDTO;
 import com.green.cloud.framework.security.core.dto.LoginUser;
 import com.green.cloud.framework.security.core.util.SecurityFrameworkUtils;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -64,29 +61,31 @@ public class CompetitiveAllocationCalServiceImpl implements CompetitiveAllocatio
 
 
     @Override
-    public Map<String, Object> calcCompetitiveAllocation(Map<String, Object> params) {
+    public Map<String, Object> calcCompetitiveAllocation(CompetitiveAllocationCalReqDto params) {
         LoginUser loginUser = SecurityFrameworkUtils.getLoginUser();
-        AdminUserRespDTO adminUser = loginUser.getAdminUser();
-        String nickname = adminUser.getNickname();
-        String mobile = adminUser.getMobile();
+        //todo 待查询用户信息
+        String nickname = "陕西管理员";
+        String mobile = "15601691303";
 
-        Long enterpriseId = (Long) params.get("${enterpriseId}");//企业id
+        Long enterpriseId = params.getEnterpriseId();//企业id
+        Long fsProjectId = params.getFsProjectId();//可研项目id
 
+        String declarationCommitmentUrl = params.getDeclarationCommitmentUrl();
 
-        Long fsProjectId = (Long) params.get("${FsProjectId}");//可研项目id
         //获取引用的报告的参数
         Map<String, String> reportParams = reportSxResultApi.listReportParamResult(fsProjectId).getCheckedData();
 
-        String resourceReportId = (String) params.get("${resourceReportId}");
-        String resourceReportName = (String) params.get("${resourceReportName}");
+        String resourceReportId = params.getResourceReportId();
+        String resourceReportName = params.getResourceReportName();
 
 
-        Long aiProjectId = (Long) params.get("${aiProjectId}");
+        Long aiProjectId = params.getAiProjectId();
         Map<String, Object> resultMap = new HashMap<>();
         AiProject aiProject = aiProjectService.getAiProject(aiProjectId);
 
         resultMap.put("${resourceReportId}", resourceReportId);
         resultMap.put("${resourceReportName}", resourceReportName);
+        resultMap.put("${declarationCommitmentUrl}", declarationCommitmentUrl);
 
         LocalDate now = LocalDate.now();
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy年M月d日");
@@ -145,12 +144,9 @@ public class CompetitiveAllocationCalServiceImpl implements CompetitiveAllocatio
         resultMap.put("${windOrLand}", windOrLand);
 
         // ${是否有合同发票} | ${has_contract_invoice}
-        Object contractObj = params.get("${has_contract_invoice}");
+        String contractObj = params.getContractObj();
         resultMap.put("${has_contract_invoice}", contractObj);
-        boolean hasContractInvoice = contractObj != null
-                && ("是".equals(contractObj.toString())
-                || "true".equalsIgnoreCase(contractObj.toString())
-                || "1".equals(contractObj.toString()));
+        boolean hasContractInvoice =  "1".equals(contractObj);
         String windTowerCoord = buildWindTowerCoord(reportParams);
         StringBuilder sb = new StringBuilder();
 
@@ -177,50 +173,45 @@ public class CompetitiveAllocationCalServiceImpl implements CompetitiveAllocatio
 
 
         //province-省, city-市
-        String declarationLevel = (String) params.get("${declarationLevel}");
-        String enterpriseName = (String) params.get("${enterpriseName}");
+        String declarationLevel = params.getDeclarationLevel();
+        String enterpriseName = params.getEnterpriseName();
         List<DeclarationYearSummaryRespDTO> declarationYearSummaryResp = companyDeclaSituatService.summaryByYear(enterpriseId, declarationLevel);
         String projStatus = buildDeclarationSummary(enterpriseName, declarationYearSummaryResp);
         // ${项目推进情况} | ${projStatus}
         resultMap.put("${projStatus}", projStatus);
 
         //陕西华电新能源发电有限公司 默认这个企业
-        Map<String, Object> enterpriseMap = shanxiReportParamCalcService.calcEnterpriseInfo(ENTERPRISE_ID);
+        Map<String, Object> enterpriseMap = shanxiReportParamCalcService.calcEnterpriseInfo(enterpriseId);
         resultMap.putAll(enterpriseMap);
 
         //业绩内容 ${performanceDesc}
         String performanceDesc = getStr(resultMap, "${domPerfTbl}") + "；\n" + getStr(resultMap, "${domPerf}");
         resultMap.put("${performanceDesc}", performanceDesc);
 
-        List<String> overrideKeys = Arrays.asList(
-                // 得分
-                "${totalAssetsScore}",
-                "${netAssetsScore}",
-                "${performanceScore}",
-                "${localGovernmentScore}",
-                "${naturalResourcesDeptScore}",
-                "${forestryDeptScore}",
-                "${environmentalDeptScore}",
-                "${otherDeptScore}",
-                "${gridAccessRationalityScore}",
-                "${projectTechnicalSchemeScore}",
-                "${technicalEquipmentAdvancementScore}",
-                "${windTowerDataScore}",
-                "${projectProgressScore}",
-                // 描述
-                "${totalAssetsDesc}",
-                "${netAssetsDesc}",
-                "${gridAccessRationalityDesc}",
-                "${techPlan}",
-                "${windOrLand}",
-                "${techAdv}",
-                "${projStatus}"
+        // 入参中传值的得分/描述，覆盖系统自动计算的结果
+        // 得分
+        overrideIfPresent(params.getTotalAssetsScore(), resultMap, "${totalAssetsScore}");
+        overrideIfPresent(params.getNetAssetsScore(), resultMap, "${netAssetsScore}");
+        overrideIfPresent(params.getPerformanceScore(), resultMap, "${performanceScore}");
+        overrideIfPresent(params.getLocalGovernmentScore(), resultMap, "${localGovernmentScore}");
+        overrideIfPresent(params.getNaturalResourcesDeptScore(), resultMap, "${naturalResourcesDeptScore}");
+        overrideIfPresent(params.getForestryDeptScore(), resultMap, "${forestryDeptScore}");
+        overrideIfPresent(params.getEnvironmentalDeptScore(), resultMap, "${environmentalDeptScore}");
+        overrideIfPresent(params.getOtherDeptScore(), resultMap, "${otherDeptScore}");
+        overrideIfPresent(params.getGridAccessRationalityScore(), resultMap, "${gridAccessRationalityScore}");
+        overrideIfPresent(params.getProjectTechnicalSchemeScore(), resultMap, "${projectTechnicalSchemeScore}");
+        overrideIfPresent(params.getTechnicalEquipmentAdvancementScore(), resultMap, "${technicalEquipmentAdvancementScore}");
+        overrideIfPresent(params.getWindTowerDataScore(), resultMap, "${windTowerDataScore}");
+        overrideIfPresent(params.getProjectProgressScore(), resultMap, "${projectProgressScore}");
+        // 描述
+        overrideIfPresent(params.getTotalAssetsDesc(), resultMap, "${totalAssetsDesc}");
+        overrideIfPresent(params.getNetAssetsDesc(), resultMap, "${netAssetsDesc}");
+        overrideIfPresent(params.getGridAccessRationalityDesc(), resultMap, "${gridAccessRationalityDesc}");
+        overrideIfPresent(params.getTechPlan(), resultMap, "${techPlan}");
+        overrideIfPresent(params.getWindOrLand(), resultMap, "${windOrLand}");
+        overrideIfPresent(params.getTechAdv(), resultMap, "${techAdv}");
+        overrideIfPresent(params.getProjStatus(), resultMap, "${projStatus}");
 
-        );
-
-        for (String key : overrideKeys) {
-            overrideIfPresent(params, resultMap, key);
-        }
 
         // 竞争配置自评分
         // ==================== 表格内容 ====================
@@ -312,15 +303,13 @@ public class CompetitiveAllocationCalServiceImpl implements CompetitiveAllocatio
     }
 
     /**
-     * 如果 params 中该 key 的值不为空，则用它覆盖 resultMap 中已有的值
+     * 如果入参值不为空，则用它覆盖 resultMap 中已有的值
      */
-    private void overrideIfPresent(Map<String, Object> params,
-                                          Map<String, Object> resultMap,
-                                          String key) {
-        if (params == null) return;
-        Object v = params.get(key);
-        if (v != null && !v.toString().trim().isEmpty()) {
-            resultMap.put(key, v.toString().trim());
+    private void overrideIfPresent(String value,
+                                   Map<String, Object> resultMap,
+                                   String key) {
+        if (StringUtils.isNotBlank(value)) {
+            resultMap.put(key, value.trim());
         }
     }
 
