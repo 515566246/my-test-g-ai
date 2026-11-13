@@ -70,3 +70,19 @@ report: # 报告解析地址
     bucketName: whln-test-private
     url: http://172.16.14.71:9994/parse # 解析服务地址
     callback-url: http://172.16.14.71:10100/ai/ai-project/report/parse/callback
+
+
+
+third:
+  party:
+    platform:
+      host: http://172.17.17.155:8000
+      contextPath: /api/platform-boot
+    dept:
+      maxCodeUrl: ${third.party.platform.host}/api/platform-lc-engine/lc_data/code/max
+    login:
+      url: http://172.17.17.155:92/api/platform-boot/auth/login
+
+    account: qianqi
+    password: 1q2w3e4rR!
+    userId: 2117819137269960705
