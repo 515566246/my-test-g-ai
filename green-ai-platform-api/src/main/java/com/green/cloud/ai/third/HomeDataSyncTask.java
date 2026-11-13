@@ -20,7 +20,7 @@ public class HomeDataSyncTask {
     private  ThirdPartyShanXiApiClient thirdPartyApiClient;
 
     // 每天凌晨 2 点同步
-    @Scheduled(cron = "0 0 2 * * ?")
+    //@Scheduled(cron = "0 0 2 * * ?")
     public void syncAllData() {
         log.info("开始同步首页聚合数据...");
         try {
