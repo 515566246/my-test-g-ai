@@ -157,10 +157,7 @@ public class IntelligentReviewParamCalcServiceImpl implements IntelligentReviewP
 
         //平台跑的返回参数
         ProjectRelationRespDTO projectRelationResp = projectRelationService.getByReportProjectId(reviewProjectId);
-        if(!Objects.equals(projectRelationResp.getReportProjectStatus(), ProjectStatusEnum.CALCULATION_COMPLETED.getStatusCode().toString())
-        || !projectRelationResp.getReportProjectStatus().equals(ProjectStatusEnum.COMPLETED.getStatusCode().toString())){
-            throw new ServiceException(500, "当前项目未计算完成");
-        }
+
         String reportParamResult = projectRelationResp.getReportParamResult();
         Map<String, Object> reportParams = JsonUtil.json2map(reportParamResult);
 
