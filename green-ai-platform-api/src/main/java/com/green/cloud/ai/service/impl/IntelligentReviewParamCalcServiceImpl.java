@@ -8,7 +8,9 @@ import com.green.cloud.ai.api.dto.resp.ai.AiProjectFileRespDTO;
 import com.green.cloud.ai.entity.AiProjectReport;
 import com.green.cloud.ai.entity.ReviewRelation;
 import com.green.cloud.ai.service.*;
+import com.green.cloud.framework.common.exception.ServiceException;
 import com.green.cloud.framework.common.util.json.JsonUtil;
+import com.green.cloud.product.wind.enums.project.ProjectStatusEnum;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -155,6 +157,10 @@ public class IntelligentReviewParamCalcServiceImpl implements IntelligentReviewP
 
         //平台跑的返回参数
         ProjectRelationRespDTO projectRelationResp = projectRelationService.getByReportProjectId(reviewProjectId);
+        if(!Objects.equals(projectRelationResp.getReportProjectStatus(), ProjectStatusEnum.CALCULATION_COMPLETED.getStatusCode().toString())
+        || !projectRelationResp.getReportProjectStatus().equals(ProjectStatusEnum.COMPLETED.getStatusCode().toString())){
+            throw new ServiceException(500, "当前项目未计算完成");
+        }
         String reportParamResult = projectRelationResp.getReportParamResult();
         Map<String, Object> reportParams = JsonUtil.json2map(reportParamResult);
 
