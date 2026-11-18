@@ -32,14 +32,15 @@ spring:
       primary: master
       datasource:
         master:
-          url: jdbc:postgresql://124.193.179.242:25432/wh_sx_ai?currentSchema=public&serverTimezone=Asia/Shanghai
+          url: jdbc:postgresql://172.16.12.103:5432/wh_sx_ai?currentSchema=public&serverTimezone=Asia/Shanghai
           username: gaussdb
           password: Wuhuan-=4321
           driver-class-name: org.postgresql.Driver
         slave: # 模拟从库，可根据自己需要修改
-          url: jdbc:mysql://192.168.0.65:3306/wuhuan_green?allowMultiQueries=true&useUnicode=true&useSSL=false&characterEncoding=UTF-8&serverTimezone=Asia/Shanghai&autoReconnect=true&nullCatalogMeansCurrent=true # MySQL Connector/J 8.X 连接的示例
-          username: whln
-          password: OfrcjhD8aHwIcuR
+          url: jdbc:postgresql://172.16.12.103:5432/wuhuan_green
+          username: gaussdb
+          password: Wuhuan-=4321
+          driver-class-name: org.postgresql.Driver
 
   # Redis 配置。Redisson 默认的配置足够使用，一般不需要进行调优
   redis:
