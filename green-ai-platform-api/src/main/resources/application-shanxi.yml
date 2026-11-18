@@ -25,7 +25,7 @@ spring:
         time-between-eviction-runs-millis: 60000 # 配置间隔多久才进行一次检测，检测需要关闭的空闲连接，单位：毫秒
         min-evictable-idle-time-millis: 300000 # 配置一个连接在池中最小生存的时间，单位：毫秒
         max-evictable-idle-time-millis: 900000 # 配置一个连接在池中最大生存的时间，单位：毫秒
-        validation-query: SELECT 1 FROM DUAL # 配置检测连接是否有效
+        validation-query: SELECT 1 # 配置检测连接是否有效
         test-while-idle: true
         test-on-borrow: false
         test-on-return: false
@@ -37,9 +37,9 @@ spring:
           password: Wuhuan-=4321
           driver-class-name: org.postgresql.Driver
         slave: # 模拟从库，可根据自己需要修改
-          url: jdbc:mysql://172.16.12.40:5432/wuhuan_green?allowMultiQueries=true&useUnicode=true&useSSL=false&characterEncoding=UTF-8&serverTimezone=Asia/Shanghai&autoReconnect=true&nullCatalogMeansCurrent=true # MySQL Connector/J 8.X 连接的示例
-          username: whln
-          password: OfrcjhD8aHwIcuR
+          url: jdbc:postgresql://172.16.12.40:5432/wuhuan_green
+          username: gaussdb
+          password: Wuhuan-=4321
           driver-class-name: org.postgresql.Driver
 
   # Redis 配置。Redisson 默认的配置足够使用，一般不需要进行调优
