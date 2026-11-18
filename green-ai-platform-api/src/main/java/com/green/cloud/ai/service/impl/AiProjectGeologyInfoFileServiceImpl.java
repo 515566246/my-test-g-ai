@@ -9,6 +9,8 @@ import com.green.cloud.ai.api.dto.req.GeologyInfoFileAddReqDTO;
 import com.green.cloud.ai.api.dto.req.GeologyTowerImageDTO;
 import com.green.cloud.ai.api.dto.resp.GeologyInfoGroupRespDTO;
 import com.green.cloud.ai.entity.AiProject;
+import com.green.cloud.ai.infrastructure.client.GeologyParseClient;
+import com.green.cloud.ai.infrastructure.configuration.GeologyParseConfig;
 import com.green.cloud.ai.entity.AiProjectGeologyInfoFile;
 import com.green.cloud.ai.enums.geography.GeologyDataCategoryEnum;
 import com.green.cloud.ai.enums.geography.GeologyFileTypeTagEnum;
@@ -20,6 +22,7 @@ import com.green.cloud.framework.common.exception.ServiceException;
 import com.green.cloud.framework.common.pojo.CommonResult;
 import com.green.cloud.framework.common.util.json.JsonUtil;
 import com.green.cloud.framework.common.util.json.JsonUtils;
+import com.green.cloud.obs.FileManageApi;
 import com.green.cloud.product.shanxi.AiProjectGeologyInfoFileFeign;
 import com.green.cloud.product.shanxi.dto.SXCreateGeographyRespDTO;
 import com.green.cloud.product.shanxi.dto.SXCreateGeologyReqVO;
@@ -54,6 +57,12 @@ public class AiProjectGeologyInfoFileServiceImpl extends ServiceImpl<AiProjectGe
     private AiProjectService aiProjectService;
     @Resource
     private WindTowerApi windTowerApi;
+    @Resource
+    private GeologyParseClient geologyParseClient;
+    @Resource
+    private GeologyParseConfig geologyParseConfig;
+    @Resource
+    private FileManageApi fileManageApi;
 
 
     @Override
@@ -237,7 +246,16 @@ public class AiProjectGeologyInfoFileServiceImpl extends ServiceImpl<AiProjectGe
         if (current == GeologyParseStatusEnum.PARSING) {
             throw new ServiceException(400, "解析进行中，请勿重复触发");
         }
-        // TODO 解析触发点：接入外部解析服务后，在这里发起调用；当前只做状态流转
+        // 解析服务要求传入业务系统地质数据ID，缺失说明尚未同步到外部库
+        if (entity.getRefLibraryId() == null) {
+            throw new ServiceException(400, "缺少地质数据ID(refLibraryId)，无法发起解析: " + id);
+        }
+        CommonResult<String> objectKeyTempUrl = fileManageApi.getObjectKeyTempUrl(entity.getFilePath());
+        boolean accepted = geologyParseClient.submitParse(objectKeyTempUrl.getCheckedData(), entity.getAiProjectId(), entity.getRefLibraryId());
+        if (!accepted) {
+            throw new ServiceException(500, "解析服务调用失败: " + id);
+        }
+        // 调用成功后流转到解析中
         updateById(new AiProjectGeologyInfoFile()
                 .setId(id)
                 .setParseStatus(GeologyParseStatusEnum.PARSING.getStatus()));
