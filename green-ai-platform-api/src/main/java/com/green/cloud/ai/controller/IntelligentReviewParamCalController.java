@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import javax.annotation.security.PermitAll;
 import java.util.Map;
 
 /**
@@ -30,6 +31,7 @@ public class IntelligentReviewParamCalController {
     /** 智能审查文件 - 参数计算 */
     @GetMapping("/calc")
     @ApiOperation("智能审查文件 - 参数计算")
+    @PermitAll
     public CommonResult<Map<String, Object>> calcIntelligentReview(@ApiParam(value = "陕西项目id", required = true) @RequestParam("aiProjectId") Long aiProjectId,@ApiParam(value = "审查项目id", required = true)  @RequestParam("reviewProjectId") Long reviewProjectId) {
         return CommonResult.success(intelligentReviewParamCalcService.calcIntelligentReview(aiProjectId,reviewProjectId));
     }

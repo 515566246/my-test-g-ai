@@ -53,7 +53,9 @@ spring:
 #    client:
 #      wuhuan:
 #        nameServerAddress: 192.168.0.33:9876
-
+geology:
+  parse:
+    url: http://172.16.14.71:9995/parse # 地勘报告解析服务地址 ! 后续会变更
 
 wuhuan:
   taskUrl: http://test.wh-ge.com/whln-gis-api/wtss/site-selection/execute
