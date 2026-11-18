@@ -4,7 +4,7 @@
     <parent>
         <groupId>com.green.cloud</groupId>
         <artifactId>green-ai-platform</artifactId>
-        <version>1.0.0-SNAPSHOT</version>
+        <version>1.0.0</version>
     </parent>
 
     <artifactId>green-ai-platform-api</artifactId>
