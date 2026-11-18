@@ -3,17 +3,22 @@ package com.green.cloud.ai.service.impl;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.green.cloud.ai.api.dto.req.ai.FileContent;
+import com.green.cloud.ai.api.dto.resp.GeologyInfoGroupRespDTO;
 import com.green.cloud.ai.api.dto.resp.ProjectRelationRespDTO;
 import com.green.cloud.ai.api.dto.resp.ai.AiProjectFileRespDTO;
+import com.green.cloud.ai.entity.AiProjectGeologyInfoFile;
 import com.green.cloud.ai.entity.AiProjectReport;
 import com.green.cloud.ai.entity.ReviewRelation;
+import com.green.cloud.ai.enums.geography.GeologyFileTypeTagEnum;
 import com.green.cloud.ai.service.*;
 import com.green.cloud.framework.common.exception.ServiceException;
 import com.green.cloud.framework.common.util.json.JsonUtil;
 import com.green.cloud.product.wind.enums.project.ProjectStatusEnum;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.util.CollectionUtils;
 
 import javax.annotation.Resource;
 import java.text.DecimalFormat;
@@ -46,11 +51,14 @@ public class IntelligentReviewParamCalcServiceImpl implements IntelligentReviewP
 
     @Autowired
     private ProjectRelationService projectRelationService;
+    @Autowired
+    private AiProjectGeologyInfoFileService aiProjectGeologyInfoFileService;
 
     // ==================================================================
     // 概算单价类参数配置：中文名 -> 英文变量
     // ==================================================================
     private static final Map<String, String> EQUIPMENT_PRICE_MAP = new LinkedHashMap<>();
+
     static {
         EQUIPMENT_PRICE_MAP.put("风机单价", "${wind_turbine_unit_price}");
         EQUIPMENT_PRICE_MAP.put("塔筒单价", "${wind_turbine_tower_unit_price}");
@@ -227,6 +235,9 @@ public class IntelligentReviewParamCalcServiceImpl implements IntelligentReviewP
         result.put("${design_unit_name}", getStr(reportParams, "${design_unit_name}"));
 
         result.put("aiProjectId", aiProjectId);
+
+        result.put("${collecting_info_desc}", buildCollectingInfoDesc(aiProjectId));
+
         return result;
     }
 
@@ -234,7 +245,38 @@ public class IntelligentReviewParamCalcServiceImpl implements IntelligentReviewP
     // 风资源评审
     // ==================================================================
 
-    /** 测风塔轮毂高度风速风功率密度对比 */
+    private String buildCollectingInfoDesc(Long aiProjectId) {
+        StringBuilder info = new StringBuilder();
+        info.append("风机机型资料");
+        List<AiProjectFileRespDTO> listByProjectIdAndStage = aiProjectFileService.getListByProjectIdAndStage(aiProjectId, null);
+        FileContent accept = findFileContent(listByProjectIdAndStage, "核准批复");
+        if (Objects.nonNull(accept)) {
+            info.append("、核准批复");
+        }
+        FileContent landUse = findFileContent(listByProjectIdAndStage, "用地预审批复");
+        if (Objects.nonNull(landUse)) {
+            info.append("、用地预审批复");
+        }
+        List<GeologyInfoGroupRespDTO> geologyInfoGroupRespDTOS = aiProjectGeologyInfoFileService.listGroupedByProject(aiProjectId);
+        geologyInfoGroupRespDTOS.forEach(geologyInfoGroupRespDTO -> {
+            if (!CollectionUtils.isEmpty(geologyInfoGroupRespDTO.getFileList())) {
+                for (AiProjectGeologyInfoFile aiProjectGeologyInfoFile : geologyInfoGroupRespDTO.getFileList()) {
+                    if (aiProjectGeologyInfoFile.getFileTypeTag().equals(GeologyFileTypeTagEnum.GEOLOGY_REPORT.getTag())) {
+                        info.append("、地勘报告");
+                    }
+                    if (aiProjectGeologyInfoFile.getFileTypeTag().equals(GeologyFileTypeTagEnum.SITE_TERRAIN_MAP.getTag())) {
+                        info.append("、地形图");
+                    }
+                }
+            }
+        });
+        return info.toString();
+    }
+
+
+    /**
+     * 测风塔轮毂高度风速风功率密度对比
+     */
     private String compareWindTowerHubHeight(Map<String, Object> platform, Map<String, Object> report) {
         Map<String, double[]> pMap = parseTowerWind(platform);
         Map<String, double[]> rMap = parseTowerWind(report);
@@ -275,7 +317,9 @@ public class IntelligentReviewParamCalcServiceImpl implements IntelligentReviewP
         return String.join("", parts);
     }
 
-    /** 风功率密度等级对比 */
+    /**
+     * 风功率密度等级对比
+     */
     private String compareWindPowerLevel(Map<String, Object> platform, Map<String, Object> report) {
         String p = getStr(platform, "${windPowerLevel}");
         String r = getStr(report, "${windPowerLevel}");
@@ -290,7 +334,9 @@ public class IntelligentReviewParamCalcServiceImpl implements IntelligentReviewP
         return sb.toString();
     }
 
-    /** 空气密度对比 */
+    /**
+     * 空气密度对比
+     */
     private String compareAirDensity(Map<String, Object> platform, Map<String, Object> report) {
         String p = getStr(platform, "${air_density}");
         String r = getStr(report, "${air_density}");
@@ -310,7 +356,9 @@ public class IntelligentReviewParamCalcServiceImpl implements IntelligentReviewP
         return desc + "存在较大偏差，建议重新计算。";
     }
 
-    /** 湍流对比 */
+    /**
+     * 湍流对比
+     */
     private String compareTurbulence(Map<String, Object> platform, Map<String, Object> report) {
         Map<String, Map<Integer, TurbulenceRow>> pMap =
                 parseTurbulence(platform.get("${eachTierHeightTurbulenceTableList}"));
@@ -389,7 +437,9 @@ public class IntelligentReviewParamCalcServiceImpl implements IntelligentReviewP
         return String.join("", parts);
     }
 
-    /** 风场类型对比 */
+    /**
+     * 风场类型对比
+     */
     private String compareWindFarmType(Map<String, Object> platform, Map<String, Object> report) {
         String pSpeed = getStr(platform, "${50_year_maximum_wind_speed}");
         String rSpeed = getStr(report, "${50_year_maximum_wind_speed}");
@@ -420,7 +470,9 @@ public class IntelligentReviewParamCalcServiceImpl implements IntelligentReviewP
         return "经平台测算，" + compare + conclusion;
     }
 
-    /** 风切变对比 */
+    /**
+     * 风切变对比
+     */
     private String compareWindShear(Map<String, Object> platform, Map<String, Object> report) {
         Map<String, Double> pMap = parseTowerValue(platform, "${combinedWindShear}");
         Map<String, Double> rMap = parseTowerValue(report, "${combinedWindShear}");
@@ -996,7 +1048,7 @@ public class IntelligentReviewParamCalcServiceImpl implements IntelligentReviewP
      * 解析 ${eachTierHeightTurbulenceTableList}
      * 返回：塔号 -> 高度 -> TurbulenceRow
      */
-    public  Map<String, Map<Integer, TurbulenceRow>> parseTurbulence(Object raw) {
+    public Map<String, Map<Integer, TurbulenceRow>> parseTurbulence(Object raw) {
         Map<String, Map<Integer, TurbulenceRow>> result = new LinkedHashMap<>();
         if (raw == null) return result;
 
@@ -1033,7 +1085,7 @@ public class IntelligentReviewParamCalcServiceImpl implements IntelligentReviewP
     // 通用工具
     // ==================================================================
 
-    private  String joinWithIndex(List<String> items) {
+    private String joinWithIndex(List<String> items) {
         List<String> nonEmpty = new ArrayList<>();
         for (String s : items) {
             if (s != null && !s.trim().isEmpty()) nonEmpty.add(s.trim());
@@ -1049,13 +1101,13 @@ public class IntelligentReviewParamCalcServiceImpl implements IntelligentReviewP
         return sb.toString();
     }
 
-    private  String getStr(Map<String, Object> params, String key) {
+    private String getStr(Map<String, Object> params, String key) {
         if (params == null) return "";
         Object o = params.get(key);
         return o == null ? "" : o.toString().trim();
     }
 
-    private  double parseDoubleSafe(String s) {
+    private double parseDoubleSafe(String s) {
         if (s == null || s.trim().isEmpty()) return 0;
         try {
             return Double.parseDouble(s.replaceAll("[^0-9.\\-]", ""));
@@ -1064,19 +1116,19 @@ public class IntelligentReviewParamCalcServiceImpl implements IntelligentReviewP
         }
     }
 
-    private  String trimTrailing(String s) {
+    private String trimTrailing(String s) {
         if (s == null) return "";
         return s.replaceAll("[、，,]+$", "");
     }
 
-    private  String buildReportName(Map<String, Object> params) {
+    private String buildReportName(Map<String, Object> params) {
         String name = getStr(params, "${project_name}");
         if (name.isEmpty()) return "";
         if (name.contains("可行性研究报告") || name.contains("报告")) return name;
         return name + "可行性研究报告";
     }
 
-    private  boolean hasAccessApproval(Map<String, Object> params) {
+    private boolean hasAccessApproval(Map<String, Object> params) {
         Long aiProjectId = (Long) params.get("${aiProjectId}");
         List<AiProjectFileRespDTO> listProjectFileResp =
                 Optional.ofNullable(aiProjectFileService.getListByProjectIdAndStage(aiProjectId, null))
@@ -1088,13 +1140,13 @@ public class IntelligentReviewParamCalcServiceImpl implements IntelligentReviewP
     }
 
 
-    private  String iecClass(double repValue) {
+    private String iecClass(double repValue) {
         if (repValue >= 0.16) return "A";
         if (repValue >= 0.14) return "B";
         return "C";
     }
 
-    private  int iecIndex(String iec) {
+    private int iecIndex(String iec) {
         if ("A".equalsIgnoreCase(iec)) return 1;
         if ("B".equalsIgnoreCase(iec)) return 2;
         if ("C".equalsIgnoreCase(iec)) return 3;
@@ -1107,13 +1159,13 @@ public class IntelligentReviewParamCalcServiceImpl implements IntelligentReviewP
         return m.find() ? m.group() : "";
     }
 
-    private  String extractWindSpeedLabel(String range) {
+    private String extractWindSpeedLabel(String range) {
         if (range == null || range.isEmpty()) return "15m/s";
         Matcher m = Pattern.compile("(\\d+(?:\\.\\d+)?\\s*m/s)").matcher(range);
         return m.find() ? m.group(1).replaceAll("\\s+", "") : "15m/s";
     }
 
-    private  String joinHeights(List<Integer> heights) {
+    private String joinHeights(List<Integer> heights) {
         StringBuilder sb = new StringBuilder();
         for (int i = 0; i < heights.size(); i++) {
             sb.append(heights.get(i));
