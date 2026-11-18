@@ -2,8 +2,8 @@ spring:
   application:
     name: green-ai-platform-api
 
-  profiles:
-    active: test
+#  profiles:
+#    active: prod
 
 server:
   port: 10100

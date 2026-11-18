@@ -40,6 +40,7 @@ spring:
           url: jdbc:mysql://172.16.12.40:5432/wuhuan_green?allowMultiQueries=true&useUnicode=true&useSSL=false&characterEncoding=UTF-8&serverTimezone=Asia/Shanghai&autoReconnect=true&nullCatalogMeansCurrent=true # MySQL Connector/J 8.X 连接的示例
           username: whln
           password: OfrcjhD8aHwIcuR
+          driver-class-name: org.postgresql.Driver
 
   # Redis 配置。Redisson 默认的配置足够使用，一般不需要进行调优
   redis:
