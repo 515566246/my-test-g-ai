@@ -222,9 +222,9 @@ public class IntelligentReviewParamCalcServiceImpl implements IntelligentReviewP
 
         // ---------- 通用顶层参数 ----------
         LocalDateTime createTime = reviewRelation.getCreateTime();
-        result.put("${reportName}", buildReportName(platformParams));
+        result.put("${reportName}", buildReportName(reportParams));
         result.put("${projectCreateDate}", createTime.format(DateTimeFormatter.ofPattern("yyyy-MM-dd")));
-        result.put("${design_unit_name}", getStr(platformParams, "${design_unit_name}"));
+        result.put("${design_unit_name}", getStr(reportParams, "${design_unit_name}"));
 
         result.put("aiProjectId", aiProjectId);
         return result;
