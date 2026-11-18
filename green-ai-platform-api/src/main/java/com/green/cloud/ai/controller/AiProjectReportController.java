@@ -174,4 +174,12 @@ public class AiProjectReportController {
         reportService.confirmParse(id);
         return CommonResult.success(true);
     }
+
+    @GetMapping("/list-by-report-project")
+    @Operation(summary = "按可研项目ID查询AI报告列表")
+    public CommonResult<ReportPageItemVO> listByReportProjectId(
+            @RequestParam("reportProjectId") Long reportProjectId,
+            @RequestParam(value = "aiProjectId", required = false) Long aiProjectId) {
+        return CommonResult.success(reportService.listByReportProjectId(reportProjectId, aiProjectId));
+    }
 }

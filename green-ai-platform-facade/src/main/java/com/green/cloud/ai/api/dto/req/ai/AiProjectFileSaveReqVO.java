@@ -58,6 +58,8 @@ public class AiProjectFileSaveReqVO {
             "]\n")
     private List<FileInfoDTO> fileUrlList;
 
+    @Schema(description = "可研报告ID,只有再支持性文件流程中生成可研传入该值", example = "1001")
+    private Long reportId;
 
     @Schema(description = "上传人名字", example = "张三")
     private String uploaderName;

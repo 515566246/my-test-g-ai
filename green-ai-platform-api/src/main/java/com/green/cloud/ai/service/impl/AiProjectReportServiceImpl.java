@@ -1359,4 +1359,41 @@ public class AiProjectReportServiceImpl implements AiProjectReportService {
         }
         log.info("[报告确认] 用户确认解析结果完成, reportId={}, aiProjectId={}", id, report.getAiProjectId());
     }
+
+    @Override
+    public ReportPageItemVO listByReportProjectId(Long reportProjectId, Long aiProjectId) {
+        if (reportProjectId == null) {
+            return null;
+        }
+        List<ProjectRelation> relations = projectRelationMapper.selectList(
+                Wrappers.lambdaQuery(ProjectRelation.class)
+                        .eq(ProjectRelation::getReportProjectId, reportProjectId)
+                        .eq(aiProjectId != null, ProjectRelation::getAiProjectId, aiProjectId));
+        if (CollUtil.isEmpty(relations)) {
+            return null;
+        }
+        Map<Long, ProjectRelation> relationMap = relations.stream()
+                .filter(r -> r.getId() != null)
+                .collect(Collectors.toMap(ProjectRelation::getId, r -> r, (a, b) -> a));
+        if (relationMap.isEmpty()) {
+            return null;
+        }
+        List<AiProjectReport> reports = reportMapper.selectList(Wrappers.lambdaQuery(AiProjectReport.class)
+                .eq(AiProjectReport::getAiProjectId, aiProjectId)
+                .in(AiProjectReport::getProjectRelationId, relationMap.keySet())
+                .orderByDesc(AiProjectReport::getCreateTime));
+
+        if (CollUtil.isEmpty(reports)) {
+            return null;
+        }
+
+        List<ReportPageItemVO> voList = reports.stream()
+                .map(report -> buildPageItemVO(report, relationMap.get(report.getProjectRelationId())))
+                .collect(Collectors.toList());
+
+        if(CollUtil.isNotEmpty(voList)){
+            return voList.get(0);
+        }
+        return null;
+    }
 }
