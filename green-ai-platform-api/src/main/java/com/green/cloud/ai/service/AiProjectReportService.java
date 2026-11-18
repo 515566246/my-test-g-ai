@@ -169,4 +169,6 @@ public interface AiProjectReportService {
     List<AiProjectReport> listFeasibilityAndProposalReports(Long aiProjectId);
 
     void confirmParse(Long id);
+
+    ReportPageItemVO listByReportProjectId(Long reportProjectId, Long aiProjectId);
 }
