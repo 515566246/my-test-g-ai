@@ -47,22 +47,33 @@ spring:
     host: 172.16.12.102
     port: 6379
     database: 0
-#--- # MQ 消息队列相关配置
-#spring:
-#  rocketmq:
-#    client:
-#      wuhuan:
-#        nameServerAddress: 192.168.0.33:9876
-geology:
-  parse:
-    url: http://172.16.14.71:9995/parse # 地勘报告解析服务地址
 
-wuhuan:
+wuhuan: #智能选址
   taskUrl: http://test.wh-ge.com/whln-gis-api/wtss/site-selection/execute
   cancel: http://test.wh-ge.com/whln-gis-api/wtss/site-selection/cancel
-  env: P
+  env: Q
 report: # 报告解析地址
   parse:
     bucketName: whln-test-private
     url: http://172.16.14.71:9994/parse # 解析服务地址
-    callback-url: http://ai-platform-gateway/ai-project/report/parse/callback
+    callback-url: http://172.16.14.71:10100/ai/ai-project/report/parse/callback
+
+geology:
+  parse:
+    url: http://172.16.14.71:9995/parse # 地勘报告解析服务地址
+
+
+
+third:
+  party:
+    platform:
+      host: http://172.17.17.155:8000
+      contextPath: /api/platform-boot
+    dept:
+      maxCodeUrl: ${third.party.platform.host}/api/platform-lc-engine/lc_data/code/max
+    login:
+      url: http://172.17.17.155:92/api/platform-boot/auth/login
+
+    account: qianqi
+    password: 1q2w3e4rR!
+    userId: 2117819137269960705
