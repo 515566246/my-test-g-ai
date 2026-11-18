@@ -1,5 +1,6 @@
 package com.green.cloud.ai.api.dto.req;
 
+import com.green.cloud.ai.enums.geography.GeologyParseStatusEnum;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
 
@@ -12,13 +13,11 @@ import javax.validation.constraints.NotNull;
 @Data
 public class GeologyParseResultReqDTO {
 
-    @ApiModelProperty(value = "文件条目ID", required = true)
-    @NotNull(message = "id不能为空")
-    private Long id;
+    private Long sxProjectId;
 
     @ApiModelProperty(value = "解析状态: SUCCESS-解析成功 FAILED-解析失败", required = true)
     @NotBlank(message = "parseStatus不能为空")
-    private String parseStatus;
+    private GeologyParseStatusEnum parseStatus;
 
     @ApiModelProperty("外部库数据ID(解析成功且外部库已生成数据时传)")
     private Long refLibraryId;

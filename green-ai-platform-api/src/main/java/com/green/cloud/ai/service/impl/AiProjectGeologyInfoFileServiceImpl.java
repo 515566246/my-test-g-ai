@@ -291,20 +291,20 @@ public class AiProjectGeologyInfoFileServiceImpl extends ServiceImpl<AiProjectGe
     }
 
     @Override
-    public void handleParseResult(Long id, String parseStatus, Long refLibraryId) {
+    public void handleParseResult(Long aiProjectId, String parseStatus, Long refLibraryId) {
         GeologyParseStatusEnum status = GeologyParseStatusEnum.of(parseStatus);
         if (status == null || status == GeologyParseStatusEnum.UPLOADED || status == GeologyParseStatusEnum.PARSING) {
             throw new ServiceException(400, "非法的解析结果状态: " + parseStatus);
         }
         boolean updated = update(Wrappers.<AiProjectGeologyInfoFile>lambdaUpdate()
-                .eq(AiProjectGeologyInfoFile::getId, id)
+                .eq(AiProjectGeologyInfoFile::getAiProjectId, aiProjectId)
                 .eq(AiProjectGeologyInfoFile::getParseStatus, GeologyParseStatusEnum.PARSING.getStatus())
                 .set(AiProjectGeologyInfoFile::getParseStatus, status.getStatus())
                 // 解析成功且外部库已生成数据时, 回填外部库数据ID
                 .set(AiProjectGeologyInfoFile::getRefLibraryId,
                         status == GeologyParseStatusEnum.SUCCESS ? refLibraryId : null));
         if (!updated) {
-            throw new ServiceException(400, "状态流转失败，条目不存在或不在解析中: " + id);
+            throw new ServiceException(400, "状态流转失败，条目不存在或不在解析中: " + aiProjectId);
         }
     }
 

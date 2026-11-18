@@ -1,5 +1,6 @@
 package com.green.cloud.ai.controller;
 
+import com.green.cloud.ai.api.GeologyInfoRpcApi;
 import com.green.cloud.ai.api.dto.req.GeologyParseResultReqDTO;
 import com.green.cloud.ai.service.AiProjectGeologyInfoFileService;
 import com.green.cloud.framework.common.pojo.CommonResult;
@@ -19,7 +20,7 @@ import javax.validation.Valid;
 @Api(tags = "RPC 服务 - 地质资料管理")
 @RestController
 @RequestMapping("/rpc-api/ai/geology-info")
-public class GeologyInfoRpcController {
+public class GeologyInfoRpcController implements GeologyInfoRpcApi {
 
     @Resource
     private AiProjectGeologyInfoFileService geologyInfoFileService;
@@ -27,7 +28,7 @@ public class GeologyInfoRpcController {
     @PostMapping("/handleParseResult")
     @ApiOperation("解析结果写回; 解析成功且外部库已生成数据时传refLibraryId回填")
     public CommonResult<Boolean> handleParseResult(@Valid @RequestBody GeologyParseResultReqDTO reqDTO) {
-        geologyInfoFileService.handleParseResult(reqDTO.getId(), reqDTO.getParseStatus(), reqDTO.getRefLibraryId());
+        geologyInfoFileService.handleParseResult(reqDTO.getSxProjectId(), reqDTO.getParseStatus().getStatus(), reqDTO.getRefLibraryId());
         return CommonResult.success(true);
     }
 }
