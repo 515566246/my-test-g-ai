@@ -66,5 +66,8 @@ public class AiProjectFileRespDTO {
 
     @Schema(description = "更新时间", example = "2023-08-03T10:00:00")
     private LocalDateTime updateTime;
+
+    @Schema(description = "关联报告ID，对应可研 report.id")
+    private Long reportId;
 }
 
