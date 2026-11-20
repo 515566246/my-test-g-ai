@@ -156,8 +156,9 @@ public class AiProjectReportController {
 
     @GetMapping("/{id}/params")
     @Operation(summary = "获取报告的调整后完整参数（parsed_data_json 业务视图）")
-    public CommonResult<java.util.Map<String, Object>> getAdjustedParams(@PathVariable("id") Long id) {
-        return CommonResult.success(reportService.getAdjustedParams(id));
+    public CommonResult<AiProjectReport> getAdjustedParams(@PathVariable("id") Long id) {
+        AiProjectReport report = reportService.getReport(id);
+        return CommonResult.success(report);
     }
 
     @PutMapping("/{id}/edit-params")
