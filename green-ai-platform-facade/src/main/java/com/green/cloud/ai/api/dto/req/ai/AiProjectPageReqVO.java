@@ -122,6 +122,22 @@ public class AiProjectPageReqVO extends PageParam {
     @ApiModelProperty("收益率排序方式：asc-升序, desc-降序")
     private String rateSort;
 
+    @Schema(description = "项目储备时间")
+    private LocalDateTime projectReserveTime;
+    @Schema(description = "项目立项时间")
+    private LocalDateTime projectInitiationTime;
+    @Schema(description = "可研审查时间")
+    private LocalDateTime feasibilityReviewTime;
+    @Schema(description = "投资决策时间")
+    private LocalDateTime investmentDecisionTime;
+
+    @Schema(description = "项目施工时间")
+    private LocalDateTime projectConstructionTime;
+
+    @Schema(description = "项目投产时间")
+    private LocalDateTime projectOperationTime;
+
+
     @Schema(description = "建设单位", example = "XX建设有限公司")
     private String constructionUnit;
     @Schema(description = "建设单位Id", example = "XX建设有限公司")
