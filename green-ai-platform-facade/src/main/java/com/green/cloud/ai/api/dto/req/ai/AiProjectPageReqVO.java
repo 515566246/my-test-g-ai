@@ -3,6 +3,7 @@ package com.green.cloud.ai.api.dto.req.ai;
 import com.green.cloud.framework.common.pojo.PageParam;
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.ToString;
@@ -121,10 +122,14 @@ public class AiProjectPageReqVO extends PageParam {
     @ApiModelProperty("收益率排序方式：asc-升序, desc-降序")
     private String rateSort;
 
-    @ApiModelProperty("建设单位")
+    @Schema(description = "建设单位", example = "XX建设有限公司")
     private String constructionUnit;
+    @Schema(description = "建设单位Id", example = "XX建设有限公司")
+    private String constructionUnitId;
 
-    @ApiModelProperty("投资单位")
+    @Schema(description = "投资单位Id", example = "XX投资有限公司")
+    private String investmentUnitId;
+    @Schema(description = "投资单位", example = "XX投资有限公司")
     private String investmentUnit;
 
     @ApiModelProperty("首次并网时间")
