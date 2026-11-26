@@ -166,7 +166,7 @@ public class PostReviewServiceImpl extends ServiceImpl<PostReviewMapper, PostRev
         report.setAiProjectId(aiProjectId);
         report.setPostReviewId(postReviewId);
         report.setReportType(ReportTypeEnum.POST_EVALUATION.getCode());
-        report.setSourceType(ReportSourceTypeEnum.UPLOAD_PARSE.getCode());
+        report.setSourceType(ReportSourceTypeEnum.SYSTEM_GENERATE.getCode());
         aiProjectReportService.createReport(report);
     }
 }
