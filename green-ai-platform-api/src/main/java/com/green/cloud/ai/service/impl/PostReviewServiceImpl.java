@@ -14,20 +14,37 @@ import com.green.cloud.ai.api.dto.req.PostReviewPageReqVO;
 import com.green.cloud.ai.controller.dto.PostReviewSaveOrUpDateDTO;
 import com.green.cloud.ai.entity.AiProjectReport;
 import com.green.cloud.ai.entity.PostReview;
+import com.green.cloud.ai.entity.PostReviewCompletionSettlementReport;
 import com.green.cloud.ai.entity.PostReviewDevice;
 import com.green.cloud.ai.entity.PostReviewDeviceScadaData;
 import com.green.cloud.ai.entity.PostReviewFile;
+import com.green.cloud.ai.entity.PostReviewFinancialEvaluationBaseData;
+import com.green.cloud.ai.entity.PostReviewInvestmentComparison;
+import com.green.cloud.ai.entity.PostReviewLoanInfo;
+import com.green.cloud.ai.entity.PostReviewMainOperationData;
+import com.green.cloud.ai.entity.PostReviewMonthlyPowerGeneration;
+import com.green.cloud.ai.entity.PostReviewPowerPrice;
+import com.green.cloud.ai.entity.PostReviewTotalCostComparison;
 import com.green.cloud.ai.enums.PostReviewFileEnum;
 import com.green.cloud.ai.enums.report.ReportSourceTypeEnum;
 import com.green.cloud.ai.enums.report.ReportTypeEnum;
 import com.green.cloud.ai.mapper.PostReviewMapper;
 import com.green.cloud.ai.service.AiProjectReportService;
+import com.green.cloud.ai.service.PostReviewCompletionSettlementReportService;
 import com.green.cloud.ai.service.PostReviewDeviceScadaDataService;
 import com.green.cloud.ai.service.PostReviewDeviceService;
 import com.green.cloud.ai.service.PostReviewFileService;
+import com.green.cloud.ai.service.PostReviewFinancialEvaluationBaseDataService;
+import com.green.cloud.ai.service.PostReviewInvestmentComparisonService;
+import com.green.cloud.ai.service.PostReviewLoanInfoService;
+import com.green.cloud.ai.service.PostReviewMainOperationDataService;
+import com.green.cloud.ai.service.PostReviewMonthlyPowerGenerationService;
+import com.green.cloud.ai.service.PostReviewPowerPriceService;
+import com.green.cloud.ai.service.PostReviewTotalCostComparisonService;
 import com.green.cloud.ai.service.PostReviewService;
 import com.green.cloud.framework.common.exception.ServiceException;
 import com.green.cloud.framework.common.pojo.PageResult;
+import com.green.cloud.framework.common.util.json.JsonUtils;
 import com.green.cloud.obs.FileManageApi;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
@@ -43,9 +60,14 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -66,6 +88,9 @@ public class PostReviewServiceImpl extends ServiceImpl<PostReviewMapper, PostRev
     private AiProjectReportService aiProjectReportService;
 
     @Resource
+    private PostReviewCompletionSettlementReportService postReviewCompletionSettlementReportService;
+
+    @Resource
     private FileManageApi fileManageApi;
 
     @Resource
@@ -76,6 +101,27 @@ public class PostReviewServiceImpl extends ServiceImpl<PostReviewMapper, PostRev
 
     @Resource
     private PostReviewDeviceScadaDataService postReviewDeviceScadaDataService;
+
+    @Resource
+    private PostReviewMonthlyPowerGenerationService postReviewMonthlyPowerGenerationService;
+
+    @Resource
+    private PostReviewInvestmentComparisonService postReviewInvestmentComparisonService;
+
+    @Resource
+    private PostReviewMainOperationDataService postReviewMainOperationDataService;
+
+    @Resource
+    private PostReviewTotalCostComparisonService postReviewTotalCostComparisonService;
+
+    @Resource
+    private PostReviewPowerPriceService postReviewPowerPriceService;
+
+    @Resource
+    private PostReviewFinancialEvaluationBaseDataService postReviewFinancialEvaluationBaseDataService;
+
+    @Resource
+    private PostReviewLoanInfoService postReviewLoanInfoService;
 
     @Override
     @Transactional
@@ -173,6 +219,78 @@ public class PostReviewServiceImpl extends ServiceImpl<PostReviewMapper, PostRev
      */
     private void parseFileList(Long postReviewId, PostReviewFileEnum fileType, List<PostReviewFile> files) {
         switch (fileType) {
+            case COMPLETION_SETTLEMENT_REPORT:
+                for (PostReviewFile file : files) {
+                    try {
+                        parseCompletionSettlementReportFile(postReviewId, downloadFile(file.getFilePath()));
+                    } catch (Exception e) {
+                        log.error("解析竣工结算总表文件失败, fileId={}, filePath={}", file.getId(), file.getFilePath(), e);
+                    }
+                }
+                break;
+            case SITE_MONTHLY_POWER_GENERATION:
+                for (PostReviewFile file : files) {
+                    try {
+                        parseMonthlyPowerFile(postReviewId, downloadFile(file.getFilePath()));
+                    } catch (Exception e) {
+                        log.error("解析场区月发电量文件失败, fileId={}, filePath={}", file.getId(), file.getFilePath(), e);
+                    }
+                }
+                break;
+            case PROJECT_INVESTMENT_COMPARISON:
+                for (PostReviewFile file : files) {
+                    try {
+                        parseInvestmentComparisonFile(postReviewId, downloadFile(file.getFilePath()));
+                    } catch (Exception e) {
+                        log.error("解析项目资金投入对比文件失败, fileId={}, filePath={}", file.getId(), file.getFilePath(), e);
+                    }
+                }
+                break;
+            case MAIN_OPERATION_DATA:
+                for (PostReviewFile file : files) {
+                    try {
+                        parseMainOperationDataFile(postReviewId, downloadFile(file.getFilePath()));
+                    } catch (Exception e) {
+                        log.error("解析主要经营数据文件失败, fileId={}, filePath={}", file.getId(), file.getFilePath(), e);
+                    }
+                }
+                break;
+            case PROJECT_TOTAL_COST_COMPARISON:
+                for (PostReviewFile file : files) {
+                    try {
+                        parseTotalCostComparisonFile(postReviewId, downloadFile(file.getFilePath()));
+                    } catch (Exception e) {
+                        log.error("解析总成本费用对比文件失败, fileId={}, filePath={}", file.getId(), file.getFilePath(), e);
+                    }
+                }
+                break;
+            case PROJECT_POWER_PRICE:
+                for (PostReviewFile file : files) {
+                    try {
+                        parsePowerPriceFile(postReviewId, downloadFile(file.getFilePath()));
+                    } catch (Exception e) {
+                        log.error("解析电量电价文件失败, fileId={}, filePath={}", file.getId(), file.getFilePath(), e);
+                    }
+                }
+                break;
+            case FINANCIAL_EVALUATION_BASE_DATA:
+                for (PostReviewFile file : files) {
+                    try {
+                        parseFinancialEvaluationBaseDataFile(postReviewId, downloadFile(file.getFilePath()));
+                    } catch (Exception e) {
+                        log.error("解析财务评价基础数据文件失败, fileId={}, filePath={}", file.getId(), file.getFilePath(), e);
+                    }
+                }
+                break;
+            case LOAN_INFO:
+                for (PostReviewFile file : files) {
+                    try {
+                        parseLoanInfoFile(postReviewId, downloadFile(file.getFilePath()));
+                    } catch (Exception e) {
+                        log.error("解析贷款合同明细文件失败, fileId={}, filePath={}", file.getId(), file.getFilePath(), e);
+                    }
+                }
+                break;
             case SCADA_DEVICE_COORDINATE_MAPPING:
                 for (PostReviewFile file : files) {
                     try {
@@ -266,6 +384,483 @@ public class PostReviewServiceImpl extends ServiceImpl<PostReviewMapper, PostRev
             throw new ServiceException(500, "文件下载为空: " + filePath);
         }
         return fileBytes;
+    }
+
+    /**
+     * 解析竣工结算总表：只取附表3的 A-L 列，只入库中文序号大类及工程动态投资下的两个单位千瓦小类
+     */
+    private void parseCompletionSettlementReportFile(Long postReviewId, byte[] fileBytes) {
+        List<Map<Integer, ?>> rows = readSheetWithHeader(fileBytes, "附表3 总结算表", "附表 3 总结算表");
+        if (CollUtil.isEmpty(rows)) {
+            return;
+        }
+
+        Map<String, PostReviewCompletionSettlementReport> existingByKey = new HashMap<>();
+        for (PostReviewCompletionSettlementReport exist : postReviewCompletionSettlementReportService.listByPostReviewId(postReviewId)) {
+            existingByKey.put(financialKey(postReviewId, exist.getItemNo(), exist.getItemName()), exist);
+        }
+
+        List<PostReviewCompletionSettlementReport> dataList = new ArrayList<>();
+        boolean inDynamicInvestmentSection = false;
+        for (Map<Integer, ?> row : rows) {
+            String itemNo = cell(row, 0);
+            String itemName = cell(row, 1);
+            if (StrUtil.isBlank(itemName)) {
+                continue;
+            }
+            boolean majorCategory = isChineseMajorNo(itemNo);
+            if (majorCategory) {
+                inDynamicInvestmentSection = "工程动态投资".equals(itemName);
+            } else if (!inDynamicInvestmentSection || !isDynamicInvestmentSubItem(itemName)) {
+                continue;
+            }
+
+            PostReviewCompletionSettlementReport data = existingByKey.get(financialKey(postReviewId, itemNo, itemName));
+            if (data == null) {
+                data = new PostReviewCompletionSettlementReport()
+                        .setPostReviewId(postReviewId)
+                        .setItemNo(itemNo)
+                        .setItemName(itemName);
+            }
+            data.setApprovedEquipmentCost(toBigDecimal(cell(row, 2)))
+                    .setApprovedInstallationCost(toBigDecimal(cell(row, 3)))
+                    .setApprovedConstructionCost(toBigDecimal(cell(row, 4)))
+                    .setApprovedOtherCost(toBigDecimal(cell(row, 5)))
+                    .setApprovedTotal(toBigDecimal(cell(row, 6)))
+                    .setSettlementEquipmentCost(toBigDecimal(cell(row, 7)))
+                    .setSettlementInstallationCost(toBigDecimal(cell(row, 8)))
+                    .setSettlementConstructionCost(toBigDecimal(cell(row, 9)))
+                    .setSettlementOtherCost(toBigDecimal(cell(row, 10)))
+                    .setSettlementTotal(toBigDecimal(cell(row, 11)));
+            dataList.add(data);
+        }
+        if (!dataList.isEmpty()) {
+            postReviewCompletionSettlementReportService.saveOrUpdateBatch(dataList);
+        }
+    }
+
+    /**
+     * 读取指定 sheet 并保留表头行，兼容模板里 sheet 名是否带空格
+     */
+    private List<Map<Integer, ?>> readSheetWithHeader(byte[] fileBytes, String... sheetNames) {
+        Exception lastError = null;
+        for (String sheetName : sheetNames) {
+            try (InputStream in = new ByteArrayInputStream(fileBytes)) {
+                return EasyExcel.read(in).headRowNumber(0).sheet(sheetName).doReadSync();
+            } catch (Exception e) {
+                lastError = e;
+            }
+        }
+        throw new RuntimeException(lastError);
+    }
+
+    private boolean isChineseMajorNo(String itemNo) {
+        return StrUtil.isNotBlank(itemNo) && itemNo.matches("[一二三四五六七八九十]+");
+    }
+
+    private boolean isDynamicInvestmentSubItem(String itemName) {
+        return itemName.contains("单位千瓦静态投资") || itemName.contains("单位千瓦动态投资");
+    }
+
+    /**
+     * 解析贷款合同明细：序号、签订时间、借款机构、借款金额、借款年限、合同利率
+     */
+    private void parseLoanInfoFile(Long postReviewId, byte[] fileBytes) {
+        List<Map<Integer, ?>> rows = readExcelWithHeader(fileBytes);
+        if (rows.size() < 2) {
+            return;
+        }
+
+        Map<String, PostReviewLoanInfo> existingByKey = new HashMap<>();
+        for (PostReviewLoanInfo exist : postReviewLoanInfoService.listByPostReviewId(postReviewId)) {
+            existingByKey.put(financialKey(postReviewId, exist.getItemNo(), exist.getLoanInstitution()), exist);
+        }
+
+        List<PostReviewLoanInfo> dataList = new ArrayList<>();
+        for (int i = 1; i < rows.size(); i++) {
+            Map<Integer, ?> row = rows.get(i);
+            String itemNo = cell(row, 0);
+            String loanInstitution = cell(row, 2);
+            if (StrUtil.isBlank(itemNo) || StrUtil.isBlank(loanInstitution)) {
+                continue;
+            }
+            PostReviewLoanInfo data = existingByKey.get(financialKey(postReviewId, itemNo, loanInstitution));
+            if (data == null) {
+                data = new PostReviewLoanInfo()
+                        .setPostReviewId(postReviewId)
+                        .setItemNo(itemNo)
+                        .setLoanInstitution(loanInstitution);
+            }
+            data.setSignDate(toSignDate(rawCell(row, 1)))
+                    .setLoanAmount(toBigDecimal(cell(row, 3)))
+                    .setLoanTerm(toBigDecimal(cell(row, 4)))
+                    .setContractRate(toRate(cell(row, 5)));
+            dataList.add(data);
+        }
+        if (!dataList.isEmpty()) {
+            postReviewLoanInfoService.saveOrUpdateBatch(dataList);
+        }
+    }
+
+    /**
+     * 解析财务评价基础数据：A-D固定，E列起为动态年份/预测值列，说明列按表头定位
+     */
+    private void parseFinancialEvaluationBaseDataFile(Long postReviewId, byte[] fileBytes) {
+        List<Map<Integer, ?>> rows = readExcelWithHeader(fileBytes);
+        if (rows.size() < 2) {
+            return;
+        }
+        Map<Integer, ?> headerRow = rows.get(0);
+        int remarkIndex = findHeaderIndex(headerRow, "说明");
+
+        Map<String, PostReviewFinancialEvaluationBaseData> existingByKey = new HashMap<>();
+        for (PostReviewFinancialEvaluationBaseData exist : postReviewFinancialEvaluationBaseDataService.listByPostReviewId(postReviewId)) {
+            existingByKey.put(financialKey(postReviewId, exist.getItemNo(), exist.getItemName()), exist);
+        }
+
+        List<PostReviewFinancialEvaluationBaseData> dataList = new ArrayList<>();
+        for (int i = 1; i < rows.size(); i++) {
+            Map<Integer, ?> row = rows.get(i);
+            String itemNo = cell(row, 0);
+            String itemName = cell(row, 1);
+            if (StrUtil.isBlank(itemNo) || StrUtil.isBlank(itemName)) {
+                continue;
+            }
+            PostReviewFinancialEvaluationBaseData data = existingByKey.get(financialKey(postReviewId, itemNo, itemName));
+            if (data == null) {
+                data = new PostReviewFinancialEvaluationBaseData()
+                        .setPostReviewId(postReviewId)
+                        .setItemNo(itemNo)
+                        .setItemName(itemName);
+            }
+            data.setUnit(cell(row, 2))
+                    .setDecisionValue(toBigDecimal(cell(row, 3)))
+                    .setRemark(remarkIndex >= 0 ? cell(row, remarkIndex) : null)
+                    .setYearDataJson(buildFinancialBaseYearJson(headerRow, row, remarkIndex));
+            dataList.add(data);
+        }
+        if (!dataList.isEmpty()) {
+            postReviewFinancialEvaluationBaseDataService.saveOrUpdateBatch(dataList);
+        }
+    }
+
+    /**
+     * 动态年份/预测值JSON：表头重复时按出现顺序分别保存，空值和 "/" 不入库
+     */
+    private String buildFinancialBaseYearJson(Map<Integer, ?> headerRow, Map<Integer, ?> dataRow, int remarkIndex) {
+        List<Map<String, Object>> yearDataList = new ArrayList<>();
+        int columnCount = Math.max(headerRow == null ? 0 : headerRow.size(), dataRow == null ? 0 : dataRow.size());
+        int endIndex = remarkIndex > 0 ? remarkIndex : columnCount;
+        for (int index = 4; index < endIndex; index++) {
+            String year = cell(headerRow, index);
+            if (StrUtil.isBlank(year) || year.contains("说明")) {
+                continue;
+            }
+            String value = cell(dataRow, index);
+            if (StrUtil.isBlank(value) || "/".equals(value) || "／".equals(value)) {
+                continue;
+            }
+            Map<String, Object> yearData = new LinkedHashMap<>();
+            yearData.put("year", year);
+            yearData.put("value", numberOrRaw(value));
+            yearDataList.add(yearData);
+        }
+        return JsonUtils.toJsonString(yearDataList);
+    }
+
+    /**
+     * 解析电量电价：A/B固定，C列起每3列为一个年份（电量/电价/电费），备注列按表头定位
+     */
+    private void parsePowerPriceFile(Long postReviewId, byte[] fileBytes) {
+        List<Map<Integer, ?>> rows = readExcelWithHeader(fileBytes);
+        if (rows.size() < 3) {
+            return;
+        }
+        Map<Integer, ?> periodHeader = rows.get(0);
+        Map<Integer, ?> metricHeader = rows.get(1);
+        int remarkIndex = findHeaderIndex(periodHeader, "备注");
+
+        Map<String, PostReviewPowerPrice> existingByKey = new HashMap<>();
+        for (PostReviewPowerPrice exist : postReviewPowerPriceService.listByPostReviewId(postReviewId)) {
+            existingByKey.put(financialKey(postReviewId, exist.getItemNo(), exist.getItemName()), exist);
+        }
+
+        List<PostReviewPowerPrice> dataList = new ArrayList<>();
+        for (int i = 2; i < rows.size(); i++) {
+            Map<Integer, ?> row = rows.get(i);
+            String itemNo = cell(row, 0);
+            String itemName = cell(row, 1);
+            if (StrUtil.isBlank(itemNo) || StrUtil.isBlank(itemName)) {
+                continue;
+            }
+            PostReviewPowerPrice data = existingByKey.get(financialKey(postReviewId, itemNo, itemName));
+            if (data == null) {
+                data = new PostReviewPowerPrice()
+                        .setPostReviewId(postReviewId)
+                        .setItemNo(itemNo)
+                        .setItemName(itemName);
+            }
+            data.setRemark(remarkIndex >= 0 ? cell(row, remarkIndex) : null)
+                    .setPeriodDataJson(buildPowerPriceJson(periodHeader, metricHeader, row, remarkIndex));
+            dataList.add(data);
+        }
+        if (!dataList.isEmpty()) {
+            postReviewPowerPriceService.saveOrUpdateBatch(dataList);
+        }
+    }
+
+    /**
+     * 年份分组JSON：每个年份含电量/电价/电费，空值和 "/" 不入库
+     */
+    private String buildPowerPriceJson(Map<Integer, ?> periodHeader, Map<Integer, ?> metricHeader,
+                                       Map<Integer, ?> dataRow, int remarkIndex) {
+        List<Map<String, Object>> periodList = new ArrayList<>();
+        int columnCount = Math.max(periodHeader == null ? 0 : periodHeader.size(),
+                dataRow == null ? 0 : dataRow.size());
+        int endIndex = remarkIndex > 0 ? remarkIndex : columnCount;
+        String[] metricKeys = {"electricityQuantity", "electricityPrice", "electricityFee"};
+        for (int col = 2; col + 2 < endIndex; col += 3) {
+            String period = cell(periodHeader, col);
+            if (StrUtil.isBlank(period) || period.contains("说明")) {
+                continue;
+            }
+            Map<String, Object> periodData = new LinkedHashMap<>();
+            periodData.put("period", period);
+            boolean hasValue = false;
+            for (int offset = 0; offset < 3; offset++) {
+                String metric = cell(metricHeader, col + offset);
+                String key = StrUtil.isBlank(metric) ? metricKeys[offset] : metric;
+                String value = cell(dataRow, col + offset);
+                if (StrUtil.isBlank(value) || "/".equals(value) || "／".equals(value)) {
+                    continue;
+                }
+                periodData.put(key, numberOrRaw(value));
+                hasValue = true;
+            }
+            if (hasValue) {
+                periodList.add(periodData);
+            }
+        }
+        return JsonUtils.toJsonString(periodList);
+    }
+
+    /**
+     * 解析主要经营数据：A-D固定，E列起为动态年份列，年份数据存JSON
+     */
+    private void parseMainOperationDataFile(Long postReviewId, byte[] fileBytes) {
+        List<Map<Integer, ?>> rows = readExcelWithHeader(fileBytes);
+        if (rows.size() < 2) {
+            return;
+        }
+        Map<Integer, ?> headerRow = rows.get(0);
+        Map<String, PostReviewMainOperationData> existingByKey = new HashMap<>();
+        for (PostReviewMainOperationData exist : postReviewMainOperationDataService.listByPostReviewId(postReviewId)) {
+            existingByKey.put(financialKey(postReviewId, exist.getItemNo(), exist.getItemName()), exist);
+        }
+
+        List<PostReviewMainOperationData> dataList = new ArrayList<>();
+        for (int i = 1; i < rows.size(); i++) {
+            Map<Integer, ?> row = rows.get(i);
+            String itemNo = cell(row, 0);
+            String itemName = cell(row, 1);
+            if (StrUtil.isBlank(itemNo) || StrUtil.isBlank(itemName)) {
+                continue;
+            }
+            PostReviewMainOperationData data = existingByKey.get(financialKey(postReviewId, itemNo, itemName));
+            if (data == null) {
+                data = new PostReviewMainOperationData()
+                        .setPostReviewId(postReviewId)
+                        .setItemNo(itemNo)
+                        .setItemName(itemName);
+            }
+            data.setUnit(cell(row, 2))
+                    .setDecisionValue(toBigDecimal(cell(row, 3)))
+                    .setYearDataJson(buildYearDataJson(headerRow, row));
+            dataList.add(data);
+        }
+        if (!dataList.isEmpty()) {
+            postReviewMainOperationDataService.saveOrUpdateBatch(dataList);
+        }
+    }
+
+    /**
+     * 解析总成本费用对比：A-D固定，E列起为动态年份列，年份数据存JSON
+     */
+    private void parseTotalCostComparisonFile(Long postReviewId, byte[] fileBytes) {
+        List<Map<Integer, ?>> rows = readExcelWithHeader(fileBytes);
+        if (rows.size() < 2) {
+            return;
+        }
+        Map<Integer, ?> headerRow = rows.get(0);
+        Map<String, PostReviewTotalCostComparison> existingByKey = new HashMap<>();
+        for (PostReviewTotalCostComparison exist : postReviewTotalCostComparisonService.listByPostReviewId(postReviewId)) {
+            existingByKey.put(financialKey(postReviewId, exist.getItemNo(), exist.getItemName()), exist);
+        }
+
+        List<PostReviewTotalCostComparison> dataList = new ArrayList<>();
+        for (int i = 1; i < rows.size(); i++) {
+            Map<Integer, ?> row = rows.get(i);
+            String itemNo = cell(row, 0);
+            String itemName = cell(row, 1);
+            if (StrUtil.isBlank(itemNo) || StrUtil.isBlank(itemName)) {
+                continue;
+            }
+            PostReviewTotalCostComparison data = existingByKey.get(financialKey(postReviewId, itemNo, itemName));
+            if (data == null) {
+                data = new PostReviewTotalCostComparison()
+                        .setPostReviewId(postReviewId)
+                        .setItemNo(itemNo)
+                        .setItemName(itemName);
+            }
+            data.setUnit(cell(row, 2))
+                    .setDecisionValue(toBigDecimal(cell(row, 3)))
+                    .setYearDataJson(buildYearDataJson(headerRow, row));
+            dataList.add(data);
+        }
+        if (!dataList.isEmpty()) {
+            postReviewTotalCostComparisonService.saveOrUpdateBatch(dataList);
+        }
+    }
+
+    /**
+     * 读取Excel并保留表头行，用于解析动态年份列
+     */
+    private List<Map<Integer, ?>> readExcelWithHeader(byte[] fileBytes) {
+        try (InputStream in = new ByteArrayInputStream(fileBytes)) {
+            return EasyExcel.read(in).headRowNumber(0).sheet(0).doReadSync();
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    /**
+     * E列起按表头年份组装数据；有值的列才入库，说明列直接跳过
+     */
+    private String buildYearDataJson(Map<Integer, ?> headerRow, Map<Integer, ?> dataRow) {
+        List<Map<String, Object>> yearDataList = new ArrayList<>();
+        int columnCount = Math.max(headerRow == null ? 0 : headerRow.size(), dataRow == null ? 0 : dataRow.size());
+        for (int index = 4; index < columnCount; index++) {
+            String year = cell(headerRow, index);
+            if (StrUtil.isBlank(year) || year.contains("说明")) {
+                continue;
+            }
+            String value = cell(dataRow, index);
+            if (StrUtil.isBlank(value)) {
+                continue;
+            }
+            Map<String, Object> yearData = new LinkedHashMap<>();
+            yearData.put("year", year);
+            BigDecimal number = toBigDecimal(value);
+            yearData.put("value", number == null ? value : number);
+            yearDataList.add(yearData);
+        }
+        return JsonUtils.toJsonString(yearDataList);
+    }
+
+    /**
+     * 解析项目资金投入对比 Excel：两行表头，序号+投资来源定位行
+     */
+    private void parseInvestmentComparisonFile(Long postReviewId, byte[] fileBytes) {
+        List<Map<Integer, ?>> rows;
+        try (InputStream in = new ByteArrayInputStream(fileBytes)) {
+            rows = EasyExcel.read(in).headRowNumber(2).sheet(0).doReadSync();
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
+        if (CollUtil.isEmpty(rows)) {
+            return;
+        }
+
+        Map<String, PostReviewInvestmentComparison> existingByKey = new HashMap<>();
+        for (PostReviewInvestmentComparison exist : postReviewInvestmentComparisonService.listByPostReviewId(postReviewId)) {
+            existingByKey.put(investmentKey(postReviewId, exist.getItemNo(), exist.getInvestmentSource()), exist);
+        }
+
+        List<PostReviewInvestmentComparison> dataList = new ArrayList<>();
+        for (Map<Integer, ?> row : rows) {
+            String itemNo = cell(row, 0);
+            String investmentSource = cell(row, 1);
+            if (StrUtil.isBlank(itemNo) || StrUtil.isBlank(investmentSource)) {
+                continue;
+            }
+            PostReviewInvestmentComparison data = existingByKey.get(investmentKey(postReviewId, itemNo, investmentSource));
+            if (data == null) {
+                data = new PostReviewInvestmentComparison()
+                        .setPostReviewId(postReviewId)
+                        .setItemNo(itemNo)
+                        .setInvestmentSource(investmentSource);
+            }
+            data.setPlannedFirstYear(toBigDecimal(cell(row, 2)))
+                    .setPlannedSecondYear(toBigDecimal(cell(row, 3)))
+                    .setPlannedSubtotal(toBigDecimal(cell(row, 4)))
+                    .setActualFirstYear(toBigDecimal(cell(row, 5)))
+                    .setActualSecondYear(toBigDecimal(cell(row, 6)))
+                    .setActualSubtotal(toBigDecimal(cell(row, 7)))
+                    .setDifferenceReason(cell(row, 8));
+            dataList.add(data);
+        }
+        if (!dataList.isEmpty()) {
+            postReviewInvestmentComparisonService.saveOrUpdateBatch(dataList);
+        }
+    }
+
+    /**
+     * 解析场区月发电量 Excel：第2列是范围，第3列是统计月份，第4列起是电量指标
+     */
+    private void parseMonthlyPowerFile(Long postReviewId, byte[] fileBytes) {
+        List<Map<Integer, ?>> rows;
+        try (InputStream in = new ByteArrayInputStream(fileBytes)) {
+            rows = EasyExcel.read(in).headRowNumber(1).sheet(0).doReadSync();
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
+        if (CollUtil.isEmpty(rows)) {
+            return;
+        }
+
+        Map<String, PostReviewMonthlyPowerGeneration> existingByKey = new HashMap<>();
+        for (PostReviewMonthlyPowerGeneration exist : postReviewMonthlyPowerGenerationService.listByPostReviewId(postReviewId)) {
+            existingByKey.put(monthlyPowerKey(postReviewId, exist.getStationName(), exist.getDataScope(), exist.getStatMonth()), exist);
+        }
+
+        List<PostReviewMonthlyPowerGeneration> dataList = new ArrayList<>();
+        for (Map<Integer, ?> row : rows) {
+            String stationName = cell(row, 0);
+            String dataScope = cell(row, 1);
+            LocalDate statMonth = toStatMonth(rawCell(row, 2));
+            if (StrUtil.isBlank(stationName) || StrUtil.isBlank(dataScope) || statMonth == null) {
+                if (StrUtil.isNotBlank(stationName) || StrUtil.isNotBlank(dataScope) || rawCell(row, 2) != null) {
+                    log.warn("跳过非法场区月发电量行: {}", row);
+                }
+                continue;
+            }
+            PostReviewMonthlyPowerGeneration data = existingByKey.get(monthlyPowerKey(postReviewId, stationName, dataScope, statMonth));
+            if (data == null) {
+                data = new PostReviewMonthlyPowerGeneration()
+                        .setPostReviewId(postReviewId)
+                        .setStationName(stationName)
+                        .setDataScope(dataScope)
+                        .setStatMonth(statMonth);
+            }
+            data.setGenerationPower(toBigDecimal(cell(row, 3)))
+                    .setOnlinePower(toBigDecimal(cell(row, 4)))
+                    .setPurchasedPower(toBigDecimal(cell(row, 5)))
+                    .setStationUsePower(toBigDecimal(cell(row, 6)))
+                    .setLimitLoadPower(toBigDecimal(cell(row, 7)))
+                    .setComprehensivePlantUsePower(toBigDecimal(cell(row, 8)))
+                    .setPlantUseRate(toBigDecimal(cell(row, 9)))
+                    .setAvailabilityRate(toBigDecimal(cell(row, 10)))
+                    .setLossPower(toBigDecimal(cell(row, 11)))
+                    .setPlannedStopLossPower(toBigDecimal(cell(row, 12)))
+                    .setFaultLossPower(toBigDecimal(cell(row, 13)))
+                    .setTransmissionBlockLossPower(toBigDecimal(cell(row, 14)))
+                    .setPeakShavingLossPower(toBigDecimal(cell(row, 15)))
+                    .setIcingLossPower(toBigDecimal(cell(row, 16)));
+            dataList.add(data);
+        }
+        if (!dataList.isEmpty()) {
+            postReviewMonthlyPowerGenerationService.saveOrUpdateBatch(dataList);
+        }
     }
 
     /**
@@ -404,15 +999,130 @@ public class PostReviewServiceImpl extends ServiceImpl<PostReviewMapper, PostRev
         }
     }
 
+    /**
+     * EasyExcel 对日期可能返回中文日期文本、日期对象或 Excel 序列号
+     */
+    private LocalDate toSignDate(Object value) {
+        if (value == null) {
+            return null;
+        }
+        if (value instanceof Date) {
+            return ((Date) value).toInstant().atZone(ZoneId.systemDefault()).toLocalDate();
+        }
+        if (value instanceof LocalDateTime) {
+            return ((LocalDateTime) value).toLocalDate();
+        }
+        if (value instanceof LocalDate) {
+            return (LocalDate) value;
+        }
+        if (value instanceof Number) {
+            return LocalDate.of(1899, 12, 30).plusDays(((Number) value).longValue());
+        }
+        String text = clean(String.valueOf(value)).replace("年", "-").replace("月", "-").replace("日", "");
+        for (String pattern : new String[]{"yyyy-M-d", "yyyy/M/d", "yyyy-M", "yyyy/M"}) {
+            try {
+                return LocalDate.parse(text, DateTimeFormatter.ofPattern(pattern));
+            } catch (Exception ignored) {
+                // 尝试下一种格式
+            }
+        }
+        log.warn("签订时间格式非法，按空值处理: {}", value);
+        return null;
+    }
+
+    /**
+     * 合同利率存小数形式：1.80% -> 0.018
+     */
+    private BigDecimal toRate(String value) {
+        if (StrUtil.isBlank(value)) {
+            return null;
+        }
+        String text = clean(value).replace("\u00a0", "").replace("%", "").trim();
+        BigDecimal number = toBigDecimal(text);
+        if (number == null) {
+            return null;
+        }
+        return text.contains("%") ? number.movePointLeft(2) : number;
+    }
+
     private String dataKey(Long deviceId, LocalDateTime dataTime) {
         return deviceId + "|" + dataTime;
     }
 
-    private String cell(Map<Integer, ?> row, int index) {
-        if (row == null || row.get(index) == null) {
+    private String monthlyPowerKey(Long postReviewId, String stationName, String dataScope, LocalDate statMonth) {
+        return postReviewId + "|" + stationName + "|" + dataScope + "|" + statMonth;
+    }
+
+    private String investmentKey(Long postReviewId, String itemNo, String investmentSource) {
+        return postReviewId + "|" + itemNo + "|" + investmentSource;
+    }
+
+    private String financialKey(Long postReviewId, String itemNo, String itemName) {
+        return postReviewId + "|" + itemNo + "|" + itemName;
+    }
+
+    /**
+     * Excel 单元格中的月份可能是 2025/5 文本，也可能是日期单元格
+     */
+    private LocalDate toStatMonth(Object value) {
+        if (value == null) {
             return null;
         }
-        return clean(String.valueOf(row.get(index)));
+        if (value instanceof Date) {
+            return ((Date) value).toInstant().atZone(ZoneId.systemDefault()).toLocalDate().withDayOfMonth(1);
+        }
+        if (value instanceof LocalDateTime) {
+            return ((LocalDateTime) value).toLocalDate().withDayOfMonth(1);
+        }
+        if (value instanceof LocalDate) {
+            return ((LocalDate) value).withDayOfMonth(1);
+        }
+        String text = clean(String.valueOf(value));
+        if (StrUtil.isBlank(text)) {
+            return null;
+        }
+        for (String pattern : new String[]{"yyyy/M", "yyyy-M", "yyyy/M/d", "yyyy-M-d"}) {
+            try {
+                return LocalDate.parse(text, DateTimeFormatter.ofPattern(pattern));
+            } catch (Exception ignored) {
+                // 尝试下一种格式
+            }
+        }
+        log.warn("统计月份格式非法，跳过: {}", text);
+        return null;
+    }
+
+    private int findHeaderIndex(Map<Integer, ?> header, String keyword) {
+        if (header == null) {
+            return -1;
+        }
+        for (Map.Entry<Integer, ?> entry : header.entrySet()) {
+            if (entry.getValue() == null) {
+                continue;
+            }
+            String text = clean(String.valueOf(entry.getValue()));
+            if (text != null && text.contains(keyword)) {
+                return entry.getKey();
+            }
+        }
+        return -1;
+    }
+
+    private Object numberOrRaw(String value) {
+        BigDecimal number = toBigDecimal(value);
+        return number == null ? value : number;
+    }
+
+    private Object rawCell(Map<Integer, ?> row, int index) {
+        return row == null ? null : row.get(index);
+    }
+
+    private String cell(Map<Integer, ?> row, int index) {
+        Object value = rawCell(row, index);
+        if (value == null) {
+            return null;
+        }
+        return clean(String.valueOf(value));
     }
 
     private String cell(CsvRow row, int index) {
