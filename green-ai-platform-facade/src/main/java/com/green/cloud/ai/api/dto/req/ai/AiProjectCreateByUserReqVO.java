@@ -80,7 +80,20 @@ public class AiProjectCreateByUserReqVO {
     private String investmentUnitId;
     @Schema(description = "投资单位", example = "XX投资有限公司")
     private String investmentUnit;
+    @Schema(description = "项目储备时间")
+    private LocalDateTime projectReserveTime;
+    @Schema(description = "项目立项时间")
+    private LocalDateTime projectInitiationTime;
+    @Schema(description = "可研审查时间")
+    private LocalDateTime feasibilityReviewTime;
+    @Schema(description = "投资决策时间")
+    private LocalDateTime investmentDecisionTime;
 
+    @Schema(description = "项目施工时间")
+    private LocalDateTime projectConstructionTime;
+
+    @Schema(description = "项目投产时间")
+    private LocalDateTime projectOperationTime;
     @Schema(description = "首次并网时间")
     private LocalDateTime firstGridConnectionTime;
 
