@@ -239,7 +239,11 @@ private Long projectOperationOperatorId;
 
     @Schema(description = "建设单位", example = "XX建设有限公司")
     private String constructionUnit;
+    @Schema(description = "建设单位Id", example = "XX建设有限公司")
+    private String constructionUnitId;
 
+    @Schema(description = "投资单位Id", example = "XX投资有限公司")
+    private String investmentUnitId;
     @Schema(description = "投资单位", example = "XX投资有限公司")
     private String investmentUnit;
 
