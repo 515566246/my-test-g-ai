@@ -1,7 +1,6 @@
 package com.green.cloud.ai.service.impl;
 
 import cn.hutool.core.collection.CollUtil;
-import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.text.csv.CsvData;
 import cn.hutool.core.text.csv.CsvRow;
 import cn.hutool.core.text.csv.CsvUtil;
@@ -62,6 +61,7 @@ import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.YearMonth;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -978,7 +978,7 @@ public class PostReviewServiceImpl extends ServiceImpl<PostReviewMapper, PostRev
                             .setPostReviewDeviceId(deviceId)
                             .setDeviceCode(fanCode)
                             .setDeviceType(cell(row, 1))
-                            .setDataTime(DateUtil.parseLocalDateTime(dataTime))
+                            .setDataTime(parseScadaDateTime(dataTime))
                             .setAvgWindSpeed(new BigDecimal(cell(row, 3)))
                             .setAvgGridActivePower(new BigDecimal(cell(row, 4))));
                 } catch (Exception e) {
@@ -1067,6 +1067,20 @@ public class PostReviewServiceImpl extends ServiceImpl<PostReviewMapper, PostRev
     }
 
     /**
+     * CSV 时间为 2023/12/1 00:00 这类格式，Hutool 的通用解析不兼容，这里显式解析
+     */
+    private LocalDateTime parseScadaDateTime(String text) {
+        for (String pattern : new String[]{"yyyy/M/d HH:mm", "yyyy/M/d HH:mm:ss", "yyyy-M-d HH:mm", "yyyy-M-d HH:mm:ss"}) {
+            try {
+                return LocalDateTime.parse(text, DateTimeFormatter.ofPattern(pattern));
+            } catch (Exception ignored) {
+                // 尝试下一种格式
+            }
+        }
+        throw new IllegalArgumentException("时间格式非法: " + text);
+    }
+
+    /**
      * 合同利率存小数形式：1.80% -> 0.018
      */
     private BigDecimal toRate(String value) {
@@ -1117,7 +1131,14 @@ public class PostReviewServiceImpl extends ServiceImpl<PostReviewMapper, PostRev
         if (StrUtil.isBlank(text)) {
             return null;
         }
-        for (String pattern : new String[]{"yyyy/M", "yyyy-M", "yyyy/M/d", "yyyy-M-d"}) {
+        for (String pattern : new String[]{"yyyy/M", "yyyy-M"}) {
+            try {
+                return YearMonth.parse(text, DateTimeFormatter.ofPattern(pattern)).atDay(1);
+            } catch (Exception ignored) {
+                // 尝试下一种格式
+            }
+        }
+        for (String pattern : new String[]{"yyyy/M/d", "yyyy-M-d"}) {
             try {
                 return LocalDate.parse(text, DateTimeFormatter.ofPattern(pattern));
             } catch (Exception ignored) {
