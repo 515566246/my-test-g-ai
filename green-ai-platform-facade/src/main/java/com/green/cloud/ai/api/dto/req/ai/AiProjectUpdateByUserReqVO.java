@@ -4,6 +4,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.List;
 
 /**
@@ -66,6 +67,21 @@ public class AiProjectUpdateByUserReqVO {
 
     @Schema(description = "文件集合JSON")
     private List<FileInfoDTO> fileCollection;
+
+    @Schema(description = "建设单位", example = "XX建设有限公司")
+    private String constructionUnit;
+
+    @Schema(description = "投资单位", example = "XX投资有限公司")
+    private String investmentUnit;
+
+    @Schema(description = "首次并网时间")
+    private LocalDateTime firstGridConnectionTime;
+
+    @Schema(description = "全容量并网日期")
+    private LocalDateTime fullCapacityGridDate;
+
+    @Schema(description = "转商业运行日期")
+    private LocalDateTime commercialOperationDate;
 
     @Schema(description = "备注", example = "项目备注信息")
     private String notes;
