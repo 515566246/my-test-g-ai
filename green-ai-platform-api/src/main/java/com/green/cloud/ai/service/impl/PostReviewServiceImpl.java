@@ -65,6 +65,7 @@ import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -311,6 +312,41 @@ public class PostReviewServiceImpl extends ServiceImpl<PostReviewMapper, PostRev
                 break;
             default:
                 break;
+        }
+    }
+
+    @Override
+    public List<Object> listFileDataByType(Long postReviewId, Integer fileType) {
+        if (postReviewId == null) {
+            throw new ServiceException(400, "后评价ID不能为空");
+        }
+        PostReviewFileEnum type = PostReviewFileEnum.getByCode(fileType);
+        if (type == null) {
+            throw new ServiceException(400, "非法的文件类型: " + fileType);
+        }
+        switch (type) {
+            case COMPLETION_SETTLEMENT_REPORT:
+                return new ArrayList<>(postReviewCompletionSettlementReportService.listByPostReviewId(postReviewId));
+            case SITE_MONTHLY_POWER_GENERATION:
+                return new ArrayList<>(postReviewMonthlyPowerGenerationService.listByPostReviewId(postReviewId));
+            case SCADA_DEVICE_COORDINATE_MAPPING:
+                return new ArrayList<>(postReviewDeviceService.listByPostReviewId(postReviewId));
+            case DEVICE_SCADA_WIND_SPEED_POWER_DATA:
+                return new ArrayList<>(postReviewDeviceScadaDataService.listByPostReviewId(postReviewId));
+            case PROJECT_INVESTMENT_COMPARISON:
+                return new ArrayList<>(postReviewInvestmentComparisonService.listByPostReviewId(postReviewId));
+            case MAIN_OPERATION_DATA:
+                return new ArrayList<>(postReviewMainOperationDataService.listByPostReviewId(postReviewId));
+            case PROJECT_TOTAL_COST_COMPARISON:
+                return new ArrayList<>(postReviewTotalCostComparisonService.listByPostReviewId(postReviewId));
+            case PROJECT_POWER_PRICE:
+                return new ArrayList<>(postReviewPowerPriceService.listByPostReviewId(postReviewId));
+            case FINANCIAL_EVALUATION_BASE_DATA:
+                return new ArrayList<>(postReviewFinancialEvaluationBaseDataService.listByPostReviewId(postReviewId));
+            case LOAN_INFO:
+                return new ArrayList<>(postReviewLoanInfoService.listByPostReviewId(postReviewId));
+            default:
+                return Collections.emptyList();
         }
     }
 

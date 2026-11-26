@@ -14,4 +14,9 @@ public interface PostReviewDeviceScadaDataService extends IService<PostReviewDev
      * 按风机设备ID列表查询已入库的Scada数据
      */
     List<PostReviewDeviceScadaData> listByPostReviewDeviceIds(List<Long> postReviewDeviceIds);
+
+    /**
+     * 按后评价ID查询已入库的Scada数据
+     */
+    List<PostReviewDeviceScadaData> listByPostReviewId(Long postReviewId);
 }

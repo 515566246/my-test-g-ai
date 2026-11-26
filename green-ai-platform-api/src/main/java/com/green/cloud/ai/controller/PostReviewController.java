@@ -13,6 +13,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.*;
 
 import javax.annotation.Resource;
+import java.util.List;
 
 /**
  * 后评价管理 控制器
@@ -56,5 +57,12 @@ public class PostReviewController {
     @PostMapping("/page")
     public CommonResult<PageResult<PostReview>> page(@RequestBody PostReviewPageReqVO pageReqVO) {
         return CommonResult.success(postReviewService.getPostReviewPage(pageReqVO));
+    }
+
+    @ApiOperation("按后评价ID和文件类型查询已入库的解析数据")
+    @GetMapping("/fileData")
+    public CommonResult<List<Object>> fileData(@RequestParam("postReviewId") Long postReviewId,
+                                               @RequestParam("fileType") Integer fileType) {
+        return CommonResult.success(postReviewService.listFileDataByType(postReviewId, fileType));
     }
 }
