@@ -87,4 +87,7 @@ public class AiProjectReport extends BaseEntity {
 
     /** 本报告生成时引用的可研报告ID */
     private Long paramSourceReportId;
+
+    /** 关联后评价ID(post_review.id) */
+    private Long postReviewId;
 }
