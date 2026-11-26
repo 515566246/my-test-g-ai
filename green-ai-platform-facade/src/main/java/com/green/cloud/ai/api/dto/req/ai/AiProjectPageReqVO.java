@@ -120,4 +120,20 @@ public class AiProjectPageReqVO extends PageParam {
 
     @ApiModelProperty("收益率排序方式：asc-升序, desc-降序")
     private String rateSort;
+
+    @ApiModelProperty("建设单位")
+    private String constructionUnit;
+
+    @ApiModelProperty("投资单位")
+    private String investmentUnit;
+
+    @ApiModelProperty("首次并网时间")
+    private LocalDateTime firstGridConnectionTime;
+
+    @ApiModelProperty("全容量并网日期")
+    private LocalDateTime fullCapacityGridDate;
+
+    @ApiModelProperty("转商业运行日期")
+    private LocalDateTime commercialOperationDate;
+
 }

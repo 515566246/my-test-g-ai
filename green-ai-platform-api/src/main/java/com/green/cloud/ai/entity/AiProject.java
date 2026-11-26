@@ -236,4 +236,20 @@ private Long investmentDecisionOperatorId;
 private Long projectConstructionOperatorId;
 @Schema(description = "项目投产操作人ID")
 private Long projectOperationOperatorId;
+
+    @Schema(description = "建设单位", example = "XX建设有限公司")
+    private String constructionUnit;
+
+    @Schema(description = "投资单位", example = "XX投资有限公司")
+    private String investmentUnit;
+
+    @Schema(description = "首次并网时间")
+    private LocalDateTime firstGridConnectionTime;
+
+    @Schema(description = "全容量并网日期")
+    private LocalDateTime fullCapacityGridDate;
+
+    @Schema(description = "转商业运行日期")
+    private LocalDateTime commercialOperationDate;
+
 }
