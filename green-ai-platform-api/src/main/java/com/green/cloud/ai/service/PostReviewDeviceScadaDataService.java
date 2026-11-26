@@ -1,0 +1,17 @@
+package com.green.cloud.ai.service;
+
+import com.baomidou.mybatisplus.extension.service.IService;
+import com.green.cloud.ai.entity.PostReviewDeviceScadaData;
+
+import java.util.List;
+
+/**
+ * 后评价风机Scada数据 服务接口
+ */
+public interface PostReviewDeviceScadaDataService extends IService<PostReviewDeviceScadaData> {
+
+    /**
+     * 按风机设备ID列表查询已入库的Scada数据
+     */
+    List<PostReviewDeviceScadaData> listByPostReviewDeviceIds(List<Long> postReviewDeviceIds);
+}

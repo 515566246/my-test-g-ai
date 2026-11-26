@@ -37,4 +37,9 @@ public interface PostReviewService extends IService<PostReview> {
      * 分页查询后评价
      */
     PageResult<PostReview> getPostReviewPage(PostReviewPageReqVO pageReqVO);
+
+    /**
+     * 解析后评价资料文件（风机坐标 Excel、各风机 Scada CSV）并入库
+     */
+    void parsePostReviewFiles(Long postReviewId);
 }
