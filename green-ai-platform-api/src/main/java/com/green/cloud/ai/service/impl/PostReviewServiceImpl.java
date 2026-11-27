@@ -137,8 +137,8 @@ public class PostReviewServiceImpl extends ServiceImpl<PostReviewMapper, PostRev
         save(entity);
         Long postReviewId = entity.getId();
 
-        // 2. 保存资料文件
-        saveFiles(postReviewId, postReviewSaveDTO.getPostFileList());
+        // 2. 保存资料文件：该后评价下已存在同类型文件时按更新处理（先删后加）
+        saveOrUpdateFiles(postReviewId, postReviewSaveDTO.getPostFileList());
 
         // 3.在 ai_project_report 创建关联关系数据（后评价报告）
         createReportRelation(postReviewSaveDTO.getAiProjectId(), postReviewId);
@@ -361,6 +361,38 @@ public class PostReviewServiceImpl extends ServiceImpl<PostReviewMapper, PostRev
                 .map(postFile -> buildFileEntity(postReviewId, postFile))
                 .collect(Collectors.toList());
         postReviewFileService.saveBatch(fileList);
+    }
+
+    /**
+     * 保存资料文件：先检查该后评价下是否已存在同类型的文件数据，
+     * 存在则按更新处理（先删除旧数据再新增），不存在则直接新增
+     */
+    private void saveOrUpdateFiles(Long postReviewId, List<PostReviewSaveOrUpDateDTO.PostFile> postFileList) {
+        if (CollUtil.isEmpty(postFileList)) {
+            return;
+        }
+        // 本次提交涉及的文件类型
+        List<Integer> submitFileTypes = postFileList.stream()
+                .map(PostReviewSaveOrUpDateDTO.PostFile::getFileType)
+                .filter(Objects::nonNull)
+                .distinct()
+                .collect(Collectors.toList());
+
+        // 库中已存在的同类型文件 => 更新：先删后加
+        List<Integer> updateFileTypes = postReviewFileService.listByPostReviewId(postReviewId).stream()
+                .map(PostReviewFile::getFileType)
+                .filter(submitFileTypes::contains)
+                .distinct()
+                .collect(Collectors.toList());
+        if (CollUtil.isNotEmpty(updateFileTypes)) {
+            log.info("后评价[{}]已存在文件类型{}，按更新处理：先删除后新增", postReviewId, updateFileTypes);
+            updateFileTypes.forEach(fileType ->
+                    postReviewFileService.removeByPostReviewIdAndFileType(postReviewId, fileType));
+        } else {
+            log.info("后评价[{}]下不存在对应文件数据，直接新增", postReviewId);
+        }
+
+        saveFiles(postReviewId, postFileList);
     }
 
     /**
