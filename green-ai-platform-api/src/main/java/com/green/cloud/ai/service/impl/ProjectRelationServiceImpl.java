@@ -108,6 +108,7 @@ public class ProjectRelationServiceImpl extends ServiceImpl<ProjectRelationMappe
 
     @Override
     public PageResult<ProjectRelationRespDTO> getProjectRelationPage(ProjectRelationPageReqVO pageQuery) {
+
         LambdaQueryWrapperX<ProjectRelation> queryWrapper = new LambdaQueryWrapperX<>();
         queryWrapper.eqIfPresent(ProjectRelation::getId, pageQuery.getId());
         queryWrapper.eqIfPresent(ProjectRelation::getAiProjectId, pageQuery.getAiProjectId());
@@ -115,6 +116,8 @@ public class ProjectRelationServiceImpl extends ServiceImpl<ProjectRelationMappe
         queryWrapper.likeIfPresent(ProjectRelation::getReportProjectCode, pageQuery.getReportProjectCode());
         queryWrapper.likeIfPresent(ProjectRelation::getReportProjectName, pageQuery.getReportProjectName());
         queryWrapper.eqIfPresent(ProjectRelation::getCreateType, pageQuery.getCreateType());
+        queryWrapper.eqIfPresent(ProjectRelation::getReportProjectStatus, pageQuery.getReportProjectStatus());
+
         // 条件1：create_type != 0，排除系统默认创建记录
         queryWrapper.ne(ProjectRelation::getCreateType, ProjectRelationCreateTypeEnum.AI_CALCULATION.getCode());
         // 条件2：reportItemType=1 时查询 1,4,5；其他值按传入值查询
@@ -123,6 +126,7 @@ public class ProjectRelationServiceImpl extends ServiceImpl<ProjectRelationMappe
         } else {
             queryWrapper.eqIfPresent(ProjectRelation::getReportItemType, pageQuery.getReportItemType());
         }
+
         PageResult<ProjectRelation> selectPageResult = baseMapper.selectPage(pageQuery, queryWrapper);
         PageResult<ProjectRelationRespDTO> pageResult = new PageResult<>();
         // BeanUtil.copyToList 会自动复制新增的 reportUrl（报告地址）字段
