@@ -2,11 +2,11 @@ package com.green.cloud.ai.domain.rpc;
 
 import com.green.cloud.ai.api.dto.resp.report.SxRoadLineDataDTO;
 import com.green.cloud.framework.common.pojo.CommonResult;
+import com.green.cloud.sx.dto.DevicePointDTO;
+import com.green.cloud.sx.dto.SxMesoscaleClimateFileRespDTO;
 import com.green.cloud.sx.dto.SxProjectResultDTO;
 import org.springframework.cloud.openfeign.FeignClient;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 import java.util.Map;
@@ -35,4 +35,13 @@ public interface ReportSxResultApi {
 
     @GetMapping("/rpc-api/report/sx/project/{projectId}/roadLine")
     CommonResult<SxRoadLineDataDTO> getRoadAndLineData(@PathVariable("projectId") Long projectId);
+        /**
+         * 陕西 - 根据风机点位生成中尺度气象文件
+         * 被调用方：POST /rpc-api/report/sx/generate_mesoscale_climate_file
+         * 入参：风机点位列表（经纬度）
+         * 返回：中尺度点位 + 气象文件信息（objectKey、publicObjectKey、type）
+         */
+        @PostMapping("/rpc-api/report/sx/generate_mesoscale_climate_file")
+        CommonResult<SxMesoscaleClimateFileRespDTO> generateMesoscaleClimateFile(@RequestBody List<DevicePointDTO> devicePoints);
+
 }
