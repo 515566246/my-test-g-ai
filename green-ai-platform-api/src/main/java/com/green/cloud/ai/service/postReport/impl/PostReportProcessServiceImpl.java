@@ -8,6 +8,7 @@ import com.green.cloud.ai.entity.PostReview;
 import com.green.cloud.ai.entity.PostReviewDevice;
 import com.green.cloud.ai.entity.PostReviewDeviceScadaData;
 import com.green.cloud.ai.enums.PostReviewFileEnum;
+import com.green.cloud.ai.infrastructure.configuration.PostReportAsyncConfig;
 import com.green.cloud.ai.service.PostReviewService;
 import com.green.cloud.ai.service.postReport.PostReportDeviceProcessDataService;
 import com.green.cloud.ai.service.postReport.PostReportProcessService;
@@ -1070,5 +1071,145 @@ public class PostReportProcessServiceImpl implements PostReportProcessService {
                 .max(Comparator.comparingLong(Map.Entry::getValue))
                 .map(e -> e.getKey().intValue())
                 .orElse(0);
+    }
+
+    @Resource
+    private PostReportAsyncConfig.PostReportAsyncExecutor postReportAsyncExecutor;
+
+    @Override
+    public String executeAllAsync(Long postReviewId) {
+        if (postReviewId == null) {
+            throw new ServiceException(400, "后评价ID不能为空");
+        }
+        PostReview postReview = postReviewService.getById(postReviewId);
+        if (postReview == null) {
+            throw new ServiceException(400, "后评价不存在: " + postReviewId);
+        }
+        // 简单防重：有任一记录处于"处理中"则拒绝
+        List<PostReportDeviceProcessData> records = processDataService.listByReview(postReviewId);
+        boolean running = records.stream().anyMatch(r -> r.getStatus() != null && r.getStatus() == 1);
+        if (running) {
+            throw new ServiceException(409, "该后评价正在处理中，请勿重复提交");
+        }
+        String processNo = "P" + System.currentTimeMillis();
+        log.info("[全流程] 提交异步任务, postReviewId={}, processNo={}", postReviewId, processNo);
+        postReportAsyncExecutor.execute(postReviewId);
+        return processNo;
+    }
+
+    @Override
+    public PostReportExecuteResultVO executeAll(Long postReviewId) {
+        if (postReviewId == null) {
+            throw new ServiceException(400, "后评价ID不能为空");
+        }
+        PostReview postReview = postReviewService.getById(postReviewId);
+        if (postReview == null) {
+            throw new ServiceException(400, "后评价不存在: " + postReviewId);
+        }
+
+        String processNo = "P" + System.currentTimeMillis();
+        long start = System.currentTimeMillis();
+        PostReportExecuteResultVO result = new PostReportExecuteResultVO()
+                .setPostReviewId(postReviewId)
+                .setProcessNo(processNo);
+        String currentStage = "init";
+        log.info("[全流程] 开始, postReviewId={}, processNo={}, 机型={}",
+                postReviewId, processNo, postReview.getDeviceCode());
+
+        try {
+            currentStage = "step1-加载SCADA";
+            log.info("[全流程] {} 开始", currentStage);
+            step1LoadScadaData(postReviewId);
+
+            currentStage = "step2-截取清洗";
+            log.info("[全流程] {} 开始", currentStage);
+            step2TruncateAndClean(postReviewId);
+
+            currentStage = "step3-功率曲线";
+            log.info("[全流程] {} 开始", currentStage);
+            step3LoadDeviceCurve(postReviewId);
+
+            currentStage = "step4-中尺度文件";
+            log.info("[全流程] {} 开始", currentStage);
+            step4GenerateMesoscaleFile(postReviewId);
+
+            currentStage = "step5-中尺度分析";
+            log.info("[全流程] {} 开始", currentStage);
+            step5AnalyzeMesoscale(postReviewId);
+
+            currentStage = "step6-计算列";
+            log.info("[全流程] {} 开始", currentStage);
+            step6CalculateColumns(postReviewId);
+
+            currentStage = "step7-发电量统计";
+            log.info("[全流程] {} 开始", currentStage);
+            List<PostReportDeviceStat> stats = step7CalculateGenerationStat(postReviewId);
+
+            currentStage = "step8-功率曲线表格";
+            log.info("[全流程] {} 开始", currentStage);
+            List<PostReportCurveRow> curveRows = step8BuildCurveTable(postReviewId);
+
+            result.setSuccess(true)
+                    .setDeviceCount(stats == null ? 0 : stats.size())
+                    .setCurveRowCount(curveRows == null ? 0 : curveRows.size())
+                    .setStatusDesc("执行成功");
+            markAllStatus(postReviewId, 2, null);
+            log.info("[全流程] 完成, postReviewId={}, 风机数={}, 表格行数={}, 耗时={}ms",
+                    postReviewId, result.getDeviceCount(), result.getCurveRowCount(),
+                    System.currentTimeMillis() - start);
+        } catch (Exception e) {
+            log.error("[全流程] 失败, postReviewId={}, stage={}", postReviewId, currentStage, e);
+            result.setSuccess(false)
+                    .setFailedStage(currentStage)
+                    .setErrorMsg(e.getMessage())
+                    .setStatusDesc("执行失败：" + currentStage);
+            markAllStatus(postReviewId, 3, currentStage + " -> " + e.getMessage());
+        }
+        result.setCostMs(System.currentTimeMillis() - start);
+        return result;
+    }
+
+    @Override
+    public PostReportExecuteResultVO queryStatus(Long postReviewId) {
+        if (postReviewId == null) {
+            throw new ServiceException(400, "后评价ID不能为空");
+        }
+        List<PostReportDeviceProcessData> records = processDataService.listByReview(postReviewId);
+        PostReportExecuteResultVO result = new PostReportExecuteResultVO().setPostReviewId(postReviewId);
+        if (CollUtil.isEmpty(records)) {
+            return result.setSuccess(false).setStatusDesc("尚无过程数据，请先执行");
+        }
+        long running = records.stream().filter(r -> r.getStatus() != null && r.getStatus() == 1).count();
+        long failed = records.stream().filter(r -> r.getStatus() != null && r.getStatus() == 3).count();
+        long success = records.stream().filter(r -> r.getStatus() != null && r.getStatus() == 2).count();
+        result.setDeviceCount(records.size());
+        if (running > 0) {
+            return result.setSuccess(false)
+                    .setStatusDesc("处理中：" + running + "/" + records.size());
+        }
+        if (failed > 0) {
+            String errorMsg = records.stream()
+                    .filter(r -> r.getStatus() != null && r.getStatus() == 3)
+                    .map(PostReportDeviceProcessData::getErrorMsg)
+                    .filter(StrUtil::isNotBlank)
+                    .findFirst().orElse("未知错误");
+            return result.setSuccess(false)
+                    .setStatusDesc("失败：" + failed + "/" + records.size())
+                    .setErrorMsg(errorMsg);
+        }
+        if (success == records.size()) {
+            return result.setSuccess(true).setStatusDesc("执行成功");
+        }
+        return result.setSuccess(false)
+                .setStatusDesc("部分未开始：" + success + "/" + records.size());
+    }
+
+    /**
+     * 批量更新该后评价下所有过程记录的状态。
+     */
+    private void markAllStatus(Long postReviewId, int status, String errorMsg) {
+        for (PostReportDeviceProcessData record : processDataService.listByReview(postReviewId)) {
+            processDataService.markStatus(record.getId(), status, errorMsg);
+        }
     }
 }

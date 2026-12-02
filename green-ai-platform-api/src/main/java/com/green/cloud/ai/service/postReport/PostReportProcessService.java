@@ -57,4 +57,24 @@ public interface PostReportProcessService {
      * @return 每台风机一条
      */
     List<PostReportMesoscaleAnalysis> step5AnalyzeMesoscale(Long postReviewId);
+
+    PostReportExecuteResultVO executeAll(Long postReviewId);
+
+    /**
+     * 全流程异步执行，立即返回 processNo。
+     * <p>前端拿到 processNo 后通过 {@link #queryStatus(Long)} 轮询。
+     * <p>若该后评价已有处理中记录，抛 409 拒绝重复提交。
+     *
+     * @param postReviewId 后评价ID
+     * @return processNo
+     */
+    String executeAllAsync(Long postReviewId);
+
+    /**
+     * 查询执行状态：聚合过程表里该后评价下所有记录的状态。
+     *
+     * @param postReviewId 后评价ID
+     * @return 状态摘要
+     */
+    PostReportExecuteResultVO queryStatus(Long postReviewId);
 }
