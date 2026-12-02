@@ -134,6 +134,7 @@ public class PostReviewServiceImpl extends ServiceImpl<PostReviewMapper, PostRev
         // 1. 保存后评价主表
         PostReview entity = new PostReview();
         BeanUtils.copyProperties(postReviewSaveDTO, entity);
+        entity.setStatus(0);
         save(entity);
         Long postReviewId = entity.getId();
 
@@ -160,6 +161,7 @@ public class PostReviewServiceImpl extends ServiceImpl<PostReviewMapper, PostRev
         PostReview entity = new PostReview();
         BeanUtils.copyProperties(postReviewUpdateDTO, entity);
         entity.setId(postReviewUpdateDTO.getPostReviewId());
+        entity.setStatus(0);
         updateById(entity);
 
         // 2. 文件有更新时（saveOrUpdateFlag=1），按文件类型先删除再新增
@@ -348,6 +350,19 @@ public class PostReviewServiceImpl extends ServiceImpl<PostReviewMapper, PostRev
             default:
                 return Collections.emptyList();
         }
+    }
+
+    @Override
+    public void startCalPostReview(Long id) {
+        PostReview entity = getById(id);
+        if (entity == null) {
+            throw new ServiceException(400, "后评价不存在: " + id);
+        }
+        if (entity.getStatus() != 0) {
+            throw new ServiceException(400, "后评价当前状态不是未计算: " + id);
+        }
+        entity.setStatus(1);
+        updateById(entity);
     }
 
     /**

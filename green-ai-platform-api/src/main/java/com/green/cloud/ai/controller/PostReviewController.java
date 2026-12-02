@@ -40,6 +40,13 @@ public class PostReviewController {
         return CommonResult.success(true);
     }
 
+    @ApiOperation("开始计算")
+    @PostMapping("/startCal/{id}")
+    public CommonResult<Boolean> startCal(@PathVariable("id") Long id) {
+        postReviewService.startCalPostReview(id);
+        return CommonResult.success(true);
+    }
+
     @ApiOperation("删除后评价(逻辑删除)")
     @PostMapping("/delete/{id}")
     public CommonResult<Boolean> delete(@PathVariable("id") Long id) {

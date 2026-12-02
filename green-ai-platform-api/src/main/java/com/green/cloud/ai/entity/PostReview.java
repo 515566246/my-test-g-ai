@@ -30,7 +30,7 @@ public class PostReview extends BaseEntity {
     @Schema(description = "实际风机数量")
     private Integer actualFanNum;
 
-    @Schema(description = "1 计算中 2计算完成 3计算失败 ")
+    @Schema(description = "0 未计算 1 计算中 2计算完成 3计算失败 ")
     private Integer status;
 
     @Schema(description = "风机code")

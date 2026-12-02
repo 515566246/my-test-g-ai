@@ -49,4 +49,6 @@ public interface PostReviewService extends IService<PostReview> {
      * 按后评价ID和文件类型查询已入库的解析数据
      */
     List<Object> listFileDataByType(Long postReviewId, Integer fileType);
+
+    void startCalPostReview(Long id);
 }
