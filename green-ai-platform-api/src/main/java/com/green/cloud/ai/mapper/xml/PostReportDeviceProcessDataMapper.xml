@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.green.cloud.ai.mapper.PostReportDeviceProcessDataMapper">
+
+    <!-- 抢占中尺度生成锁：只有全场所有活跃记录都处于未生成/失败时才能抢占成功 -->
+    <update id="lockMesoscaleGeneration">
+        UPDATE post_report_device_process_data
+        SET meso_generate_status = 1,
+            process_no = #{processNo},
+            error_msg = NULL,
+            updater = #{updater},
+            update_time = pg_systimestamp()
+        WHERE post_review_id = #{postReviewId}
+          AND deleted = 0
+          AND (meso_generate_status IS NULL OR meso_generate_status IN (0, 3))
+    </update>
+
+    <!-- 回写中尺度成功结果：批量更新全场记录 -->
+    <update id="finishMesoscaleGeneration">
+        UPDATE post_report_device_process_data
+        SET meso_generate_status = 2,
+            meso_generate_time = pg_systimestamp(),
+            meso_req_points_json = #{data.mesoReqPointsJson},
+            meso_req_point_count = #{data.mesoReqPointCount},
+            meso_longitude = #{data.mesoLongitude},
+            meso_latitude = #{data.mesoLatitude},
+            meso_object_key = #{data.mesoObjectKey},
+            meso_public_object_key = #{data.mesoPublicObjectKey},
+            meso_type = #{data.mesoType},
+            meso_origin_start_time = #{data.mesoOriginStartTime},
+            meso_origin_end_time = #{data.mesoOriginEndTime},
+            meso_slice_start = #{data.mesoSliceStart},
+            meso_slice_end = #{data.mesoSliceEnd},
+            meso_data_point_count = #{data.mesoDataPointCount},
+            meso_avg_wind_speed_20y = #{data.mesoAvgWindSpeed20y},
+            error_msg = NULL,
+            updater = #{updater},
+            update_time = pg_systimestamp()
+        WHERE post_review_id = #{postReviewId}
+          AND deleted = 0
+    </update>
+
+    <!-- 回写中尺度失败状态 -->
+    <update id="failMesoscaleGeneration">
+        UPDATE post_report_device_process_data
+        SET meso_generate_status = 3,
+            error_msg = #{errorMsg},
+            updater = #{updater},
+            update_time = pg_systimestamp()
+        WHERE post_review_id = #{postReviewId}
+          AND deleted = 0
+    </update>
+</mapper>
