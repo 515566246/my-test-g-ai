@@ -33,7 +33,10 @@ public class ProjectRelationPageReqVO extends PageParam {
         private Integer reportItemType;
 
         //枚举  ProjectRelationCreateTypeEnum
-        @ApiModelProperty("创建源：0-智能选址自动创建，1-人工通过界面创建，2-人工关联报告识别")
+        @ApiModelProperty("创建源：0-智能选址自动创建，1-人工通过界面创建，2-人工关联报告识别  (财务和概算调用前端必传 1)")
         private Short createType;
+
+        @ApiModelProperty("报告计算完成状态 9 是计算完成 (财务和概算调用前端必传 9)")
+        private Integer reportProjectStatus;;
 
 }

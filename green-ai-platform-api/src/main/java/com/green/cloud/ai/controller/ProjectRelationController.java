@@ -1,5 +1,6 @@
 package com.green.cloud.ai.controller;
 
+import cn.hutool.core.collection.CollUtil;
 import com.green.cloud.ai.api.dto.req.ProjectRelationPageReqVO;
 import com.green.cloud.ai.api.dto.resp.ProjectMainInfoRespDTO;
 import com.green.cloud.ai.api.dto.resp.ProjectRelationRespDTO;
@@ -8,6 +9,9 @@ import com.green.cloud.ai.infrastructure.RouteConstant;
 import com.green.cloud.ai.service.ProjectRelationService;
 import com.green.cloud.framework.common.pojo.CommonResult;
 import com.green.cloud.framework.common.pojo.PageResult;
+import com.green.cloud.product.wind.api.project.ProjectApi;
+import com.green.cloud.product.wind.api.project.dto.req.ProjectDoneReqDTO;
+import com.green.cloud.product.wind.api.project.dto.resp.ProjectDoneRespDTO;
 import com.green.cloud.product.wind.enums.project.ProjectStatusEnum;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
@@ -15,11 +19,14 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
 import javax.annotation.security.PermitAll;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.stream.Collectors;
 
 /**
  * 项目关联关系表：用于AI项目与外部可研项目的关联绑定 控制器
@@ -32,6 +39,9 @@ import java.util.Map;
 public class ProjectRelationController {
 
     private final ProjectRelationService service;
+
+    @Autowired
+    private ProjectApi projectApi;
 
     @ApiOperation("创建项目关联关系表：用于AI项目与外部可研项目的关联绑定")
     @PostMapping("/create")
@@ -71,6 +81,59 @@ public class ProjectRelationController {
         PageResult<ProjectRelationRespDTO> pageResult = service.getProjectRelationPage(pageReqDTO);
         return CommonResult.success(pageResult);
     }
+
+    @ApiOperation(value = "陕西项目查询计算完成的可研项目列表")
+    @PostMapping(value = "/shanxiDoneProject/pageList")
+    @PermitAll
+    public CommonResult<PageResult<ProjectDoneRespDTO>> listShanxiDoneProjectPageList(@RequestBody ProjectDoneReqDTO projectDoneReqDTO){
+        // 1. 入参兜底
+        if (projectDoneReqDTO == null) {
+            return CommonResult.success(PageResult.empty());
+        }
+        // 分页参数兜底
+        if (projectDoneReqDTO.getPageNo() == null || projectDoneReqDTO.getPageNo() < 1) {
+            projectDoneReqDTO.setPageNo(1L);
+        }
+        if (projectDoneReqDTO.getPageSize() == null || projectDoneReqDTO.getPageSize() < 1) {
+            projectDoneReqDTO.setPageSize(10L);
+        }
+
+        ProjectRelationPageReqVO pageReqDTO = new ProjectRelationPageReqVO();
+        pageReqDTO.setCreateType((short) 1);
+        pageReqDTO.setReportProjectStatus(9);
+        pageReqDTO.setPageNo(projectDoneReqDTO.getPageNo());
+        pageReqDTO.setPageSize(projectDoneReqDTO.getPageSize());
+
+        PageResult<ProjectRelationRespDTO> pageResult = service.getProjectRelationPage(pageReqDTO);
+
+        // 2. pageResult / list 为空直接返回空页，避免下游 IN () 异常
+        if (pageResult == null || CollUtil.isEmpty(pageResult.getList())) {
+            return CommonResult.success(PageResult.empty());
+        }
+
+        // 3. 过滤 null 的 reportProjectId
+        List<Long> projectIdList = pageResult.getList().stream()
+                .map(ProjectRelationRespDTO::getReportProjectId)
+                .filter(Objects::nonNull)
+                .distinct()
+                .collect(Collectors.toList());
+
+        if (CollUtil.isEmpty(projectIdList)) {
+            return CommonResult.success(PageResult.empty());
+        }
+
+        projectDoneReqDTO.setProjectIdList(projectIdList);
+
+        // 4. 下游返回兜底
+        CommonResult<PageResult<ProjectDoneRespDTO>> result =
+                projectApi.listShanxiDoneProjectPage(projectDoneReqDTO);
+        if (result == null || result.getData() == null) {
+            return CommonResult.success(PageResult.empty());
+        }
+        return result;
+    }
+
+
 
     @ApiOperation("手动同步可研主要数据")
     @GetMapping("/synAiProjectRelation")
