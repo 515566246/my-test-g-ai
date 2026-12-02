@@ -38,4 +38,13 @@ public interface PostReportDeviceProcessDataMapper extends BaseMapper<PostReport
     int failMesoscaleGeneration(@Param("postReviewId") Long postReviewId,
                                 @Param("errorMsg") String errorMsg,
                                 @Param("updater") String updater);
+
+    int saveMesoscaleAnalysis(@Param("postReviewId") Long postReviewId,
+                              @Param("avg20y") java.math.BigDecimal avg20y,
+                              @Param("originStart") java.time.LocalDateTime originStart,
+                              @Param("originEnd") java.time.LocalDateTime originEnd,
+                              @Param("sliceStart") java.time.LocalDateTime sliceStart,
+                              @Param("sliceEnd") java.time.LocalDateTime sliceEnd,
+                              @Param("dataPointCount") Integer dataPointCount,
+                              @Param("updater") String updater);
 }

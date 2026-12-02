@@ -26,4 +26,5 @@ public class PostReportMesoscaleFile {
     private String objectKey;
     private String publicObjectKey;
     private Integer type;
+    private String reqPointsJson;
 }

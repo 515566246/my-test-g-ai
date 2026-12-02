@@ -219,4 +219,19 @@ public class PostReportDeviceProcessDataServiceImpl implements PostReportDeviceP
         }
         mapper.updateById(entity);
     }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void saveMesoscaleAnalysis(Long postReviewId, BigDecimal avg20y,
+                                      LocalDateTime originStart, LocalDateTime originEnd,
+                                      LocalDateTime sliceStart, LocalDateTime sliceEnd,
+                                      int dataPointCount) {
+        if (postReviewId == null) {
+            return;
+        }
+        int rows = mapper.saveMesoscaleAnalysis(postReviewId, avg20y,
+                originStart, originEnd, sliceStart, sliceEnd, dataPointCount, SYSTEM_UPDATER);
+        log.info("[过程数据] 中尺度分析结果回写, postReviewId={}, avg20y={}, 影响行数={}",
+                postReviewId, avg20y, rows);
+    }
 }

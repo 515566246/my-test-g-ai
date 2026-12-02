@@ -50,4 +50,19 @@
         WHERE post_review_id = #{postReviewId}
           AND deleted = 0
     </update>
+
+    <!-- 回写中尺度分析结果（avg20y、截取区间、数据点数，全场唯一值） -->
+    <update id="saveMesoscaleAnalysis">
+        UPDATE post_report_device_process_data
+        SET meso_avg_wind_speed_20y = #{avg20y},
+        meso_origin_start_time = #{originStart},
+        meso_origin_end_time = #{originEnd},
+        meso_slice_start = #{sliceStart},
+        meso_slice_end = #{sliceEnd},
+        meso_data_point_count = #{dataPointCount},
+        updater = #{updater},
+        update_time = pg_systimestamp()
+        WHERE post_review_id = #{postReviewId}
+        AND deleted = 0
+    </update>
 </mapper>

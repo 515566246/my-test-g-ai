@@ -90,4 +90,9 @@ public interface PostReportDeviceProcessDataService {
      * 更新整体状态：0未开始 1处理中 2成功 3失败。
      */
     void markStatus(Long id, int status, String errorMsg);
+
+    void saveMesoscaleAnalysis(Long postReviewId, java.math.BigDecimal avg20y,
+                               java.time.LocalDateTime originStart, java.time.LocalDateTime originEnd,
+                               java.time.LocalDateTime sliceStart, java.time.LocalDateTime sliceEnd,
+                               int dataPointCount);
 }
