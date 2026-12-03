@@ -16,7 +16,6 @@ public class GeologyParseResultReqDTO {
     private Long sxProjectId;
 
     @ApiModelProperty(value = "解析状态: SUCCESS-解析成功 FAILED-解析失败", required = true)
-    @NotBlank(message = "parseStatus不能为空")
     private GeologyParseStatusEnum parseStatus;
 
     @ApiModelProperty("外部库数据ID(解析成功且外部库已生成数据时传)")
