@@ -13,10 +13,13 @@ import org.springframework.web.util.UriComponentsBuilder;
 
 import javax.annotation.Resource;
 
+import java.util.LinkedHashMap;
+import java.util.Map;
+
 /**
  * 地勘报告解析服务客户端
  * <p>
- * 接口: POST {url}/parse?file={下载链接}&project_id={项目ID}&geology_id={地质数据ID}
+ * 接口: POST {url}/parse，请求体为 JSON：{"file":下载链接, "project_id":项目ID, "geology_id":地质数据ID}
  * 服务端下载文件并解析，2xx 视为受理成功。
  */
 @Slf4j
@@ -55,15 +58,17 @@ public class GeologyParseClient {
         }
         String url = UriComponentsBuilder.fromHttpUrl(baseUrl)
                 .path("/parse")
-                .queryParam("file", fileUrl)
-                .queryParam("project_id", projectId)
-                .queryParam("geology_id", geologyId)
                 .toUriString();
         try {
+            Map<String, Object> body = new LinkedHashMap<>();
+            body.put("file", fileUrl);
+            body.put("project_id", projectId);
+            body.put("geology_id", geologyId);
+
             HttpHeaders headers = new HttpHeaders();
             headers.setContentType(MediaType.APPLICATION_JSON);
-            log.info("[地勘解析] 提交解析任务, url={}, 文件:{} projectId={}, geologyId={}", baseUrl + "/parse",fileUrl, projectId, geologyId);
-            ResponseEntity<String> response = restTemplate.postForEntity(url, new HttpEntity<>(headers), String.class);
+            log.info("[地勘解析] 提交解析任务, url={}, body={}", url, body);
+            ResponseEntity<String> response = restTemplate.postForEntity(url, new HttpEntity<>(body, headers), String.class);
             if (!response.getStatusCode().is2xxSuccessful()) {
                 log.error("[地勘解析] 提交失败, status={}, body={}", response.getStatusCodeValue(), response.getBody());
                 return false;
