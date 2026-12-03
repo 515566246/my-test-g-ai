@@ -62,7 +62,7 @@ public class GeologyParseClient {
         try {
             HttpHeaders headers = new HttpHeaders();
             headers.setContentType(MediaType.APPLICATION_JSON);
-            log.info("[地勘解析] 提交解析任务, url={}, projectId={}, geologyId={}", baseUrl + "/parse", projectId, geologyId);
+            log.info("[地勘解析] 提交解析任务, url={}, 文件:{} projectId={}, geologyId={}", baseUrl + "/parse",fileUrl, projectId, geologyId);
             ResponseEntity<String> response = restTemplate.postForEntity(url, new HttpEntity<>(headers), String.class);
             if (!response.getStatusCode().is2xxSuccessful()) {
                 log.error("[地勘解析] 提交失败, status={}, body={}", response.getStatusCodeValue(), response.getBody());
