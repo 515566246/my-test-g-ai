@@ -11,36 +11,13 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.green.cloud.ai.api.dto.req.PostReviewPageReqVO;
 import com.green.cloud.ai.controller.dto.PostReviewSaveOrUpDateDTO;
-import com.green.cloud.ai.entity.AiProjectReport;
-import com.green.cloud.ai.entity.PostReview;
-import com.green.cloud.ai.entity.PostReviewCompletionSettlementReport;
-import com.green.cloud.ai.entity.PostReviewDevice;
-import com.green.cloud.ai.entity.PostReviewDeviceScadaData;
-import com.green.cloud.ai.entity.PostReviewFile;
-import com.green.cloud.ai.entity.PostReviewFinancialEvaluationBaseData;
-import com.green.cloud.ai.entity.PostReviewInvestmentComparison;
-import com.green.cloud.ai.entity.PostReviewLoanInfo;
-import com.green.cloud.ai.entity.PostReviewMainOperationData;
-import com.green.cloud.ai.entity.PostReviewMonthlyPowerGeneration;
-import com.green.cloud.ai.entity.PostReviewPowerPrice;
-import com.green.cloud.ai.entity.PostReviewTotalCostComparison;
+import com.green.cloud.ai.entity.*;
 import com.green.cloud.ai.enums.PostReviewFileEnum;
 import com.green.cloud.ai.enums.report.ReportSourceTypeEnum;
 import com.green.cloud.ai.enums.report.ReportTypeEnum;
 import com.green.cloud.ai.mapper.PostReviewMapper;
-import com.green.cloud.ai.service.AiProjectReportService;
-import com.green.cloud.ai.service.PostReviewCompletionSettlementReportService;
-import com.green.cloud.ai.service.PostReviewDeviceScadaDataService;
-import com.green.cloud.ai.service.PostReviewDeviceService;
-import com.green.cloud.ai.service.PostReviewFileService;
-import com.green.cloud.ai.service.PostReviewFinancialEvaluationBaseDataService;
-import com.green.cloud.ai.service.PostReviewInvestmentComparisonService;
-import com.green.cloud.ai.service.PostReviewLoanInfoService;
-import com.green.cloud.ai.service.PostReviewMainOperationDataService;
-import com.green.cloud.ai.service.PostReviewMonthlyPowerGenerationService;
-import com.green.cloud.ai.service.PostReviewPowerPriceService;
-import com.green.cloud.ai.service.PostReviewTotalCostComparisonService;
-import com.green.cloud.ai.service.PostReviewService;
+import com.green.cloud.ai.service.*;
+import com.green.cloud.ai.service.postReport.PostReportProcessService;
 import com.green.cloud.framework.common.exception.ServiceException;
 import com.green.cloud.framework.common.pojo.PageResult;
 import com.green.cloud.framework.common.util.json.JsonUtils;
@@ -52,7 +29,6 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.client.RestTemplate;
 
 import javax.annotation.Resource;
-
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -64,14 +40,7 @@ import java.time.LocalDateTime;
 import java.time.YearMonth;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.Date;
-import java.util.HashMap;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
+import java.util.*;
 import java.util.stream.Collectors;
 
 /**
@@ -123,6 +92,8 @@ public class PostReviewServiceImpl extends ServiceImpl<PostReviewMapper, PostRev
 
     @Resource
     private PostReviewLoanInfoService postReviewLoanInfoService;
+    @Resource
+    private PostReportProcessService postReportProcessService;
 
     @Override
     @Transactional
@@ -363,6 +334,7 @@ public class PostReviewServiceImpl extends ServiceImpl<PostReviewMapper, PostRev
         }
         entity.setStatus(1);
         updateById(entity);
+        postReportProcessService.executeAllAsync(id);
     }
 
     /**

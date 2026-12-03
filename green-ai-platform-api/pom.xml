@@ -14,6 +14,7 @@
     <description>业务模块 API，暴露给前端调用</description>
     <properties>
         <maven.deploy.skip>true</maven.deploy.skip>
+        <green-python-common.version>1.1.0-SNAPSHOT</green-python-common.version>
     </properties>
 
     <dependencies>
@@ -136,6 +137,12 @@
             <groupId>org.locationtech.jts</groupId>
             <artifactId>jts-core</artifactId>
             <version>1.19.0</version>
+        </dependency>
+        <!-- python画图服务common包 -->
+        <dependency>
+            <groupId>com.green.cloud</groupId>
+            <artifactId>green-python-common</artifactId>
+            <version>${green-python-common.version}</version>
         </dependency>
 
     </dependencies>

@@ -153,4 +153,10 @@ public class PostReportDeviceProcessData extends BaseEntity {
 
     @Schema(description = "计算完成时间")
     private LocalDateTime calcTime;
+
+    @Schema(description = "图一：理论功率曲线图 objectKey")
+    private String curveImage1Key;
+
+    @Schema(description = "图二：理论+实测功率对比图 objectKey")
+    private String curveImage2Key;
 }

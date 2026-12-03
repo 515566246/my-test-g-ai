@@ -23,4 +23,6 @@ public class PostReportExecuteResultVO {
     private Long costMs;
     /** 给前端直接展示的状态文案 */
     private String statusDesc;
+
+    private Integer chartCount;
 }

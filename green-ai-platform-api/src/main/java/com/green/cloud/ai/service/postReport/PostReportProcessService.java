@@ -77,4 +77,6 @@ public interface PostReportProcessService {
      * @return 状态摘要
      */
     PostReportExecuteResultVO queryStatus(Long postReviewId);
+
+    List<PostReportCurveChartVO> step9BuildCurveChart(Long postReviewId);
 }

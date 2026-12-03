@@ -234,4 +234,16 @@ public class PostReportDeviceProcessDataServiceImpl implements PostReportDeviceP
         log.info("[过程数据] 中尺度分析结果回写, postReviewId={}, avg20y={}, 影响行数={}",
                 postReviewId, avg20y, rows);
     }
+
+    @Override
+    public void saveCurveImage(Long id, String image1Key, String image2Key) {
+        if (id == null) {
+            return;
+        }
+        PostReportDeviceProcessData entity = new PostReportDeviceProcessData()
+                .setId(id)
+                .setCurveImage1Key(image1Key)
+                .setCurveImage2Key(image2Key);
+        mapper.updateById(entity);
+    }
 }

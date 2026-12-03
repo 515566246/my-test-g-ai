@@ -95,4 +95,6 @@ public interface PostReportDeviceProcessDataService {
                                java.time.LocalDateTime originStart, java.time.LocalDateTime originEnd,
                                java.time.LocalDateTime sliceStart, java.time.LocalDateTime sliceEnd,
                                int dataPointCount);
+
+    void saveCurveImage(Long id, String image1Key, String image2Key);
 }

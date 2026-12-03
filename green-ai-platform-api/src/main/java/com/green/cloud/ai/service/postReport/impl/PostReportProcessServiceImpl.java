@@ -10,6 +10,7 @@ import com.green.cloud.ai.entity.PostReviewDeviceScadaData;
 import com.green.cloud.ai.enums.PostReviewFileEnum;
 import com.green.cloud.ai.infrastructure.configuration.PostReportAsyncConfig;
 import com.green.cloud.ai.service.PostReviewService;
+import com.green.cloud.ai.service.postReport.PostReportCurveImageService;
 import com.green.cloud.ai.service.postReport.PostReportDeviceProcessDataService;
 import com.green.cloud.ai.service.postReport.PostReportProcessService;
 import com.green.cloud.ai.service.postReport.support.FullYearTruncator;
@@ -1149,14 +1150,19 @@ public class PostReportProcessServiceImpl implements PostReportProcessService {
             log.info("[全流程] {} 开始", currentStage);
             List<PostReportCurveRow> curveRows = step8BuildCurveTable(postReviewId);
 
+            currentStage = "step9-功率曲线图";
+            log.info("[全流程] {} 开始", currentStage);
+            List<PostReportCurveChartVO> charts = step9BuildCurveChart(postReviewId);
+
             result.setSuccess(true)
                     .setDeviceCount(stats == null ? 0 : stats.size())
                     .setCurveRowCount(curveRows == null ? 0 : curveRows.size())
+                    .setChartCount(charts == null ? 0 : charts.size())
                     .setStatusDesc("执行成功");
             markAllStatus(postReviewId, 2, null);
-            log.info("[全流程] 完成, postReviewId={}, 风机数={}, 表格行数={}, 耗时={}ms",
+            log.info("[全流程] 完成, postReviewId={}, 风机数={}, 表格行数={}, 图表数={}, 耗时={}ms",
                     postReviewId, result.getDeviceCount(), result.getCurveRowCount(),
-                    System.currentTimeMillis() - start);
+                    result.getChartCount(), System.currentTimeMillis() - start);
         } catch (Exception e) {
             log.error("[全流程] 失败, postReviewId={}, stage={}", postReviewId, currentStage, e);
             result.setSuccess(false)
@@ -1211,5 +1217,47 @@ public class PostReportProcessServiceImpl implements PostReportProcessService {
         for (PostReportDeviceProcessData record : processDataService.listByReview(postReviewId)) {
             processDataService.markStatus(record.getId(), status, errorMsg);
         }
+    }
+
+    @Resource
+    private PostReportCurveImageService curveImageService;
+
+    @Override
+    public List<PostReportCurveChartVO> step9BuildCurveChart(Long postReviewId) {
+        if (postReviewId == null) {
+            throw new ServiceException(400, "后评价ID不能为空");
+        }
+        List<PostReportDeviceProcessData> records = processDataService.listByReview(postReviewId);
+        if (CollUtil.isEmpty(records)) {
+            log.warn("[后评价-第九步] 无过程数据, postReviewId={}", postReviewId);
+            return new ArrayList<>();
+        }
+
+        List<PostReportCurveChartVO> results = new ArrayList<>();
+        int index = 0;
+        for (PostReportDeviceProcessData record : records) {
+            index++;
+            if (StrUtil.isBlank(record.getCurveTableJson())) {
+                log.warn("[后评价-第九步] ({}/{}) deviceCode={} 缺少curveTableJson，跳过",
+                        index, records.size(), record.getDeviceCode());
+                continue;
+            }
+            try {
+                PostReportCurveChartVO vo = curveImageService.generateForDevice(postReviewId, record);
+                if (vo != null) {
+                    processDataService.saveCurveImage(record.getId(), vo.getImage1Key(), vo.getImage2Key());
+                    results.add(vo);
+                    log.info("[后评价-第九步] ({}/{}) deviceCode={}, 图一={}, 图二={}",
+                            index, records.size(), record.getDeviceCode(),
+                            vo.getImage1Key(), vo.getImage2Key());
+                }
+            } catch (Exception e) {
+                // 单台失败不中断其他风机
+                log.error("[后评价-第九步] ({}/{}) deviceCode={} 生成图表失败",
+                        index, records.size(), record.getDeviceCode(), e);
+            }
+        }
+        log.info("[后评价-第九步] 完成, postReviewId={}, 成功={}/{}", postReviewId, results.size(), records.size());
+        return results;
     }
 }
