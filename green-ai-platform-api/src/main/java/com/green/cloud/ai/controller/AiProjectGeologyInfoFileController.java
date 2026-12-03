@@ -14,6 +14,7 @@ import io.swagger.annotations.ApiOperation;
 import org.springframework.web.bind.annotation.*;
 
 import javax.annotation.Resource;
+import javax.annotation.security.PermitAll;
 import javax.validation.Valid;
 import java.util.Arrays;
 import java.util.List;
@@ -76,6 +77,7 @@ public class AiProjectGeologyInfoFileController {
 
     @PostMapping("/startParse")
     @ApiOperation("触发解析(首次解析/失败重试), 状态置PARSING")
+    @PermitAll
     public CommonResult<Boolean> startParse(@RequestParam("id") Long id) {
         geologyInfoFileService.startParse(id);
         return CommonResult.success(true);
