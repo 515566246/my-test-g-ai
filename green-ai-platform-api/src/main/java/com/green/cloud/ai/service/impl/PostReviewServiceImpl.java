@@ -88,6 +88,9 @@ public class PostReviewServiceImpl extends ServiceImpl<PostReviewMapper, PostRev
     private PostReviewPowerPriceService postReviewPowerPriceService;
 
     @Resource
+    private PostReviewPowerPriceFinancialService postReviewPowerPriceFinancialService;
+
+    @Resource
     private PostReviewFinancialEvaluationBaseDataService postReviewFinancialEvaluationBaseDataService;
 
     @Resource
@@ -238,12 +241,21 @@ public class PostReviewServiceImpl extends ServiceImpl<PostReviewMapper, PostRev
                     }
                 }
                 break;
-            case PROJECT_POWER_PRICE:
+            case PROJECT_POWER_PRICE_FROM_MARKET:
                 for (PostReviewFile file : files) {
                     try {
                         parsePowerPriceFile(postReviewId, downloadFile(file.getFilePath()));
                     } catch (Exception e) {
                         log.error("解析电量电价文件失败, fileId={}, filePath={}", file.getId(), file.getFilePath(), e);
+                    }
+                }
+                break;
+            case PROJECT_POWER_PRICE_FROM_FINANCE_REPORT:
+                for (PostReviewFile file : files) {
+                    try {
+                        parsePowerPriceFinancialFile(postReviewId, downloadFile(file.getFilePath()));
+                    } catch (Exception e) {
+                        log.error("解析电量电价（财务报表）文件失败, fileId={}, filePath={}", file.getId(), file.getFilePath(), e);
                     }
                 }
                 break;
@@ -312,8 +324,10 @@ public class PostReviewServiceImpl extends ServiceImpl<PostReviewMapper, PostRev
                 return new ArrayList<>(postReviewMainOperationDataService.listByPostReviewId(postReviewId));
             case PROJECT_TOTAL_COST_COMPARISON:
                 return new ArrayList<>(postReviewTotalCostComparisonService.listByPostReviewId(postReviewId));
-            case PROJECT_POWER_PRICE:
+            case PROJECT_POWER_PRICE_FROM_MARKET:
                 return new ArrayList<>(postReviewPowerPriceService.listByPostReviewId(postReviewId));
+            case PROJECT_POWER_PRICE_FROM_FINANCE_REPORT:
+                return new ArrayList<>(postReviewPowerPriceFinancialService.listByPostReviewId(postReviewId));
             case FINANCIAL_EVALUATION_BASE_DATA:
                 return new ArrayList<>(postReviewFinancialEvaluationBaseDataService.listByPostReviewId(postReviewId));
             case LOAN_INFO:
@@ -792,9 +806,16 @@ public class PostReviewServiceImpl extends ServiceImpl<PostReviewMapper, PostRev
      * E列起按表头年份组装数据；有值的列才入库，说明列直接跳过
      */
     private String buildYearDataJson(Map<Integer, ?> headerRow, Map<Integer, ?> dataRow) {
+        return buildYearDataJson(headerRow, dataRow, 4);
+    }
+
+    /**
+     * 按表头年份组装数据，起始列由模板决定；有值的列才入库，说明列直接跳过
+     */
+    private String buildYearDataJson(Map<Integer, ?> headerRow, Map<Integer, ?> dataRow, int startIndex) {
         List<Map<String, Object>> yearDataList = new ArrayList<>();
         int columnCount = Math.max(headerRow == null ? 0 : headerRow.size(), dataRow == null ? 0 : dataRow.size());
-        for (int index = 4; index < columnCount; index++) {
+        for (int index = startIndex; index < columnCount; index++) {
             String year = cell(headerRow, index);
             if (StrUtil.isBlank(year) || year.contains("说明")) {
                 continue;
@@ -810,6 +831,45 @@ public class PostReviewServiceImpl extends ServiceImpl<PostReviewMapper, PostRev
             yearDataList.add(yearData);
         }
         return JsonUtils.toJsonString(yearDataList);
+    }
+
+    /**
+     * 解析项目电量电价（财务报表）：A序号/B项目名称固定，C列起为年份列，年份数据存JSON；
+     * 模板中部分明细行序号为空，仅按项目名称判空
+     */
+    private void parsePowerPriceFinancialFile(Long postReviewId, byte[] fileBytes) {
+        List<Map<Integer, ?>> rows = readExcelWithHeader(fileBytes);
+        if (rows.size() < 2) {
+            return;
+        }
+        Map<Integer, ?> headerRow = rows.get(0);
+
+        Map<String, PostReviewPowerPriceFinancial> existingByKey = new HashMap<>();
+        for (PostReviewPowerPriceFinancial exist : postReviewPowerPriceFinancialService.listByPostReviewId(postReviewId)) {
+            existingByKey.put(financialKey(postReviewId, exist.getItemNo(), exist.getItemName()), exist);
+        }
+
+        List<PostReviewPowerPriceFinancial> dataList = new ArrayList<>();
+        for (int i = 1; i < rows.size(); i++) {
+            Map<Integer, ?> row = rows.get(i);
+            String itemNo = cell(row, 0);
+            String itemName = cell(row, 1);
+            if (StrUtil.isBlank(itemName)) {
+                continue;
+            }
+            PostReviewPowerPriceFinancial data = existingByKey.get(financialKey(postReviewId, itemNo, itemName));
+            if (data == null) {
+                data = new PostReviewPowerPriceFinancial()
+                        .setPostReviewId(postReviewId)
+                        .setItemNo(itemNo)
+                        .setItemName(itemName);
+            }
+            data.setYearDataJson(buildYearDataJson(headerRow, row, 2));
+            dataList.add(data);
+        }
+        if (!dataList.isEmpty()) {
+            postReviewPowerPriceFinancialService.saveOrUpdateBatch(dataList);
+        }
     }
 
     /**
