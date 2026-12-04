@@ -3,7 +3,9 @@ package com.green.cloud.ai.controller;
 import com.green.cloud.ai.api.dto.req.PostReviewPageReqVO;
 import com.green.cloud.ai.controller.dto.PostReviewSaveOrUpDateDTO;
 import com.green.cloud.ai.entity.PostReview;
+import com.green.cloud.ai.entity.PostReviewFile;
 import com.green.cloud.ai.infrastructure.RouteConstant;
+import com.green.cloud.ai.service.PostReviewFileService;
 import com.green.cloud.ai.service.PostReviewService;
 import com.green.cloud.framework.common.pojo.CommonResult;
 import com.green.cloud.framework.common.pojo.PageResult;
@@ -26,6 +28,9 @@ public class PostReviewController {
 
     @Resource
     private PostReviewService postReviewService;
+
+    @Resource
+    private PostReviewFileService postReviewFileService;
 
     @ApiOperation("新增后评价")
     @PostMapping("/create")
@@ -71,5 +76,11 @@ public class PostReviewController {
     public CommonResult<List<Object>> fileData(@RequestParam("postReviewId") Long postReviewId,
                                                @RequestParam("fileType") Integer fileType) {
         return CommonResult.success(postReviewService.listFileDataByType(postReviewId, fileType));
+    }
+
+    @ApiOperation("根据后评价ID查询对应资料文件列表")
+    @GetMapping("/file/list/{postReviewId}")
+    public CommonResult<List<PostReviewFile>> listFiles(@PathVariable("postReviewId") Long postReviewId) {
+        return CommonResult.success(postReviewFileService.listByPostReviewId(postReviewId));
     }
 }
