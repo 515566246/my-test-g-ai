@@ -298,7 +298,7 @@ public class AiProjectGeologyInfoFileServiceImpl extends ServiceImpl<AiProjectGe
         }
         boolean updated = update(Wrappers.<AiProjectGeologyInfoFile>lambdaUpdate()
                 .eq(AiProjectGeologyInfoFile::getAiProjectId, aiProjectId)
-                .eq(AiProjectGeologyInfoFile::getParseStatus, GeologyParseStatusEnum.PARSING.getStatus())
+                //.eq(AiProjectGeologyInfoFile::getParseStatus, GeologyParseStatusEnum.PARSING.getStatus())
                 .set(AiProjectGeologyInfoFile::getParseStatus, status.getStatus())
                 // 解析成功且外部库已生成数据时, 回填外部库数据ID
                 .set(AiProjectGeologyInfoFile::getRefLibraryId,
