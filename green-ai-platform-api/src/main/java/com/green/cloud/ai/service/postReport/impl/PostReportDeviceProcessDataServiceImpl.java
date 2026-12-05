@@ -246,4 +246,16 @@ public class PostReportDeviceProcessDataServiceImpl implements PostReportDeviceP
                 .setCurveImage2Key(image2Key);
         mapper.updateById(entity);
     }
+
+    @Override
+    public void saveExtraCharts(Long id, String generationBarKey, String powerThrustKey) {
+        if (id == null) {
+            return;
+        }
+        PostReportDeviceProcessData entity = new PostReportDeviceProcessData()
+                .setId(id)
+                .setGenerationBarImageKey(generationBarKey)
+                .setPowerThrustImageKey(powerThrustKey);
+        mapper.updateById(entity);
+    }
 }

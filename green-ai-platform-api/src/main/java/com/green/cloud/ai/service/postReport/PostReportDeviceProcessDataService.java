@@ -97,4 +97,6 @@ public interface PostReportDeviceProcessDataService {
                                int dataPointCount);
 
     void saveCurveImage(Long id, String image1Key, String image2Key);
+
+    void saveExtraCharts(Long id, String generationBarKey, String powerThrustKey);
 }

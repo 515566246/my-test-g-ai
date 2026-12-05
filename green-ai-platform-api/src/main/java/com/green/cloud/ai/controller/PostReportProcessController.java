@@ -2,9 +2,7 @@ package com.green.cloud.ai.controller;
 
 import com.green.cloud.ai.service.postReport.PostReportCurveImageService;
 import com.green.cloud.ai.service.postReport.PostReportProcessService;
-import com.green.cloud.ai.service.postReport.vo.PostReportCurveChartVO;
-import com.green.cloud.ai.service.postReport.vo.PostReportCurveRow;
-import com.green.cloud.ai.service.postReport.vo.PostReportExecuteResultVO;
+import com.green.cloud.ai.service.postReport.vo.*;
 import com.green.cloud.framework.common.pojo.CommonResult;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -70,5 +68,39 @@ public class PostReportProcessController {
             @RequestBody List<PostReportCurveRow> rows,
             @RequestParam(value = "postReviewId", required = false) Long postReviewId) {
         return success(postReportCurveImageService.generateForRows(postReviewId, rows));
+    }
+
+    @PostMapping("/generation-bar/{postReviewId}")
+    @Operation(summary = "生成发电量柱状图（每台风机一张）",
+            description = "横轴该风机年平均风速；蓝柱：实测推算年发电量；橙柱：保证推算年发电量。结果回写 generation_bar_image_key")
+    public CommonResult<List<PostReportDeviceImageVO>> generationBar(
+            @PathVariable("postReviewId") Long postReviewId) {
+        return success(postReportCurveImageService.buildGenerationBarCharts(postReviewId));
+    }
+
+    @PostMapping("/generation-bar/preview")
+    @Operation(summary = "发电量柱状图预览（模拟数据）",
+            description = "直接传入单台风机的风速与发电量，不查库")
+    public CommonResult<String> generationBarPreview(
+            @RequestBody GenerationBarPreviewReq req,
+            @RequestParam(value = "postReviewId", required = false) Long postReviewId) {
+        return success(postReportCurveImageService.buildGenerationBarFromData(postReviewId, req));
+    }
+
+    @PostMapping("/power-thrust/{postReviewId}")
+    @Operation(summary = "生成功率-推力对比图（每台风机一张）",
+            description = "左轴：该风机 curve_table_json 的理论功率；右轴：机型库推力系数。结果回写 power_thrust_image_key")
+    public CommonResult<List<PostReportDeviceImageVO>> powerThrust(
+            @PathVariable("postReviewId") Long postReviewId) {
+        return success(postReportCurveImageService.buildPowerThrustCharts(postReviewId));
+    }
+
+    @PostMapping("/power-thrust/preview")
+    @Operation(summary = "功率-推力对比图预览（模拟数据）",
+            description = "直接传入功率曲线点与推力曲线点，不查库；postReviewId 可选，仅用于 objectKey 路径")
+    public CommonResult<String> powerThrustPreview(
+            @RequestBody PowerThrustChartPreviewReq req,
+            @RequestParam(value = "postReviewId", required = false) Long postReviewId) {
+        return success(postReportCurveImageService.buildPowerThrustChartFromData(postReviewId, req));
     }
 }

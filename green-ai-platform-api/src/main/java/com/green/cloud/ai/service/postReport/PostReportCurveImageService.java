@@ -1,8 +1,7 @@
 package com.green.cloud.ai.service.postReport;
 
 import com.green.cloud.ai.entity.PostReportDeviceProcessData;
-import com.green.cloud.ai.service.postReport.vo.PostReportCurveChartVO;
-import com.green.cloud.ai.service.postReport.vo.PostReportCurveRow;
+import com.green.cloud.ai.service.postReport.vo.*;
 
 import java.util.List;
 
@@ -22,4 +21,12 @@ public interface PostReportCurveImageService {
     PostReportCurveChartVO generateForDevice(Long postReviewId, PostReportDeviceProcessData record);
 
     List<PostReportCurveChartVO> generateForRows(Long postReviewId, List<PostReportCurveRow> rows);
+
+    List<PostReportDeviceImageVO> buildGenerationBarCharts(Long postReviewId);
+
+    List<PostReportDeviceImageVO> buildPowerThrustCharts(Long postReviewId);
+
+    String buildPowerThrustChartFromData(Long postReviewId, PowerThrustChartPreviewReq req);
+
+    String buildGenerationBarFromData(Long postReviewId, GenerationBarPreviewReq req);
 }

@@ -4,12 +4,18 @@ import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.StrUtil;
 import com.green.cloud.ai.domain.rpc.ChartRpcDomain;
 import com.green.cloud.ai.entity.PostReportDeviceProcessData;
+import com.green.cloud.ai.entity.PostReview;
+import com.green.cloud.ai.service.PostReviewService;
 import com.green.cloud.ai.service.postReport.PostReportCurveImageService;
-import com.green.cloud.ai.service.postReport.vo.PostReportCurveChartVO;
-import com.green.cloud.ai.service.postReport.vo.PostReportCurveRow;
+import com.green.cloud.ai.service.postReport.PostReportDeviceProcessDataService;
+import com.green.cloud.ai.service.postReport.vo.*;
 import com.green.cloud.framework.common.exception.ServiceException;
 import com.green.cloud.framework.common.util.json.JsonUtils;
 import com.green.cloud.obs.FileManageApi;
+import com.green.cloud.product.basic.api.device.DeviceApi;
+import com.green.cloud.product.basic.api.device.dto.resp.DevicePowerThrustCurveRespDTO;
+import com.green.cloud.python.chart.api.dto.req.CurveChartReqDTO;
+import com.green.cloud.python.chart.api.dto.req.HistogramChartReqDTO;
 import com.green.cloud.python.chart.api.dto.req.PowerCurveChartReqDTO;
 import com.green.cloud.python.chart.api.dto.req.basic.KVReqDTO;
 import com.green.cloud.python.chart.api.dto.req.basic.SeriesReqDTO;
@@ -38,12 +44,25 @@ public class PostReportCurveImageServiceImpl implements PostReportCurveImageServ
 
     private static final String COLOR_THEORY = "#68A6A2";
     private static final String COLOR_MEASURED = "#E6A23C";
+    private static final String COLOR_MEASURED_GEN = "#1890FF";
+    private static final String COLOR_GUARANTEED_GEN = "#FA8C16";
 
     @Resource
     private ChartRpcDomain chartRpcDomain;
 
     @Resource
     private FileManageApi fileManageApi;
+
+
+    @Resource
+    private PostReviewService postReviewService;
+
+    @Resource
+    private PostReportDeviceProcessDataService processDataService;
+
+    @Resource
+    private DeviceApi deviceApi;
+
 
     @Override
     public PostReportCurveChartVO generateForDevice(Long postReviewId, PostReportDeviceProcessData record) {
@@ -289,5 +308,249 @@ public class PostReportCurveImageServiceImpl implements PostReportCurveImageServ
         public void transferTo(File dest) {
             throw new UnsupportedOperationException("transferTo 不支持");
         }
+    }
+
+    @Override
+    public List<PostReportDeviceImageVO> buildGenerationBarCharts(Long postReviewId) {
+        if (postReviewId == null) {
+            throw new ServiceException(400, "后评价ID不能为空");
+        }
+        List<PostReportDeviceProcessData> records = processDataService.listByReview(postReviewId);
+        if (CollUtil.isEmpty(records)) {
+            throw new ServiceException(400, "无过程数据，请先执行全流程");
+        }
+
+        List<PostReportDeviceImageVO> results = new ArrayList<>();
+        int index = 0;
+        for (PostReportDeviceProcessData r : records) {
+            index++;
+            if (r.getScadaAvgWindSpeed() == null
+                    || r.getConvertedGeneration() == null
+                    || r.getGuaranteedGeneration() == null) {
+                log.warn("[发电量柱状图] ({}/{}) deviceCode={} 风速或发电量缺失，跳过",
+                        index, records.size(), r.getDeviceCode());
+                continue;
+            }
+            try {
+                String objectKey = drawGenerationBarForOne(postReviewId, r.getDeviceCode(),
+                        r.getScadaAvgWindSpeed(), r.getConvertedGeneration(), r.getGuaranteedGeneration());
+                processDataService.saveExtraCharts(r.getId(), objectKey, null);
+                results.add(new PostReportDeviceImageVO()
+                        .setDeviceCode(r.getDeviceCode())
+                        .setImageKey(objectKey));
+                log.info("[发电量柱状图] ({}/{}) deviceCode={}, 风速={}, 实测={}, 保证={}, objectKey={}",
+                        index, records.size(), r.getDeviceCode(), r.getScadaAvgWindSpeed(),
+                        r.getConvertedGeneration(), r.getGuaranteedGeneration(), objectKey);
+            } catch (Exception e) {
+                log.error("[发电量柱状图] ({}/{}) deviceCode={} 失败",
+                        index, records.size(), r.getDeviceCode(), e);
+            }
+        }
+        log.info("[发电量柱状图] 完成, postReviewId={}, 成功={}/{}", postReviewId, results.size(), records.size());
+        return results;
+    }
+
+
+    /**
+     * String 类型 K 的 KV 构造，供直方图使用。
+     */
+    private KVReqDTO<String> toKvString(String k, BigDecimal v) {
+        KVReqDTO<String> kv = new KVReqDTO<>();
+        kv.setK(k);
+        kv.setV(v);
+        return kv;
+    }
+
+    @Override
+    public List<PostReportDeviceImageVO> buildPowerThrustCharts(Long postReviewId) {
+        if (postReviewId == null) {
+            throw new ServiceException(400, "后评价ID不能为空");
+        }
+        PostReview postReview = postReviewService.getById(postReviewId);
+        if (postReview == null) {
+            throw new ServiceException(400, "后评价不存在: " + postReviewId);
+        }
+        String modelCode = postReview.getDeviceCode();
+        if (StrUtil.isBlank(modelCode)) {
+            throw new ServiceException(400, "后评价未配置机型编号: " + postReviewId);
+        }
+
+        // 机型库推力曲线（全场一份，只取一次）
+        DevicePowerThrustCurveRespDTO curveResp;
+        try {
+            curveResp = deviceApi.getCurveByCode(modelCode).getCheckedData();
+        } catch (Exception e) {
+            log.error("[功率-推力图] 调机型库曲线失败, modelCode={}", modelCode, e);
+            throw new ServiceException(500, "获取机型库曲线失败: " + e.getMessage());
+        }
+        if (curveResp == null || CollUtil.isEmpty(curveResp.getThrustDetail())) {
+            throw new ServiceException(500, "机型推力曲线为空: " + modelCode);
+        }
+        List<KVReqDTO<Integer>> thrustValues = curveResp.getThrustDetail().stream()
+                .filter(d -> d.getWs() != null && d.getVal() != null)
+                .sorted(Comparator.comparing(DevicePowerThrustCurveRespDTO.CurveDetailRespDTO::getWs))
+                .map(d -> toKvInt(d.getWs().intValue(), d.getVal()))
+                .collect(Collectors.toList());
+        if (thrustValues.isEmpty()) {
+            throw new ServiceException(500, "机型推力系数无有效数据: " + modelCode);
+        }
+
+        List<PostReportDeviceProcessData> records = processDataService.listByReview(postReviewId);
+        List<PostReportDeviceImageVO> results = new ArrayList<>();
+        int index = 0;
+        for (PostReportDeviceProcessData r : records) {
+            index++;
+            if (StrUtil.isBlank(r.getCurveTableJson())) {
+                log.warn("[功率-推力图] ({}/{}) deviceCode={} 缺少curve_table_json，跳过",
+                        index, records.size(), r.getDeviceCode());
+                continue;
+            }
+            try {
+                List<PostReportCurveRow> rows = JsonUtils.parseArray(r.getCurveTableJson(), PostReportCurveRow.class);
+                List<KVReqDTO<Integer>> powerValues = rows.stream()
+                        .filter(row -> row.getHubWindSpeed() != null && row.getTheoryPower() != null)
+                        .sorted(Comparator.comparing(PostReportCurveRow::getHubWindSpeed))
+                        .map(row -> toKvInt(row.getHubWindSpeed().intValue(), row.getTheoryPower()))
+                        .collect(Collectors.toList());
+                if (powerValues.isEmpty()) {
+                    log.warn("[功率-推力图] ({}/{}) deviceCode={} 理论功率为空，跳过",
+                            index, records.size(), r.getDeviceCode());
+                    continue;
+                }
+                String objectKey = buildObjectKey(postReviewId, r.getDeviceCode(), "power_thrust");
+                doDrawPowerThrustChart(objectKey, powerValues, thrustValues);
+                processDataService.saveExtraCharts(r.getId(), null, objectKey);
+                results.add(new PostReportDeviceImageVO()
+                        .setDeviceCode(r.getDeviceCode())
+                        .setImageKey(objectKey));
+                log.info("[功率-推力图] ({}/{}) deviceCode={}, 功率点数={}, 推力点数={}, objectKey={}",
+                        index, records.size(), r.getDeviceCode(), powerValues.size(), thrustValues.size(), objectKey);
+            } catch (Exception e) {
+                log.error("[功率-推力图] ({}/{}) deviceCode={} 失败",
+                        index, records.size(), r.getDeviceCode(), e);
+            }
+        }
+        log.info("[功率-推力图] 完成, postReviewId={}, 成功={}/{}", postReviewId, results.size(), records.size());
+        return results;
+    }
+
+    @Override
+    public String buildPowerThrustChartFromData(Long postReviewId, PowerThrustChartPreviewReq req) {
+        if (req == null || CollUtil.isEmpty(req.getPowerCurve()) || CollUtil.isEmpty(req.getThrustCurve())) {
+            throw new ServiceException(400, "功率曲线和推力曲线均不能为空");
+        }
+        List<KVReqDTO<Integer>> powerValues = req.getPowerCurve().stream()
+                .filter(p -> p.getWs() != null && p.getVal() != null)
+                .sorted(Comparator.comparing(PowerThrustChartPreviewReq.CurvePoint::getWs))
+                .map(p -> toKvInt(p.getWs().intValue(), p.getVal()))
+                .collect(Collectors.toList());
+        List<KVReqDTO<Integer>> thrustValues = req.getThrustCurve().stream()
+                .filter(p -> p.getWs() != null && p.getVal() != null)
+                .sorted(Comparator.comparing(PowerThrustChartPreviewReq.CurvePoint::getWs))
+                .map(p -> toKvInt(p.getWs().intValue(), p.getVal()))
+                .collect(Collectors.toList());
+        if (powerValues.isEmpty() || thrustValues.isEmpty()) {
+            throw new ServiceException(400, "过滤后功率或推力数据为空");
+        }
+
+        Long rid = postReviewId == null ? 0L : postReviewId;
+        String objectKey = buildObjectKey(rid, "ALL", "power_thrust_preview");
+        return doDrawPowerThrustChart(objectKey, powerValues, thrustValues);
+    }
+
+    /**
+     * 组装双 Y 轴曲线并上传。
+     * <p>左轴：功率（kW）；右轴：推力系数。
+     */
+    private String doDrawPowerThrustChart(String objectKey,
+                                          List<KVReqDTO<Integer>> powerValues,
+                                          List<KVReqDTO<Integer>> thrustValues) {
+        SeriesReqDTO<Integer> powerSeries = new SeriesReqDTO<>();
+        powerSeries.setName("理论功率");
+        powerSeries.setColor(COLOR_THEORY);
+        powerSeries.setValues(powerValues);
+
+        SeriesReqDTO<Integer> thrustSeries = new SeriesReqDTO<>();
+        thrustSeries.setName("推力系数");
+        thrustSeries.setColor(COLOR_MEASURED);
+        thrustSeries.setValues(thrustValues);
+
+        CurveChartReqDTO req = new CurveChartReqDTO();
+        req.setXLabel("风速（m/s）");
+        req.setYLabel("功率（kW）");
+        req.setY2Label("推力系数");
+        req.setShowLegend(true);
+        req.setSeries(List.of(powerSeries, thrustSeries));
+
+        ChartRespDTO resp;
+        try {
+            resp = chartRpcDomain.drawCurveChart(req);
+        } catch (Exception e) {
+            log.error("[功率-推力图] 调用图表服务失败", e);
+            throw new ServiceException(500, "图表服务调用失败: " + e.getMessage());
+        }
+        if (resp == null || StrUtil.isBlank(resp.getImage())) {
+            throw new ServiceException(500, "功率-推力图生成失败：图表服务返回空");
+        }
+        uploadImage(resp.getImage(), objectKey);
+        log.info("[功率-推力图] 完成, objectKey={}, 功率点数={}, 推力点数={}",
+                objectKey, powerValues.size(), thrustValues.size());
+        return objectKey;
+    }
+
+    /**
+     * Integer 类型 K 的 KV 构造，供双 Y 轴曲线图使用。
+     */
+    private KVReqDTO<Integer> toKvInt(Integer k, BigDecimal v) {
+        KVReqDTO<Integer> kv = new KVReqDTO<>();
+        kv.setK(k);
+        kv.setV(v);
+        return kv;
+    }
+
+    @Override
+    public String buildGenerationBarFromData(Long postReviewId, GenerationBarPreviewReq req) {
+        if (req == null || req.getConvertedGeneration() == null || req.getGuaranteedGeneration() == null) {
+            throw new ServiceException(400, "实测推算/保证推算年发电量不能为空");
+        }
+        if (req.getScadaAvgWindSpeed() == null) {
+            throw new ServiceException(400, "年平均风速不能为空");
+        }
+        Long rid = postReviewId == null ? 0L : postReviewId;
+        String deviceCode = StrUtil.isBlank(req.getDeviceCode()) ? "PREVIEW" : req.getDeviceCode();
+        return drawGenerationBarForOne(rid, deviceCode,
+                req.getScadaAvgWindSpeed(), req.getConvertedGeneration(), req.getGuaranteedGeneration());
+    }
+
+    /**
+     * 单台风机发电量柱状图：横轴该风机风速，两根柱子对比。
+     */
+    private String drawGenerationBarForOne(Long postReviewId, String deviceCode,
+                                           BigDecimal avgSpeed, BigDecimal measuredGen, BigDecimal guaranteedGen) {
+        String speedLabel = avgSpeed.stripTrailingZeros().toPlainString();
+
+        SeriesReqDTO<String> s1 = new SeriesReqDTO<>();
+        s1.setName("实测推算年发电量");
+        s1.setColor(COLOR_MEASURED_GEN);
+        s1.setValues(List.of(toKvString(speedLabel, measuredGen)));
+
+        SeriesReqDTO<String> s2 = new SeriesReqDTO<>();
+        s2.setName("保证推算年发电量");
+        s2.setColor(COLOR_GUARANTEED_GEN);
+        s2.setValues(List.of(toKvString(speedLabel, guaranteedGen)));
+
+        HistogramChartReqDTO req = new HistogramChartReqDTO();
+        req.setXLabel("年平均风速（m/s）");
+        req.setYLabel("年发电量（MWh）");
+        req.setShowLegend(true);
+        req.setSeries(List.of(s1, s2));
+
+        ChartRespDTO resp = chartRpcDomain.drawHistogramChart(req);
+        if (resp == null || StrUtil.isBlank(resp.getImage())) {
+            throw new ServiceException(500, "柱状图生成失败, deviceCode=" + deviceCode);
+        }
+        String objectKey = buildObjectKey(postReviewId, deviceCode, "generation_bar");
+        uploadImage(resp.getImage(), objectKey);
+        return objectKey;
     }
 }

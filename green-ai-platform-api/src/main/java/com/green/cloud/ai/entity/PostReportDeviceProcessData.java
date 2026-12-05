@@ -159,4 +159,10 @@ public class PostReportDeviceProcessData extends BaseEntity {
 
     @Schema(description = "图二：理论+实测功率对比图 objectKey")
     private String curveImage2Key;
+
+    @Schema(description = "发电量柱状图 objectKey（每台风机一张）")
+    private String generationBarImageKey;
+
+    @Schema(description = "功率-推力对比图 objectKey（每台风机一张）")
+    private String powerThrustImageKey;
 }
