@@ -88,4 +88,7 @@ public class AiProjectFileSaveReqVO {
 
     @Schema(description = "备注", example = "文件清晰度一般")
     private String notes;
+
+    @Schema(description = "项目阶段编码（如 PROJECT_INITIATION、FEASIBILITY_REVIEW、INVESTMENT_DECISION）", example = "PROJECT_INITIATION")
+    private String projectStage;
 }

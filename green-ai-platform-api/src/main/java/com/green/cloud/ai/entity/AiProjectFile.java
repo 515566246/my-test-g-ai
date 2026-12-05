@@ -133,4 +133,7 @@ public class AiProjectFile extends BaseEntity {
 
     @Schema(description = "关联报告ID，对应可研 report.id")
     private Long reportId;
+
+    @Schema(description = "项目阶段编码（如 PROJECT_INITIATION、FEASIBILITY_REVIEW、INVESTMENT_DECISION）", example = "PROJECT_INITIATION")
+    private String projectStage;
 }

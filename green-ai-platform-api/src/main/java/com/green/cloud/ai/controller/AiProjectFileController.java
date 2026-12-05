@@ -83,7 +83,16 @@ public class AiProjectFileController {
     @ApiOperation("5. 批量新增上传文件")
     @PostMapping("/upload-batch")
     @PermitAll
-    public CommonResult<List<Long>> uploadFileBatch(@RequestBody List<AiProjectFileSaveReqVO> createReqList) {
+    public CommonResult<List<Long>> uploadFileBatch(@RequestBody List<AiProjectFileSaveReqVO> createReqList,
+                                                    @RequestParam(value = "projectStage", required = false) String projectStage) {
+        String stage = (projectStage == null || projectStage.trim().isEmpty()) ? null : projectStage.trim();
+        if (createReqList != null) {
+            for (AiProjectFileSaveReqVO reqVO : createReqList) {
+                if (reqVO.getProjectStage() == null || reqVO.getProjectStage().trim().isEmpty()) {
+                    reqVO.setProjectStage(stage);
+                }
+            }
+        }
         return CommonResult.success(service.createAiProjectFileBatch(createReqList));
     }
 

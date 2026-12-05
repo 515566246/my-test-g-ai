@@ -115,6 +115,10 @@ public class AiProjectFileServiceImpl extends ServiceImpl<AiProjectFileMapper, A
         validateFileTypeTagUnique(updateReqVO.getAiProjectId(), updateReqVO.getFirstBusinessTitle(), updateReqVO.getFileTypeTag(), updateReqVO.getId());
 
         AiProjectFile entity = BeanUtil.copyProperties(updateReqVO, AiProjectFile.class);
+        // projectStage 传入才维护，不传（null 或空串）不维护
+        if (StrUtil.isBlank(updateReqVO.getProjectStage())) {
+            entity.setProjectStage(null);
+        }
         baseMapper.updateById(entity);
     }
 
@@ -203,7 +207,12 @@ public class AiProjectFileServiceImpl extends ServiceImpl<AiProjectFileMapper, A
             // 2. 对象转换
             AiProjectFile entity = BeanUtil.copyProperties(updateReqVO, AiProjectFile.class);
 
-            // 3. 更新数据库
+            // 3. projectStage 传入才维护，不传（null 或空串）不维护
+            if (StrUtil.isBlank(updateReqVO.getProjectStage())) {
+                entity.setProjectStage(null);
+            }
+
+            // 4. 更新数据库
             baseMapper.updateById(entity);
         }
     }
