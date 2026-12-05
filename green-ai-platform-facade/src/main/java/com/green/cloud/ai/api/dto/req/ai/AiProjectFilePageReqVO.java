@@ -57,4 +57,9 @@ public class AiProjectFilePageReqVO extends PageParam {
 
     @Schema(description = "项目阶段编码（如 PROJECT_INITIATION、FEASIBILITY_REVIEW、INVESTMENT_DECISION）", example = "PROJECT_INITIATION")
     private String projectStage;
+    /**
+     * 关联项目ID (必填)
+     */
+    private Long aiProjectId;
+
 }

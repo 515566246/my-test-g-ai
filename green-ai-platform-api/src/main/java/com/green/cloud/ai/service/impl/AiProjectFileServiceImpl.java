@@ -84,6 +84,7 @@ public class AiProjectFileServiceImpl extends ServiceImpl<AiProjectFileMapper, A
         queryWrapper.eqIfPresent(AiProjectFile::getAssignedUploadTime, pageQuery.getAssignedUploadTime());
         queryWrapper.eqIfPresent(AiProjectFile::getRecognitionContent, pageQuery.getRecognitionContent());
         queryWrapper.eqIfPresent(AiProjectFile::getNotes, pageQuery.getNotes());
+        queryWrapper.eqIfPresent(AiProjectFile::getAiProjectId, pageQuery.getAiProjectId());
 
 
         PageResult<AiProjectFile> selectPageResult = baseMapper.selectPage(pageQuery, queryWrapper);
