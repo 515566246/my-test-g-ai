@@ -5,7 +5,7 @@ package com.green.cloud.ai.infrastructure.enums;
  */
 public enum BidReportDictEnum {
 
-    YEAR_2026("2026", "2026-01-01", "2026年竞配报告.pdf", "XX公司", "XX〔2026〕1号", "template_2026.docx");
+    YEAR_2026("2026", "2026-06-11", "陕西省发展和改革委员会关于开展陕西省2026年风电光伏发电项目开发建设有关工作的通知.pdf", "陕西省发展和改革委员会", "陕发改能新能源〔2026〕799号", "陕西省发展和改革委员会关于开展陕西省2026年风电光伏发电项目开发建设有关工作的通知.pdf");
 
     /** 年份（作为唯一标识） */
     private final String year;
