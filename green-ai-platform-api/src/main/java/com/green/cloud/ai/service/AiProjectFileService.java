@@ -73,4 +73,6 @@ public interface AiProjectFileService extends IService<AiProjectFile>{
      * @return 任务编号 taskNo（即生成文件的 fileId，前端可用于删除/替换定位）
      */
     String startGenerate(Long id);
+
+    List<AiProjectFileRespDTO> getListByProjectIdAndStage(Long aiProjectId, String projectStage, String firstBusinessTitle);
 }

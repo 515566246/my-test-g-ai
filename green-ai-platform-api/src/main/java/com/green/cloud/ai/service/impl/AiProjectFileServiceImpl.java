@@ -73,6 +73,7 @@ public class AiProjectFileServiceImpl extends ServiceImpl<AiProjectFileMapper, A
 
 
         queryWrapper.eqIfPresent(AiProjectFile::getId, pageQuery.getId());
+        queryWrapper.eqIfPresent(AiProjectFile::getProjectStage, pageQuery.getProjectStage());
         queryWrapper.eqIfPresent(AiProjectFile::getFirstBusinessTitle, pageQuery.getFirstBusinessTitle());
         queryWrapper.eqIfPresent(AiProjectFile::getSecondaryBusinessTitle, pageQuery.getSecondaryBusinessTitle());
         queryWrapper.eqIfPresent(AiProjectFile::getFileTypeTag, pageQuery.getFileTypeTag());
@@ -431,4 +432,24 @@ private String resolveReportTypeFromFileTypeTag(String fileTypeTag) {
     }
     return null;
 }
+
+    @Transactional
+    @Override
+    public List<AiProjectFileRespDTO> getListByProjectIdAndStage(Long aiProjectId, String projectStage, String firstBusinessTitle) {
+        LambdaQueryWrapperX<AiProjectFile> wrapper = new LambdaQueryWrapperX<>();
+        wrapper.eq(AiProjectFile::getAiProjectId, aiProjectId);
+        wrapper.eqIfPresent(AiProjectFile::getProjectStage, projectStage);
+        wrapper.eqIfPresent(AiProjectFile::getFirstBusinessTitle, firstBusinessTitle);
+        wrapper.orderByDesc(AiProjectFile::getCreateTime);
+
+        List<AiProjectFile> list = baseMapper.selectList(wrapper);
+        if (CollUtil.isEmpty(list)) {
+            ProjectStageFileEnum fileEnum = ProjectStageFileEnum.fromCodeOrDesc(firstBusinessTitle);
+            if (fileEnum != null) {
+                initByConfigDataParentId(aiProjectId, fileEnum.getCode(), "必要文件", fileEnum.getConfigDataId());
+            }
+        }
+        list = baseMapper.selectList(wrapper);
+        return BeanUtil.copyToList(list, AiProjectFileRespDTO.class);
+    }
 }

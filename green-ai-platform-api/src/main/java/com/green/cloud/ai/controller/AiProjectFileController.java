@@ -62,8 +62,9 @@ public class AiProjectFileController {
     @PermitAll
     public CommonResult<List<AiProjectFileRespDTO>> listByProject(
             @RequestParam("aiProjectId") Long aiProjectId,
-            @RequestParam(value = "firstBusinessTitle", required = false) String firstBusinessTitle) {
-        List<AiProjectFileRespDTO> list = service.getListByProjectIdAndStage(aiProjectId, firstBusinessTitle);
+            @RequestParam(value = "firstBusinessTitle", required = false) String firstBusinessTitle,
+            @RequestParam(value = "projectStage", required = false) String projectStage) {
+        List<AiProjectFileRespDTO> list = service.getListByProjectIdAndStage(aiProjectId, projectStage, firstBusinessTitle);
         return CommonResult.success(list);
     }
 
