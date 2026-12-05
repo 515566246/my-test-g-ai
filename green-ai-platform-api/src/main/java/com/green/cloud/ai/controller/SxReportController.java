@@ -72,9 +72,9 @@ public class SxReportController {
         }
         // 新增字段：申请公司、请示公司、联系人信息
         params.put("${SX_apply_company_id}", req.getApplyCompanyId());
-        params.put("${SX_apply_company_name}", req.getApplyCompanyName());
+        params.put("${companyName}", req.getApplyCompanyName());
         params.put("${SX_request_company_id}", req.getRequestCompanyId());
-        params.put("${SX_request_company_name}", req.getRequestCompanyName());
+        params.put("${requestCompanyName}", req.getRequestCompanyName());
         params.put("${SX_contact_name}", req.getContactName());
         params.put("${SX_contact_phone}", req.getContactPhone());
         return CommonResult.success(resp);
