@@ -30,6 +30,8 @@ public enum ReportTypeEnum {
     INVESTMENT_REVIEW_NOTICE("INVESTMENT_REVIEW_NOTICE", "投审会通知文件"),
     /** 项目承诺书文件 */
     PROJECT_COMMITMENT("PROJECT_COMMITMENT", "项目承诺书文件"),
+    /** 请示文件 */
+    REQUEST("REQUEST", "请示文件"),
     /** 后评价报告 */
     POST_EVALUATION("POST_EVALUATION", "后评价报告");
 
