@@ -204,7 +204,7 @@ public class ProjectRelationServiceImpl extends ServiceImpl<ProjectRelationMappe
     String reportUrl = null;
     ProjectReportRespDTO projectReport = productProjectReportApi.getByProjectId(reportProjectId).getCheckedData();
     if (!Objects.isNull(projectReport)) {
-        reportUrl = projectReport.getWordReportPath();
+        reportUrl = projectReport.getPdfReportPath();
     }
 
     this.update(Wrappers.lambdaUpdate(ProjectRelation.class)
