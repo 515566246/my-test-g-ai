@@ -174,8 +174,11 @@ public class AiProjectReturnScheduledTask {
         if (itemType == null || projectStatus == null) {
             return false;
         }
-        if (itemType.equals(ProjectTypeEnum.PROPOSAL_PROJECT.getCode()) || itemType.equals(ProjectTypeEnum.WIND_POWER_PROJECT_5.getCode())) {
+        if (itemType.equals(ProjectTypeEnum.WIND_POWER_PROJECT_5.getCode())) {
             return projectStatus.equals(ProjectStatusEnum.CALCULATION_COMPLETED.getStatusCode());
+        }
+        if (itemType.equals(ProjectTypeEnum.PROPOSAL_PROJECT.getCode())) {
+            return projectStatus.equals(ProjectStatusEnum.COMPLETED.getStatusCode());
         }
         if (itemType.equals(ProjectTypeEnum.WIND_POWER_PROJECT.getCode()) || itemType.equals(ProjectTypeEnum.WIND_POWER_PROJECT_2.getCode()) ) {
             return projectStatus.equals(ProjectStatusEnum.COMPLETED.getStatusCode()) || projectStatus.equals(ProjectStatusEnum.CALCULATION_COMPLETED.getStatusCode());
