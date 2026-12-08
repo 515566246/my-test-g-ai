@@ -541,12 +541,22 @@ public class AiProjectReportServiceImpl implements AiProjectReportService {
     @Resource
     private ReportParseResultHandlerFactory reportParseResultHandlerFactory;
 
+    /** 需要走三方解析的报告类型；新增类型只改这里 */
+    private static final Set<String> PARSE_REPORT_TYPES =
+            Collections.singleton(ReportTypeEnum.FEASIBILITY_STUDY.getCode());
+
+    private boolean needParse(String reportType) {
+        return PARSE_REPORT_TYPES.contains(reportType);
+    }
+
     @Override
     @Transactional(rollbackFor = Exception.class)
     public Long uploadReport(UploadReportReqDTO reqVO) {
         if (ReportTypeEnum.getByCode(reqVO.getReportType()) == null) {
             throw new ServiceException(400,"非法的报告类型: " + reqVO.getReportType());
         }
+        boolean needParse = needParse(reqVO.getReportType());
+        // ===== 一次性构造：按 needParse 直接落终态或待解析态 =====
         AiProjectReport entity = new AiProjectReport();
         entity.setAiProjectId(reqVO.getAiProjectId());
         entity.setReportType(reqVO.getReportType());
@@ -556,11 +566,24 @@ public class AiProjectReportServiceImpl implements AiProjectReportService {
         entity.setFileSuffix(reqVO.getFileSuffix());
         entity.setFileSize(reqVO.getFileSize());
         entity.setRemark(reqVO.getRemark());
-        entity.setStatus(ReportStatusEnum.PENDING_PARSE.getCode());
-        entity.setParseStatus(ReportParseStatusEnum.PENDING.getCode());
         entity.setIsSelected(false);
+        if (needParse) {
+            entity.setStatus(ReportStatusEnum.PENDING_PARSE.getCode());
+            entity.setParseStatus(ReportParseStatusEnum.PENDING.getCode());
+        } else {
+            entity.setStatus(ReportStatusEnum.COMPLETED.getCode());
+            entity.setParseStatus(ReportParseStatusEnum.NOT_REQUIRED.getCode());
+        }
         reportMapper.insert(entity);
         Long reportId = entity.getId();
+
+        // ===== 无需解析：已落终态，直接返回，不提交解析任务 =====
+        if (!needParse) {
+            log.info("[报告上传] 类型无需解析, 直接完成, reportId={}, reportType={}, status=COMPLETED, parseStatus=NOT_REQUIRED",
+                    reportId, reqVO.getReportType());
+            return reportId;
+        }
+        // ===== 需要解析：保持原有 PENDING -> PARSING -> 回调 流程 =====
         log.info("[报告上传] 创建报告成功, reportId={}, aiProjectId={}, reportType={}",
                 reportId, reqVO.getAiProjectId(), reqVO.getReportType());
         ParseSubmitReqDTO submit = ParseSubmitReqDTO.builder()
