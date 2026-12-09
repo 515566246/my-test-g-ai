@@ -98,4 +98,42 @@ public class SxProjectAddressBuilder {
         }
         return sb.toString();
     }
+
+    public String buildDistrictTown(AiProject project) {
+        if (project == null) {
+            return "";
+        }
+        List<WindTurbinePointDTO> points = project.getWindTurbinePoints();
+        if (points == null || points.isEmpty()) {
+            return "";
+        }
+        // 结构：县区 -> LinkedHashSet<乡镇>（保持顺序且去重）
+        Map<String, LinkedHashSet<String>> districtTownMap = new LinkedHashMap<>();
+        for (WindTurbinePointDTO p : points) {
+            if (p == null || p.getLongitude() == null || p.getLatitude() == null) {
+                continue;
+            }
+            TianDituQueryService.SxTianDituResult r =
+                    tianDituQueryService.reverse(p.getLongitude(), p.getLatitude());
+            if (r == null) {
+                continue;
+            }
+            String district = nvl(r.district);
+            if (district.isEmpty()) {
+                continue;
+            }
+            districtTownMap.computeIfAbsent(district, k -> new LinkedHashSet<>()).add(nvl(r.town));
+        }
+        List<String> segments = new ArrayList<>();
+        for (Map.Entry<String, LinkedHashSet<String>> e : districtTownMap.entrySet()) {
+            List<String> towns = new ArrayList<>(e.getValue());
+            towns.removeIf(String::isEmpty);
+            if (towns.isEmpty()) {
+                segments.add(e.getKey());
+            } else {
+                segments.add(e.getKey() + String.join("、", towns));
+            }
+        }
+        return String.join("、", segments);
+    }
 }

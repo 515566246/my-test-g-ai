@@ -101,11 +101,12 @@ public class SxReportParamServiceImpl implements SxReportParamService {
         common.put(SxReportKey.TOTAL_INVESTMENT,
                 investmentFormatter.formatTotalInvestment(req.getTotalInvestment(),
                         fs.get("${total_investment_in_project}")));
+        // 项目地址：平台"省+市+县区+乡镇" + 用户输入追加
         String projectAddress = projectAddressBuilder.buildProvinceCityDistrictTown(project, req.getSiteSelectionContent());
         common.put(SxReportKey.SX_PROJECT_ADDRESS, projectAddress);
-        String detailedAddress = isBlank(req.getSiteSelectionContent())
-                ? buildDetailedAddress(projectAddress, project, fs)
-                : req.getSiteSelectionContent();
+        // 项目详细选址：地址段用纯平台"县区+乡镇"，始终由后端模板生成
+        String districtTownAddress = projectAddressBuilder.buildDistrictTown(project);
+        String detailedAddress = buildDetailedAddress(districtTownAddress, project, fs);
         common.put(SxReportKey.SX_PROJECT_DETAILED_ADDRESS, detailedAddress);
         common.put(SxReportKey.SX_SITE_SELECTION_TYPE, req.getSiteSelectionType());
         common.put(SxReportKey.DISTRICT_SITE_BELONGS, fs.get(SxReportKey.SX_BELONGING_CITY));
@@ -152,12 +153,16 @@ public class SxReportParamServiceImpl implements SxReportParamService {
      * @return 组装后的详细选址字符串
      */
     private String buildDetailedAddress(String projectAddress, AiProject project, Map<String, String> fs) {
-        String area = investmentFormatter.sumLandArea(
-                fs.get("${permanent_land_wind_farms"),
-                fs.get("${long_term_leasing_wind_farms"),
+        String area = sumMu(
+                fs.get("${permanent_land_wind_farms}"),
+                fs.get("${long_term_leasing_wind_farms}"),
                 fs.get("${temporary_lease_wind_farm_land}"));
-        int turbineCount = (project.getWindTurbinePoints() == null)
-                ? 0 : project.getWindTurbinePoints().size();
+        int turbineCount = 0;
+        if (project.getWindTurbinePoints() == null) {
+            log.warn("[SX报告-详细选址] 风电项目风机点位为空, aiProjectId={}", project.getId());
+        } else {
+            turbineCount = project.getWindTurbinePoints().size();
+        }
         return String.format(
                 "%s。申请用地面积（%s亩），涉及风机点位%d个。" +
                         "依据最新年度（2023年）国土变更调查数据库，土地利用现状情况为农用地（%s亩）（均为园地）。" +
@@ -474,5 +479,68 @@ public class SxReportParamServiceImpl implements SxReportParamService {
      */
     private boolean isBlank(String s) {
         return s == null || s.trim().isEmpty();
+    }
+    // @action: replace
+// @file: SxReportParamServiceImpl.java
+// @package: com.green.cloud.ai.service.sxreport
+// @module: green-ai-platform-api
+// @anchor: private String extractMu(String raw)
+    /**
+     * 三个用地面积参数累加，返回总亩数
+     * <p>
+     * 每个参数先解析"亩"前数字，再 BigDecimal 累加，最后去尾零输出。
+     * 例如：
+     * <ul>
+     *     <li>"28389.12 m²（42.584 亩）" → 42.584</li>
+     *     <li>"185328.68 m²（277.993 亩）" → 277.993</li>
+     *     <li>"208030.9 m²（312.046 亩）" → 312.046</li>
+     *     <li>累加结果 → "632.623"</li>
+     * </ul>
+     *
+     * @param values 原始面积字符串
+     * @return 总亩数（字符串，无单位）
+     */
+    private String sumMu(String... values) {
+        java.math.BigDecimal total = java.math.BigDecimal.ZERO;
+        for (String v : values) {
+            java.math.BigDecimal mu = parseMu(v);
+            if (mu != null) {
+                total = total.add(mu);
+            }
+        }
+        return total.stripTrailingZeros().toPlainString();
+    }
+
+    /**
+     * 从"208030.9 m²（312.046 亩）"格式中解析亩数
+     * <p>
+     * 规则：
+     * <ul>
+     *     <li>优先用正则提取"亩"前面的数字；</li>
+     *     <li>没有"亩"字时，尝试当纯数字解析；</li>
+     *     <li>无法解析返回 null，由调用方按 0 处理。</li>
+     * </ul>
+     *
+     * @param raw 原始值
+     * @return 亩数 BigDecimal；无法解析返回 null
+     */
+    private java.math.BigDecimal parseMu(String raw) {
+        if (raw == null || raw.trim().isEmpty()) {
+            return null;
+        }
+        java.util.regex.Matcher matcher =
+                java.util.regex.Pattern.compile("([\\d.]+)\\s*亩").matcher(raw);
+        if (matcher.find()) {
+            try {
+                return new java.math.BigDecimal(matcher.group(1));
+            } catch (NumberFormatException e) {
+                return null;
+            }
+        }
+        try {
+            return new java.math.BigDecimal(raw.trim());
+        } catch (NumberFormatException e) {
+            return null;
+        }
     }
 }
