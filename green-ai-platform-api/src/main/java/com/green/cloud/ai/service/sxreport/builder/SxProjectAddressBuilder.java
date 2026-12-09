@@ -32,43 +32,7 @@ public class SxProjectAddressBuilder {
      * @return 地址字符串；无风机点位或全部反查失败时返回空字符串
      */
     public String buildProvinceCityDistrictTown(AiProject project) {
-        if (project == null) {
-            return "";
-        }
-        List<WindTurbinePointDTO> points = project.getWindTurbinePoints();
-        if (points == null || points.isEmpty()) {
-            return "";
-        }
-        // 结构：省 -> 市 -> 区县 -> LinkedHashSet<乡镇>（保持顺序且去重）
-        Map<String, Map<String, Map<String, LinkedHashSet<String>>>> tree = new LinkedHashMap<>();
-        for (WindTurbinePointDTO p : points) {
-            if (p == null || p.getLongitude() == null || p.getLatitude() == null) {
-                continue;
-            }
-            TianDituQueryService.SxTianDituResult r =
-                    tianDituQueryService.reverse(p.getLongitude(), p.getLatitude());
-            if (r == null) {
-                continue;
-            }
-            tree.computeIfAbsent(nvl(r.province), k -> new LinkedHashMap<>())
-                    .computeIfAbsent(nvl(r.city), k -> new LinkedHashMap<>())
-                    .computeIfAbsent(nvl(r.district), k -> new LinkedHashSet<>())
-                    .add(nvl(r.town));
-        }
-        StringBuilder sb = new StringBuilder();
-        for (Map.Entry<String, Map<String, Map<String, LinkedHashSet<String>>>> pE : tree.entrySet()) {
-            for (Map.Entry<String, Map<String, LinkedHashSet<String>>> cE : pE.getValue().entrySet()) {
-                for (Map.Entry<String, LinkedHashSet<String>> dE : cE.getValue().entrySet()) {
-                    sb.append(pE.getKey()).append(cE.getKey()).append(dE.getKey());
-                    List<String> towns = new ArrayList<>(dE.getValue());
-                    towns.removeIf(String::isEmpty);
-                    if (!towns.isEmpty()) {
-                        sb.append(String.join("、", towns));
-                    }
-                }
-            }
-        }
-        return sb.toString();
+        return buildProvinceCityDistrictTown(project, null);
     }
 
     /**
@@ -79,5 +43,59 @@ public class SxProjectAddressBuilder {
      */
     private String nvl(String s) {
         return s == null ? "" : s;
+    }
+
+    public String buildProvinceCityDistrictTown(AiProject project, String userInput) {
+        StringBuilder sb = new StringBuilder();
+        if (project != null) {
+            List<WindTurbinePointDTO> points = project.getWindTurbinePoints();
+            if (points != null && !points.isEmpty()) {
+                // 结构：省 -> 市 -> 区县 -> LinkedHashSet<乡镇>（保持顺序且去重）
+                Map<String, Map<String, Map<String, LinkedHashSet<String>>>> tree = new LinkedHashMap<>();
+                for (WindTurbinePointDTO p : points) {
+                    if (p == null || p.getLongitude() == null || p.getLatitude() == null) {
+                        continue;
+                    }
+                    TianDituQueryService.SxTianDituResult r =
+                            tianDituQueryService.reverse(p.getLongitude(), p.getLatitude());
+                    if (r == null) {
+                        continue;
+                    }
+                    tree.computeIfAbsent(nvl(r.province), k -> new LinkedHashMap<>())
+                            .computeIfAbsent(nvl(r.city), k -> new LinkedHashMap<>())
+                            .computeIfAbsent(nvl(r.district), k -> new LinkedHashSet<>())
+                            .add(nvl(r.town));
+                }
+                // 省、市只输出一次；同省市下多个县区用"、"连接；不同省市之间用"、"连接
+                List<String> provinceCitySegments = new ArrayList<>();
+                for (Map.Entry<String, Map<String, Map<String, LinkedHashSet<String>>>> pE : tree.entrySet()) {
+                    for (Map.Entry<String, Map<String, LinkedHashSet<String>>> cE : pE.getValue().entrySet()) {
+                        List<String> districtParts = new ArrayList<>();
+                        for (Map.Entry<String, LinkedHashSet<String>> dE : cE.getValue().entrySet()) {
+                            StringBuilder districtSb = new StringBuilder();
+                            districtSb.append(dE.getKey());
+                            List<String> towns = new ArrayList<>(dE.getValue());
+                            towns.removeIf(String::isEmpty);
+                            if (!towns.isEmpty()) {
+                                districtSb.append(String.join("、", towns));
+                            }
+                            districtParts.add(districtSb.toString());
+                        }
+                        if (!districtParts.isEmpty()) {
+                            provinceCitySegments.add(
+                                    pE.getKey() + cE.getKey() + String.join("、", districtParts));
+                        }
+                    }
+                }
+                sb.append(String.join("、", provinceCitySegments));
+            }
+        }
+        if (userInput != null && !userInput.trim().isEmpty()) {
+            if (sb.length() > 0) {
+                sb.append("、");
+            }
+            sb.append(userInput.trim());
+        }
+        return sb.toString();
     }
 }

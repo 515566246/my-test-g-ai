@@ -73,4 +73,7 @@ public class SxRequestDocumentParamReqVO {
         @Schema(description = "请示文件内容，对应 ${SX_request_doc_content}", example = "用地预审")
         private String content;
     }
+
+    @Schema(description = "项目地址（用户输入，追加到平台计算结果末尾，用顿号连接）", example = "宜君县太安镇")
+    private String projectAddress;
 }
