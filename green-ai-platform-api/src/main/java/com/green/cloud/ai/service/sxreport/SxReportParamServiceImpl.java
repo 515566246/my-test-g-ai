@@ -132,7 +132,7 @@ public class SxReportParamServiceImpl implements SxReportParamService {
                 Map<String, Object> variant = new LinkedHashMap<>(common);
                 variant.put(SxReportKey.SX_REQUEST_DOC_TYPE, item.getType());
                 variant.put(SxReportKey.SX_REQUEST_DOC_CONTENT, item.getContent());
-                results.add(SxReportParamsRespVO.of(item.getType(), variant));
+                results.add(SxReportParamsRespVO.of(item.getType(), variant, req));
             }
         }
         log.info("[SX报告-请示文件] 组装完成, aiProjectId={}, 变体数量={}",
@@ -202,7 +202,7 @@ public class SxReportParamServiceImpl implements SxReportParamService {
                         : userContextBuilder.todayCn());
 
         log.info("[SX报告-投审会通知] 组装完成, aiProjectId={}", req.getAiProjectId());
-        return SxReportParamsRespVO.of(REPORT_TYPE_MEETING_NOTICE, p);
+        return SxReportParamsRespVO.of(REPORT_TYPE_MEETING_NOTICE, p,req);
     }
 
     // ==================== 立项申请报告 ====================
@@ -314,7 +314,7 @@ public class SxReportParamServiceImpl implements SxReportParamService {
 
         log.info("[SX报告-立项申请] 组装完成, aiProjectId={}, toNode={}, 参数总数={}",
                 req.getAiProjectId(), req.getToNode(), p.size());
-        return SxReportParamsRespVO.of(REPORT_TYPE_INITIATION, p);
+        return SxReportParamsRespVO.of(REPORT_TYPE_INITIATION, p,req);
     }
 
     // ==================== 私有工具方法 ====================

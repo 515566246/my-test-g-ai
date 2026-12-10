@@ -1,5 +1,6 @@
 package com.green.cloud.ai.api.dto.resp.report;
 
+import cn.hutool.json.JSONUtil;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
@@ -27,6 +28,9 @@ public class SxReportParamsRespVO {
             example = "{\"${project_name}\":\"陕西华电淳化二期10万千瓦风电项目\",\"${SX_contact_name}\":\"张三\"}")
     private Map<String, Object> params = new LinkedHashMap<>();
 
+    @Schema(description = "请求参数 JSON")
+    private String reqJson;
+
     /**
      * 便捷构造方法
      *
@@ -34,10 +38,11 @@ public class SxReportParamsRespVO {
      * @param params     参数 Map
      * @return 响应对象
      */
-    public static SxReportParamsRespVO of(String reportType, Map<String, Object> params) {
+    public static SxReportParamsRespVO of(String reportType, Map<String, Object> params, Object reqJson) {
         SxReportParamsRespVO vo = new SxReportParamsRespVO();
         vo.setReportType(reportType);
         vo.setParams(params);
+        vo.setReqJson(JSONUtil.toJsonPrettyStr(reqJson));
         return vo;
     }
 }
