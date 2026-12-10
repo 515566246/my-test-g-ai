@@ -408,8 +408,8 @@ public class AiProjectReportServiceImpl implements AiProjectReportService {
                 extraFields.put("reportStatus", reportProjectStatus);
             }
         } else {
-            log.warn("[报告分页] 报告未关联 project_relation, reportId={}, aiProjectId={}, sourceType={}",
-                    report.getId(), report.getAiProjectId(), report.getSourceType());
+//            log.warn("[报告分页] 报告未关联 project_relation, reportId={}, aiProjectId={}, sourceType={}",
+//                    report.getId(), report.getAiProjectId(), report.getSourceType());
         }
         vo.setExtraFields(extraFields);
 
