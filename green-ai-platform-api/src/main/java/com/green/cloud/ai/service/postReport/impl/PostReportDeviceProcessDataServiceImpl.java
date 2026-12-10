@@ -163,7 +163,7 @@ public class PostReportDeviceProcessDataServiceImpl implements PostReportDeviceP
     }
 
     @Override
-    public void saveWindYear(Long id, BigDecimal avg20y, BigDecimal deviation,
+    public void saveWindYear(Long id, BigDecimal avg20y,  BigDecimal mesoscaleSamePeriodAvgWindSpeed,BigDecimal deviation,
                              String windYearType, String windYearDesc, BigDecimal correctRatio) {
         if (id == null) {
             return;

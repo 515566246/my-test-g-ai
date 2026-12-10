@@ -72,7 +72,7 @@ public interface PostReportDeviceProcessDataService {
     /**
      * 保存第五步风年判定与修正系数。
      */
-    void saveWindYear(Long id, BigDecimal avg20y, BigDecimal deviation,
+    void saveWindYear(Long id, BigDecimal avg20y,  BigDecimal mesoscaleSamePeriodAvgWindSpeed,BigDecimal deviation,
                       String windYearType, String windYearDesc, BigDecimal correctRatio);
 
     /**

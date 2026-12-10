@@ -61,6 +61,9 @@ public class PostReportDeviceProcessData extends BaseEntity {
     @Schema(description = "完整年平均风速(m/s)")
     private BigDecimal scadaAvgWindSpeed;
 
+    @Schema(description = "中尺度同期(与SCADA同时间段)平均风速(m/s)")
+    private BigDecimal mesoscaleSamePeriodAvgWindSpeed;
+
     @Schema(description = "SCADA间隔时长(分钟)")
     private Integer intervalMinutes;
 

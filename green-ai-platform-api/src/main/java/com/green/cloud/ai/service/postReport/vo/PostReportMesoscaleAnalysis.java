@@ -30,6 +30,8 @@ public class PostReportMesoscaleAnalysis {
     private BigDecimal avgWindSpeed20y;
     /** SCADA 完整年平均风速 */
     private BigDecimal scadaAvgWindSpeed;
+    /** 中尺度文件同时间段平均风速 */
+    private BigDecimal mesoscaleSamePeriodAvgWindSpeed;
     /** 偏差比例 (scadaAvg - avg20y) / avg20y */
     private BigDecimal deviationRatio;
     /** 风年分类：平风年 / 大风年 / 小风年 */

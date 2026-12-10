@@ -49,12 +49,11 @@ public interface PostReportProcessService {
 
     /**
      * 第五步：分析中尺度文件。
-     * <p>对每台风机：下载中尺度文件 → 截取近20年 → 计算20年平均风速 → 与 SCADA 完整年平均风速比较
-     * → 判定风年 → 计算修正系数（平风年为1）。
-     * <p>注意：当前 Step4 结果未落表，本方法会重新触发 Step4。
-     *
-     * @param postReviewId 后评价ID
-     * @return 每台风机一条
+     * <p>对每台风机：
+     * 1. 下载中尺度文件 → 截取近20年 → 计算20年平均风速 (A)
+     * 2. 获取该风机 SCADA 数据的起止时间 → 截取该时间段同期的中尺度数据 → 计算同期平均风速 (B)
+     * 3. 计算风速修正系数 = A / B
+     * 4. 判定风年（B > A 为大风年，B < A 为小风年）
      */
     List<PostReportMesoscaleAnalysis> step5AnalyzeMesoscale(Long postReviewId);
 
