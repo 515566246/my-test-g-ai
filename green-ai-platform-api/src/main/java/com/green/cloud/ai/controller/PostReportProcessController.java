@@ -96,11 +96,33 @@ public class PostReportProcessController {
     }
 
     @PostMapping("/power-thrust/preview")
-    @Operation(summary = "功率-推力对比图预览（模拟数据）",
-            description = "直接传入功率曲线点与推力曲线点，不查库；postReviewId 可选，仅用于 objectKey 路径")
-    public CommonResult<String> powerThrustPreview(
-            @RequestBody PowerThrustChartPreviewReq req,
+    @Operation(summary = "功率-推力对比图（传 JSON 或传 ID 二选一）",
+            description = "传 body(JSON) 时按 JSON 数据画单图；不传 body 时按 postReviewId 从库中取数，为每台风机画一张。"
+                    + "两者至少传一个")
+    public CommonResult<PowerThrustChartResultVO> powerThrustPreview(
+            @RequestBody(required = false) PowerThrustChartPreviewReq req,
             @RequestParam(value = "postReviewId", required = false) Long postReviewId) {
-        return success(postReportCurveImageService.buildPowerThrustChartFromData(postReviewId, req));
+
+        // 1) 优先用传入的 JSON 数据画图
+        boolean hasJson = req != null
+                && req.getPowerCurve() != null && !req.getPowerCurve().isEmpty()
+                && req.getThrustCurve() != null && !req.getThrustCurve().isEmpty();
+
+        if (hasJson) {
+            String imageKey = postReportCurveImageService.buildPowerThrustChartFromData(postReviewId, req);
+            return success(new PowerThrustChartResultVO()
+                    .setPostReviewId(postReviewId)
+                    .setDeviceCode(req.getDeviceCode())
+                    .setImageKey(imageKey));
+        }
+
+        // 2) 没传 JSON，则用 postReviewId 取库画图
+        if (postReviewId == null) {
+            throw new IllegalArgumentException("powerCurve/thrustCurve 与 postReviewId 至少传一个");
+        }
+        List<PostReportDeviceImageVO> images = postReportCurveImageService.buildPowerThrustCharts(postReviewId);
+        return success(new PowerThrustChartResultVO()
+                .setPostReviewId(postReviewId)
+                .setDeviceImages(images));
     }
 }

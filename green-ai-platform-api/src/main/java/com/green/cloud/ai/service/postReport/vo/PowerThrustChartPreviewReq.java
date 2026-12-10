@@ -19,6 +19,9 @@ public class PowerThrustChartPreviewReq {
     @Schema(description = "推力曲线点：ws=风速，val=推力系数")
     private List<CurvePoint> thrustCurve;
 
+    @Schema(description = "风机编号", example = "003#")
+    private String deviceCode;
+
     @Data
     @Schema(name = "PowerThrustChartPreviewReq.CurvePoint", description = "曲线点")
     public static class CurvePoint {
