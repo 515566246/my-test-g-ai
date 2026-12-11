@@ -78,4 +78,6 @@ public interface PostReportProcessService {
     PostReportExecuteResultVO queryStatus(Long postReviewId);
 
     List<PostReportCurveChartVO> step9BuildCurveChart(Long postReviewId);
+
+    List<PostReportDeviceImageVO> step10BuildPowerThrustChart(Long postReviewId);
 }

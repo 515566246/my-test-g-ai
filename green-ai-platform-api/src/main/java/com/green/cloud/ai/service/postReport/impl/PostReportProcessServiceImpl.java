@@ -1172,11 +1172,14 @@ public class PostReportProcessServiceImpl implements PostReportProcessService {
             currentStage = "step9-功率曲线图";
             log.info("[全流程] {} 开始", currentStage);
             List<PostReportCurveChartVO> charts = step9BuildCurveChart(postReviewId);
+            currentStage = "step10-功率曲线推力图";
+            log.info("[全流程] {} 开始", currentStage);
+            List<PostReportDeviceImageVO> thrustCharts = step10BuildPowerThrustChart(postReviewId);
 
             result.setSuccess(true)
                     .setDeviceCount(stats == null ? 0 : stats.size())
                     .setCurveRowCount(curveRows == null ? 0 : curveRows.size())
-                    .setChartCount(charts == null ? 0 : charts.size())
+                    .setChartCount(charts == null ? 0 : charts.size()+thrustCharts.size())
                     .setStatusDesc("执行成功");
             markAllStatus(postReviewId, 2, null);
             log.info("[全流程] 完成, postReviewId={}, 风机数={}, 表格行数={}, 图表数={}, 耗时={}ms",
@@ -1279,4 +1282,30 @@ public class PostReportProcessServiceImpl implements PostReportProcessService {
         log.info("[后评价-第九步] 完成, postReviewId={}, 成功={}/{}", postReviewId, results.size(), records.size());
         return results;
     }
+
+    @Override
+    public List<PostReportDeviceImageVO> step10BuildPowerThrustChart(Long postReviewId) {
+        if (postReviewId == null) {
+            throw new ServiceException(400, "后评价ID不能为空");
+        }
+        List<PostReportDeviceProcessData> records = processDataService.listByReview(postReviewId);
+        if (CollUtil.isEmpty(records)) {
+            log.warn("[后评价-第十步] 无过程数据, postReviewId={}", postReviewId);
+            return new ArrayList<>();
+        }
+        log.info("[后评价-第十步] 开始生成功率-推力对比图, postReviewId={}, 风机数={}",
+                postReviewId, records.size());
+        List<PostReportDeviceImageVO> images;
+        try {
+            images = curveImageService.buildPowerThrustCharts(postReviewId);
+        } catch (Exception e) {
+            // 机型推力曲线缺失等全局问题：不阻断全流程
+            log.error("[后评价-第十步] 功率-推力对比图生成失败, postReviewId={}", postReviewId, e);
+            return new ArrayList<>();
+        }
+        log.info("[后评价-第十步] 完成, postReviewId={}, 成功={}/{}",
+                postReviewId, images.size(), records.size());
+        return images;
+    }
+
 }
