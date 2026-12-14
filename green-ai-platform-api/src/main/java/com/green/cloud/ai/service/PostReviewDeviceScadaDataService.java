@@ -24,4 +24,9 @@ public interface PostReviewDeviceScadaDataService extends IService<PostReviewDev
      * 按后评价（项目）和风机查询 Scada 数据，优先读缓存
      */
     List<PostReviewDeviceScadaData> listByPostReviewIdAndDeviceId(Long postReviewId, Long postReviewDeviceId);
+
+    /**
+     * 按风机和时间匹配已有记录后分批入库
+     */
+    void saveParsedData(Long postReviewId, List<PostReviewDeviceScadaData> dataList, int invalidRowCount);
 }

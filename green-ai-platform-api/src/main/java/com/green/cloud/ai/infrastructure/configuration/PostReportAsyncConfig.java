@@ -35,6 +35,23 @@ public class PostReportAsyncConfig {
         return executor;
     }
 
+    @Bean("scadaSaveExecutor")
+    public Executor scadaSaveExecutor() {
+        ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
+        executor.setCorePoolSize(2);
+        executor.setMaxPoolSize(4);
+        executor.setQueueCapacity(20);
+        executor.setKeepAliveSeconds(120);
+        executor.setThreadNamePrefix("scada-save-");
+        executor.setRejectedExecutionHandler((runnable, pool) ->
+                log.warn("Scada异步入库队列已满，任务被拒绝, active={}, queueSize={}",
+                        pool.getActiveCount(), pool.getQueue().size()));
+        executor.setWaitForTasksToCompleteOnShutdown(true);
+        executor.setAwaitTerminationSeconds(120);
+        executor.initialize();
+        return executor;
+    }
+
     @Bean
     public PostReportAsyncExecutor postReportAsyncExecutor() {
         return new PostReportAsyncExecutor();

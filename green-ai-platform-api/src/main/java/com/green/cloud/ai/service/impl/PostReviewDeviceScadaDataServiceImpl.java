@@ -12,13 +12,16 @@ import com.green.cloud.framework.common.util.json.JsonUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import javax.annotation.Resource;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -100,6 +103,40 @@ public class PostReviewDeviceScadaDataServiceImpl extends ServiceImpl<PostReview
         log.info("Scada缓存未命中，已从库加载并写入缓存, postReviewId={}, deviceId={}, size={}",
                 postReviewId, postReviewDeviceId, dbList.size());
         return dbList;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void saveParsedData(Long postReviewId, List<PostReviewDeviceScadaData> dataList, int invalidRowCount) {
+        if (CollUtil.isEmpty(dataList)) {
+            log.warn("Scada数据解析结果为空, postReviewId={}", postReviewId);
+            return;
+        }
+        List<Long> deviceIds = dataList.stream()
+                .map(PostReviewDeviceScadaData::getPostReviewDeviceId)
+                .filter(Objects::nonNull)
+                .distinct()
+                .collect(Collectors.toList());
+        Map<String, Long> idByKey = new HashMap<>();
+        for (PostReviewDeviceScadaData exist : listByPostReviewDeviceIds(deviceIds)) {
+            idByKey.put(dataKey(exist.getPostReviewDeviceId(), exist.getDataTime()), exist.getId());
+        }
+        for (PostReviewDeviceScadaData data : dataList) {
+            Long id = idByKey.get(dataKey(data.getPostReviewDeviceId(), data.getDataTime()));
+            if (id != null) {
+                data.setId(id);
+            }
+        }
+        int batchSize = 1000;
+        for (int from = 0; from < dataList.size(); from += batchSize) {
+            int to = Math.min(from + batchSize, dataList.size());
+            saveOrUpdateBatch(dataList.subList(from, to), batchSize);
+        }
+        log.info("Scada数据入库完成, postReviewId={}, 条数={}, 非法行={}", postReviewId, dataList.size(), invalidRowCount);
+    }
+
+    private String dataKey(Long deviceId, LocalDateTime dataTime) {
+        return deviceId + "|" + dataTime;
     }
 
     @Override

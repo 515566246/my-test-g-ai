@@ -27,6 +27,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.client.RestTemplate;
 
 import javax.annotation.Resource;
@@ -43,6 +45,7 @@ import java.time.YearMonth;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
+import java.util.concurrent.Executor;
 import java.util.stream.Collectors;
 
 /**
@@ -73,6 +76,9 @@ public class PostReviewServiceImpl extends ServiceImpl<PostReviewMapper, PostRev
 
     @Resource
     private PostReviewDeviceScadaDataService postReviewDeviceScadaDataService;
+
+    @Resource(name = "scadaSaveExecutor")
+    private Executor scadaSaveExecutor;
 
     @Resource
     private PostReviewMonthlyPowerGenerationService postReviewMonthlyPowerGenerationService;
@@ -1099,28 +1105,32 @@ public class PostReviewServiceImpl extends ServiceImpl<PostReviewMapper, PostRev
             log.warn("Scada数据解析结果为空, postReviewId={}, 已匹配风机={}", postReviewId, deviceIdByNo.keySet());
             return;
         }
+        submitScadaSave(postReviewId, dataList, invalidRowCount);
+    }
 
-        List<Long> deviceIds = dataList.stream()
-                .map(PostReviewDeviceScadaData::getPostReviewDeviceId)
-                .distinct()
-                .collect(Collectors.toList());
-        Map<String, Long> idByKey = new HashMap<>();
-        for (PostReviewDeviceScadaData exist : postReviewDeviceScadaDataService.listByPostReviewDeviceIds(deviceIds)) {
-            idByKey.put(dataKey(exist.getPostReviewDeviceId(), exist.getDataTime()), exist.getId());
-        }
-        for (PostReviewDeviceScadaData data : dataList) {
-            Long id = idByKey.get(dataKey(data.getPostReviewDeviceId(), data.getDataTime()));
-            if (id != null) {
-                data.setId(id);
+    /**
+     * 事务提交后再入库，避免五万行写入拖住创建接口
+     */
+    private void submitScadaSave(Long postReviewId, List<PostReviewDeviceScadaData> dataList, int invalidRowCount) {
+        List<PostReviewDeviceScadaData> snapshot = new ArrayList<>(dataList);
+        Runnable task = () -> {
+            try {
+                postReviewDeviceScadaDataService.saveParsedData(postReviewId, snapshot, invalidRowCount);
+            } catch (Exception e) {
+                log.error("Scada数据异步入库失败, postReviewId={}, 条数={}", postReviewId, snapshot.size(), e);
             }
+        };
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    scadaSaveExecutor.execute(task);
+                }
+            });
+        } else {
+            scadaSaveExecutor.execute(task);
         }
-        // 单文件约五万行，按批提交，避免一次批量写入失败导致整份数据丢失
-        int batchSize = 1000;
-        for (int from = 0; from < dataList.size(); from += batchSize) {
-            int to = Math.min(from + batchSize, dataList.size());
-            postReviewDeviceScadaDataService.saveOrUpdateBatch(dataList.subList(from, to), batchSize);
-        }
-        log.info("Scada数据入库完成, postReviewId={}, 条数={}, 非法行={}", postReviewId, dataList.size(), invalidRowCount);
+        log.info("Scada数据已提交异步入库, postReviewId={}, 条数={}, 非法行={}", postReviewId, snapshot.size(), invalidRowCount);
     }
 
     /**
@@ -1207,10 +1217,6 @@ public class PostReviewServiceImpl extends ServiceImpl<PostReviewMapper, PostRev
             return null;
         }
         return text.contains("%") ? number.movePointLeft(2) : number;
-    }
-
-    private String dataKey(Long deviceId, LocalDateTime dataTime) {
-        return deviceId + "|" + dataTime;
     }
 
     private String monthlyPowerKey(Long postReviewId, String stationName, String dataScope, LocalDate statMonth) {
