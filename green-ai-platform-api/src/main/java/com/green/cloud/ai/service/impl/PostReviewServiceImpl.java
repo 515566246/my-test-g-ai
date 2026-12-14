@@ -118,6 +118,11 @@ public class PostReviewServiceImpl extends ServiceImpl<PostReviewMapper, PostRev
         // 3.在 ai_project_report 创建关联关系数据（后评价报告）
         createReportRelation(postReviewSaveDTO.getAiProjectId(), postReviewId);
 
+        // 4. 解析资料文件，写入各业务表。只保存文件记录时，竣工结算、发电量等表不会有数据
+        if (CollUtil.isNotEmpty(postReviewSaveDTO.getPostFileList())) {
+            parsePostReviewFiles(postReviewId);
+        }
+
         return postReviewId;
     }
 
@@ -140,6 +145,11 @@ public class PostReviewServiceImpl extends ServiceImpl<PostReviewMapper, PostRev
 
         // 2. 文件有更新时（saveOrUpdateFlag=1），按文件类型先删除再新增
         updateFiles(postReviewUpdateDTO.getPostReviewId(), postReviewUpdateDTO.getPostFileList());
+
+        // 3. 文件有变更时重新解析，刷新各业务表
+        if (CollUtil.isNotEmpty(postReviewUpdateDTO.getPostFileList())) {
+            parsePostReviewFiles(postReviewUpdateDTO.getPostReviewId());
+        }
     }
 
     @Override
