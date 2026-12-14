@@ -124,7 +124,7 @@ public class PostReviewServiceImpl extends ServiceImpl<PostReviewMapper, PostRev
         saveOrUpdateFiles(postReviewId, postReviewSaveDTO.getPostFileList());
 
         // 3.在 ai_project_report 创建关联关系数据（后评价报告）
-        createReportRelation(postReviewSaveDTO.getAiProjectId(), postReviewId);
+        createReportRelation(postReviewSaveDTO.getAiProjectId(), postReviewId, postReviewSaveDTO.getWhProjectId());
 
         // 4. 解析资料文件，写入各业务表。只保存文件记录时，竣工结算、发电量等表不会有数据
         if (CollUtil.isNotEmpty(postReviewSaveDTO.getPostFileList())) {
@@ -449,10 +449,11 @@ public class PostReviewServiceImpl extends ServiceImpl<PostReviewMapper, PostRev
     /**
      * 在 ai_project_report 创建后评价关联关系数据
      */
-    private void createReportRelation(Long aiProjectId, Long postReviewId) {
+    private void createReportRelation(Long aiProjectId, Long postReviewId, Long wuhuanReportId) {
         AiProjectReport report = new AiProjectReport();
         report.setAiProjectId(aiProjectId);
         report.setPostReviewId(postReviewId);
+        report.setParamSourceReportId(wuhuanReportId);
         report.setReportType(ReportTypeEnum.POST_EVALUATION.getCode());
         report.setSourceType(ReportSourceTypeEnum.SYSTEM_GENERATE.getCode());
         aiProjectReportService.createReport(report);
