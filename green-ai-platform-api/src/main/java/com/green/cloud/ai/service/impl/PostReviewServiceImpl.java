@@ -1056,6 +1056,8 @@ public class PostReviewServiceImpl extends ServiceImpl<PostReviewMapper, PostRev
         }
 
         List<PostReviewDeviceScadaData> dataList = new ArrayList<>();
+        Set<String> missingFanCodes = new HashSet<>();
+        int invalidRowCount = 0;
         try (InputStreamReader reader = new InputStreamReader(new ByteArrayInputStream(fileBytes), StandardCharsets.UTF_8)) {
             // 风机编号以 # 开头，不能用 Hutool 默认的 # 注释符，否则数据行会被整行丢弃
             CsvReadConfig csvReadConfig = CsvReadConfig.defaultConfig().disableComment();
@@ -1068,7 +1070,7 @@ public class PostReviewServiceImpl extends ServiceImpl<PostReviewMapper, PostRev
                 }
                 Long deviceId = deviceIdByNo.get(normalizeFanNo(fanCode));
                 if (deviceId == null) {
-                    log.warn("Scada数据找不到对应风机设备，跳过: {}", fanCode);
+                    missingFanCodes.add(fanCode);
                     continue;
                 }
                 try {
@@ -1080,14 +1082,21 @@ public class PostReviewServiceImpl extends ServiceImpl<PostReviewMapper, PostRev
                             .setAvgWindSpeed(new BigDecimal(cell(row, 3)))
                             .setAvgGridActivePower(new BigDecimal(cell(row, 4))));
                 } catch (Exception e) {
-                    log.warn("跳过非法Scada数据行: {}", row, e);
+                    invalidRowCount++;
+                    if (invalidRowCount <= 5) {
+                        log.warn("跳过非法Scada数据行: {}", row, e);
+                    }
                 }
             }
         } catch (IOException e) {
             log.info("parseScadaDataFile error: {}", e.getMessage());
             throw new RuntimeException(e);
         }
+        if (CollUtil.isNotEmpty(missingFanCodes)) {
+            log.warn("Scada数据找不到对应风机设备，跳过风机编号: {}", missingFanCodes);
+        }
         if (dataList.isEmpty()) {
+            log.warn("Scada数据解析结果为空, postReviewId={}, 已匹配风机={}", postReviewId, deviceIdByNo.keySet());
             return;
         }
 
@@ -1105,7 +1114,13 @@ public class PostReviewServiceImpl extends ServiceImpl<PostReviewMapper, PostRev
                 data.setId(id);
             }
         }
-        postReviewDeviceScadaDataService.saveOrUpdateBatch(dataList);
+        // 单文件约五万行，按批提交，避免一次批量写入失败导致整份数据丢失
+        int batchSize = 1000;
+        for (int from = 0; from < dataList.size(); from += batchSize) {
+            int to = Math.min(from + batchSize, dataList.size());
+            postReviewDeviceScadaDataService.saveOrUpdateBatch(dataList.subList(from, to), batchSize);
+        }
+        log.info("Scada数据入库完成, postReviewId={}, 条数={}, 非法行={}", postReviewId, dataList.size(), invalidRowCount);
     }
 
     /**
