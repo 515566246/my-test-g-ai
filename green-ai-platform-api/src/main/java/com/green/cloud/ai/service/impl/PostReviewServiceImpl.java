@@ -2,6 +2,7 @@ package com.green.cloud.ai.service.impl;
 
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.text.csv.CsvData;
+import cn.hutool.core.text.csv.CsvReadConfig;
 import cn.hutool.core.text.csv.CsvRow;
 import cn.hutool.core.text.csv.CsvUtil;
 import cn.hutool.core.util.StrUtil;
@@ -1056,7 +1057,9 @@ public class PostReviewServiceImpl extends ServiceImpl<PostReviewMapper, PostRev
 
         List<PostReviewDeviceScadaData> dataList = new ArrayList<>();
         try (InputStreamReader reader = new InputStreamReader(new ByteArrayInputStream(fileBytes), StandardCharsets.UTF_8)) {
-            CsvData csvData = CsvUtil.getReader(reader).read();
+            // 风机编号以 # 开头，不能用 Hutool 默认的 # 注释符，否则数据行会被整行丢弃
+            CsvReadConfig csvReadConfig = CsvReadConfig.defaultConfig().disableComment();
+            CsvData csvData = CsvUtil.getReader(reader, csvReadConfig).read();
             for (CsvRow row : csvData.getRows()) {
                 String fanCode = cell(row, 0);
                 String dataTime = cell(row, 2);
@@ -1081,6 +1084,7 @@ public class PostReviewServiceImpl extends ServiceImpl<PostReviewMapper, PostRev
                 }
             }
         } catch (IOException e) {
+            log.info("parseScadaDataFile error: {}", e.getMessage());
             throw new RuntimeException(e);
         }
         if (dataList.isEmpty()) {
@@ -1162,10 +1166,10 @@ public class PostReviewServiceImpl extends ServiceImpl<PostReviewMapper, PostRev
     }
 
     /**
-     * CSV 时间为 2023/12/1 00:00 这类格式，Hutool 的通用解析不兼容，这里显式解析
+     * CSV 时间为 2023/12/1 00:00 或 2025/1/1 0:00。H 同时兼容一位和两位小时，HH 解析不了 0:00
      */
     private LocalDateTime parseScadaDateTime(String text) {
-        for (String pattern : new String[]{"yyyy/M/d HH:mm", "yyyy/M/d HH:mm:ss", "yyyy-M-d HH:mm", "yyyy-M-d HH:mm:ss"}) {
+        for (String pattern : new String[]{"yyyy/M/d H:mm:ss", "yyyy/M/d H:mm", "yyyy-M-d H:mm:ss", "yyyy-M-d H:mm"}) {
             try {
                 return LocalDateTime.parse(text, DateTimeFormatter.ofPattern(pattern));
             } catch (Exception ignored) {
