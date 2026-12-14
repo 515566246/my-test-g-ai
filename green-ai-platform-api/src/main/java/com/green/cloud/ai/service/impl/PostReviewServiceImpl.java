@@ -34,6 +34,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.math.BigDecimal;
+import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -451,14 +452,19 @@ public class PostReviewServiceImpl extends ServiceImpl<PostReviewMapper, PostRev
     }
 
     /**
-     * 把对象存储中的短路径换成临时地址并下载为字节数组
+     * 把对象存储中的短路径换成临时地址并下载为字节数组。
+     * 预签名 URL 已编码，必须按 URI 原样请求。getForObject(String) 会再编码一次，
+     * X-Amz-Credential 里的 %2F 变成 %252F，RustFS 会返回 missing presigned url v4 fields。
      */
     private byte[] downloadFile(String filePath) {
         if (StrUtil.isBlank(filePath)) {
             throw new ServiceException(400, "文件路径为空");
         }
         String tempUrl = fileManageApi.getObjectKeyTempUrl(filePath).getCheckedData();
-        byte[] fileBytes = restTemplate.getForObject(tempUrl, byte[].class);
+        if (StrUtil.isBlank(tempUrl)) {
+            throw new ServiceException(500, "文件临时地址为空: " + filePath);
+        }
+        byte[] fileBytes = restTemplate.getForObject(URI.create(tempUrl), byte[].class);
         if (fileBytes == null || fileBytes.length == 0) {
             throw new ServiceException(500, "文件下载为空: " + filePath);
         }
