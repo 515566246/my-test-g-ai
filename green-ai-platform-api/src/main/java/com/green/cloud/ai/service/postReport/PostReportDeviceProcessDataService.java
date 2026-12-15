@@ -99,4 +99,6 @@ public interface PostReportDeviceProcessDataService {
     void saveCurveImage(Long id, String image1Key, String image2Key);
 
     void saveExtraCharts(Long id, String generationBarKey, String powerThrustKey);
+
+    void savePowerThrustDataJson(Long id, String dataJson);
 }

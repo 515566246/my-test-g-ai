@@ -13,6 +13,7 @@ import com.green.cloud.framework.common.exception.ServiceException;
 import com.green.cloud.framework.common.util.json.JsonUtils;
 import com.green.cloud.obs.FileManageApi;
 import com.green.cloud.product.basic.api.device.DeviceApi;
+import com.green.cloud.product.basic.api.device.dto.resp.DeviceInfoRespDTO;
 import com.green.cloud.product.basic.api.device.dto.resp.DevicePowerThrustCurveRespDTO;
 import com.green.cloud.python.chart.api.dto.req.CurveChartReqDTO;
 import com.green.cloud.python.chart.api.dto.req.HistogramChartReqDTO;
@@ -394,6 +395,9 @@ public class PostReportCurveImageServiceImpl implements PostReportCurveImageServ
         if (thrustValues.isEmpty()) {
             throw new ServiceException(500, "机型推力系数无有效数据: " + modelCode);
         }
+        DeviceInfoRespDTO deviceInfoRespDTO = deviceApi.getByDeviceCode(modelCode).getCheckedData();
+        // 空气密度（机型库属性，作为 JSON 元数据落库）
+        BigDecimal airDensity = deviceInfoRespDTO.getAirDensity();
 
         List<PostReportDeviceProcessData> records = processDataService.listByReview(postReviewId);
         List<PostReportDeviceImageVO> results = new ArrayList<>();
@@ -420,6 +424,16 @@ public class PostReportCurveImageServiceImpl implements PostReportCurveImageServ
                 String objectKey = buildObjectKey(postReviewId, r.getDeviceCode(), "power_thrust");
                 doDrawPowerThrustChart(objectKey, powerValues, thrustValues);
                 processDataService.saveExtraCharts(r.getId(), null, objectKey);
+
+                // 新增：本次绘图使用的原始数据（机型名称/空气密度/曲线点）一并落库
+                try {
+                    String dataJson = buildPowerThrustDataJson(modelCode, airDensity, powerValues, thrustValues);
+                    processDataService.savePowerThrustDataJson(r.getId(), dataJson);
+                } catch (Exception jsonEx) {
+                    // 落库失败不阻断图生成
+                    log.warn("[功率-推力图] 写入原始数据JSON失败, deviceCode={}", r.getDeviceCode(), jsonEx);
+                }
+
                 results.add(new PostReportDeviceImageVO()
                         .setDeviceCode(r.getDeviceCode())
                         .setImageKey(objectKey));
@@ -432,6 +446,47 @@ public class PostReportCurveImageServiceImpl implements PostReportCurveImageServ
         }
         log.info("[功率-推力图] 完成, postReviewId={}, 成功={}/{}", postReviewId, results.size(), records.size());
         return results;
+    }
+
+    /**
+     * 组装功率-推力图使用的原始数据 JSON。
+     * <p>结构：{@code {"modelName":"MySE3.0-156","airDensity":1.199,"points":[{"ws":2.5,"power":39,"thrust":0.876},...]}}。
+     * <p>points 按风速升序取功率曲线与推力曲线风速的并集；某侧缺失时对应字段为 null。
+     */
+    private String buildPowerThrustDataJson(String modelName,
+                                            BigDecimal airDensity,
+                                            List<KVReqDTO<Integer>> powerValues,
+                                            List<KVReqDTO<Integer>> thrustValues) {
+        Map<Integer, BigDecimal> powerMap = new LinkedHashMap<>();
+        for (KVReqDTO<Integer> kv : powerValues) {
+            if (kv.getK() != null) {
+                powerMap.put(kv.getK(), kv.getV());
+            }
+        }
+        Map<Integer, BigDecimal> thrustMap = new LinkedHashMap<>();
+        for (KVReqDTO<Integer> kv : thrustValues) {
+            if (kv.getK() != null) {
+                thrustMap.put(kv.getK(), kv.getV());
+            }
+        }
+        TreeSet<Integer> wsSet = new TreeSet<>();
+        wsSet.addAll(powerMap.keySet());
+        wsSet.addAll(thrustMap.keySet());
+
+        List<Map<String, Object>> points = new ArrayList<>(wsSet.size());
+        for (Integer ws : wsSet) {
+            Map<String, Object> point = new LinkedHashMap<>();
+            point.put("ws", ws);
+            point.put("power", powerMap.get(ws));
+            point.put("thrust", thrustMap.get(ws));
+            points.add(point);
+        }
+
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("modelName", modelName);
+        data.put("airDensity", airDensity);
+        data.put("points", points);
+        return JsonUtils.toJsonString(data);
     }
 
     @Override

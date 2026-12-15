@@ -258,4 +258,15 @@ public class PostReportDeviceProcessDataServiceImpl implements PostReportDeviceP
                 .setPowerThrustImageKey(powerThrustKey);
         mapper.updateById(entity);
     }
+
+    @Override
+    public void savePowerThrustDataJson(Long id, String dataJson) {
+        if (id == null) {
+            return;
+        }
+        PostReportDeviceProcessData entity = new PostReportDeviceProcessData()
+                .setId(id)
+                .setPowerThrustDataJson(dataJson);
+        mapper.updateById(entity);
+    }
 }
