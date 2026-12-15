@@ -1,6 +1,9 @@
 package com.green.cloud.ai.service.sxreport;
 
 import cn.hutool.core.util.StrUtil;
+import cn.hutool.json.JSONArray;
+import cn.hutool.json.JSONObject;
+import cn.hutool.json.JSONUtil;
 import com.green.cloud.ai.api.dto.req.report.SxInitiationReportParamReqVO;
 import com.green.cloud.ai.api.dto.req.report.SxMeetingNoticeParamReqVO;
 import com.green.cloud.ai.api.dto.req.report.SxRequestDocumentParamReqVO;
@@ -321,7 +324,7 @@ public class SxReportParamServiceImpl implements SxReportParamService {
         // ========== 待定字段（占位，返回 null） ==========
         // 主要价格 / 投资情况 / 主要财务指标汇总表：依赖主要财务指标汇总表/总概算表解析数据，
         // 业务逻辑未实现，本次保持 null，需单独排期。
-        p.put(SxReportKey.SX_MAIN_PRICE, null);
+        p.put(SxReportKey.SX_MAIN_PRICE, buildMainPrice(fs));
         p.put(SxReportKey.SX_INVESTMENT_SITUATION, null);
         p.put(SxReportKey.SX_FINANCIAL_TABLE, null);
 
@@ -562,5 +565,143 @@ public class SxReportParamServiceImpl implements SxReportParamService {
         } catch (NumberFormatException e) {
             return null;
         }
+    }
+    // @action: replace
+// @file: SxReportParamServiceImpl.java
+// @package: com.green.cloud.ai.service.sxreport
+// @module: green-ai-platform-api
+// @anchor: private String buildMainPrice(Map<String, String> fs)
+    /**
+     * 组装主要价格描述
+     * <p>
+     * 数据源：
+     * <ul>
+     *     <li>风机价格：${wind_turbine_unit_price}（元/kW）</li>
+     *     <li>其他费用与送出费用：从 ${financial_indicators_table}（JSON 数组）
+     *         按 projectName 中的汉字关键词匹配，取 numerical 作为价格（万元）</li>
+     * </ul>
+     * 匹配到的项按模板拼接，未匹配到的项不显示。
+     * <p>
+     * 模板：
+     * 按照审查意见，本项目风机价格{风机价格}元/kW（含塔筒含运费）计列，
+     * {其他费用}送出线路分摊投资{送出费用}万元。
+     *
+     * @param fs 可研参数 Map（key 带 ${} 包裹）
+     * @return 主要价格描述；风机价格与其他费用都缺失时返回空字符串
+     */
+    private String buildMainPrice(Map<String, String> fs) {
+        if (fs == null || fs.isEmpty()) {
+            return "";
+        }
+
+        // 1. 风机价格：${wind_turbine_unit_price}
+        String windTurbinePrice = fs.get("${wind_turbine_unit_price}");
+        if (isBlank(windTurbinePrice)) {
+            windTurbinePrice = fs.get("wind_turbine_unit_price");
+        }
+
+        // 2. 解析主要财务指标汇总表（JSON 数组）
+        Map<String, String> indicatorMap = parseFinancialIndicators(fs.get("${financial_indicators_table}"));
+
+        // 3. 其他费用：按汉字关键词逐个匹配，取 projectName 含关键字的 numerical
+        List<String> otherExpenses = new ArrayList<>();
+        appendIfMatch(indicatorMap, otherExpenses, "配套产业", "配套产业投资为", "万元");
+        appendIfMatch(indicatorMap, otherExpenses, "感知设备", "新能源场站感知设备暂按", "万元");
+        appendIfMatch(indicatorMap, otherExpenses, "生产管理平台", "新能源智慧生产管理平台暂按", "万元");
+
+        // 4. 送出费用：按汉字关键词匹配
+        String transmissionLine = findIndicator(indicatorMap, "送出");
+
+        // 5. 关键数据都缺失则返回空
+        if (isBlank(windTurbinePrice) && otherExpenses.isEmpty() && isBlank(transmissionLine)) {
+            return "";
+        }
+
+        // 6. 按模板组装
+        StringBuilder sb = new StringBuilder();
+        if (!isBlank(windTurbinePrice)) {
+            sb.append("按照审查意见，本项目风机价格")
+                    .append(windTurbinePrice)
+                    .append("元/kW（含塔筒含运费）计列，");
+        }
+        if (!otherExpenses.isEmpty()) {
+            sb.append(String.join("，", otherExpenses));
+            if (!isBlank(transmissionLine)) {
+                sb.append("计列，");
+            } else {
+                sb.append("计列。");
+            }
+        }
+        if (!isBlank(transmissionLine)) {
+            sb.append("送出线路分摊投资").append(transmissionLine).append("万元。");
+        }
+        String result = sb.toString();
+        // 末尾若为逗号（只有风机价格的情况），改为句号
+        if (result.endsWith("，")) {
+            result = result.substring(0, result.length() - 1) + "。";
+        }
+        return result;
+    }
+
+    /**
+     * 解析主要财务指标汇总表 JSON 数组为 projectName → numerical 的 Map
+     *
+     * @param json JSON 数组字符串
+     * @return 按 projectName 索引的数值 Map；解析失败返回空 Map
+     */
+    private Map<String, String> parseFinancialIndicators(String json) {
+        Map<String, String> map = new LinkedHashMap<>();
+        if (isBlank(json)) {
+            return map;
+        }
+        try {
+            JSONArray arr = JSONUtil.parseArray(json);
+            for (int i = 0; i < arr.size(); i++) {
+                JSONObject obj = arr.getJSONObject(i);
+                String name = obj.getStr("projectName");
+                String value = obj.getStr("numerical");
+                if (!isBlank(name) && !isBlank(value)) {
+                    map.put(name, value);
+                }
+            }
+        } catch (Exception e) {
+            log.warn("[SX-主要价格] 解析 financial_indicators_table 失败", e);
+        }
+        return map;
+    }
+
+    /**
+     * 按关键词匹配指标，匹配到则按 prefix + value + suffix 追加到列表
+     *
+     * @param map     指标 Map（projectName → numerical）
+     * @param out     输出列表
+     * @param keyword projectName 匹配的关键词
+     * @param prefix  前缀文本
+     * @param suffix  后缀文本
+     */
+    private void appendIfMatch(Map<String, String> map, List<String> out,
+                               String keyword, String prefix, String suffix) {
+        for (Map.Entry<String, String> e : map.entrySet()) {
+            if (e.getKey().contains(keyword)) {
+                out.add(prefix + e.getValue() + suffix);
+                return;
+            }
+        }
+    }
+
+    /**
+     * 按关键词匹配指标，返回第一个匹配的 numerical 值
+     *
+     * @param map     指标 Map（projectName → numerical）
+     * @param keyword projectName 匹配的关键词
+     * @return 匹配到的数值；未匹配到返回 null
+     */
+    private String findIndicator(Map<String, String> map, String keyword) {
+        for (Map.Entry<String, String> e : map.entrySet()) {
+            if (e.getKey().contains(keyword)) {
+                return e.getValue();
+            }
+        }
+        return null;
     }
 }
