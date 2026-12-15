@@ -158,26 +158,30 @@ public class IntelligentReviewParamCalcServiceImpl implements IntelligentReviewP
         ReviewRelation reviewRelation = reviewRelationService.getReviewRelationByReviewProjectId(reviewProjectId);
         Long originalProjectId = reviewRelation.getOriginalProjectId();//原引用报告项目id，这个是原来上传的id
 
-        //报告识别的参数
+        // 上传可研的解析结果，对比文案里的「可研报告」
         AiProjectReport aiProjectReport = reportService.getReport(originalProjectId);
         String parseResultJson = aiProjectReport.getParseResultJson();
-        Map<String, Object> platformParams = JsonUtil.json2map(parseResultJson);
+        Map<String, Object> reportParams = copyParamMap(parseResultJson);
 
-        //平台跑的返回参数
+        // 平台计算结果，对比文案里的「经平台测算」
         ProjectRelationRespDTO projectRelationResp = projectRelationService.getByReportProjectId(reviewProjectId);
-
         String reportParamResult = projectRelationResp.getReportParamResult();
-        Map<String, Object> reportParams = JsonUtil.json2map(reportParamResult);
+        Map<String, Object> platformParams = copyParamMap(reportParamResult);
+
+        reportParams.put("${aiProjectId}", aiProjectId);
+        platformParams.put("${aiProjectId}", aiProjectId);
+        prepareParams(reportParams);
+        prepareParams(platformParams);
 
         // ---------- 风资源评审 ----------
         List<String> windItems = new ArrayList<>();
-        windItems.add(compareWindTowerHubHeight(platformParams, reportParams));
+        windItems.addAll(compareWindTowerHubHeight(platformParams, reportParams));
         windItems.add(compareWindPowerLevel(platformParams, reportParams));
         windItems.add(compareAirDensity(platformParams, reportParams));
-        windItems.add(compareTurbulence(platformParams, reportParams));
+        windItems.addAll(compareTurbulence(platformParams, reportParams));
         windItems.add(compareWindFarmType(platformParams, reportParams));
-        windItems.add(compareWindShear(platformParams, reportParams));
-        result.put("${windResourceReview}", joinWithIndex(windItems));
+        windItems.addAll(compareWindShear(platformParams, reportParams));
+        result.put("${windResourceReview}", joinWithIndex(windItems, true));
 
         // ---------- 发电量评审 ----------
         List<String> powerItems = new ArrayList<>();
@@ -231,7 +235,7 @@ public class IntelligentReviewParamCalcServiceImpl implements IntelligentReviewP
         // ---------- 通用顶层参数 ----------
         LocalDateTime createTime = reviewRelation.getCreateTime();
         result.put("${reportName}", buildReportName(reportParams));
-        result.put("${projectCreateDate}", createTime.format(DateTimeFormatter.ofPattern("yyyy-MM-dd")));
+        result.put("${projectCreateDate}", createTime.format(DateTimeFormatter.ofPattern("yyyy年M月d日")));
         result.put("${design_unit_name}", getStr(reportParams, "${design_unit_name}"));
 
         result.put("aiProjectId", aiProjectId);
@@ -275,12 +279,12 @@ public class IntelligentReviewParamCalcServiceImpl implements IntelligentReviewP
 
 
     /**
-     * 测风塔轮毂高度风速风功率密度对比
+     * 测风塔轮毂高度风速风功率密度对比。每座塔一条，由外层统一加序号。
      */
-    private String compareWindTowerHubHeight(Map<String, Object> platform, Map<String, Object> report) {
+    private List<String> compareWindTowerHubHeight(Map<String, Object> platform, Map<String, Object> report) {
         Map<String, double[]> pMap = parseTowerWind(platform);
         Map<String, double[]> rMap = parseTowerWind(report);
-        if (pMap.isEmpty()) return "";
+        if (pMap.isEmpty()) return Collections.emptyList();
 
         String hubHeight = getStr(platform, "${hub_height}");
         List<String> parts = new ArrayList<>();
@@ -289,32 +293,28 @@ public class IntelligentReviewParamCalcServiceImpl implements IntelligentReviewP
             String tower = e.getKey();
             double pSpeed = e.getValue()[0];
             double pPower = e.getValue()[1];
-
-            String head = "#" + tower + "测风塔轮毂高度处" + hubHeight + "m的年平均风速为"
-                    + pSpeed + "m/s，相应风功率密度为" + pPower + "W/m²";
+            String label = "#[" + tower + "]";
+            String platformSentence = "经平台测算，" + label + "测风塔轮毂高度处 " + hubHeight
+                    + "m的年平均风速为 " + trimNum(pSpeed) + "m/s，相应风功率密度为 "
+                    + trimNum(pPower) + "W/m²";
 
             if (!rMap.containsKey(tower)) {
-                parts.add("经平台测算，" + head + "；未在可研报告中找到该塔号数据，请复核输入数据。");
+                parts.add(platformSentence + "；未在可研报告中找到该塔号数据，请复核输入数据。");
                 continue;
             }
             double rSpeed = rMap.get(tower)[0];
             double rPower = rMap.get(tower)[1];
-            double diff = Math.abs(pSpeed - rSpeed);
-
-            String conclusion;
-            if (diff == 0) conclusion = "与可研报告结论一致。";
-            else if (diff <= 0.1) conclusion = "基本同意可研计算结果。";
-            else if (diff < 0.2) conclusion = "存在一定偏差，建议复核。";
-            else conclusion = "存在较大偏差，建议重新计算。";
-
-            if (diff == 0) {
-                parts.add("经平台测算，" + head + "，" + conclusion);
-            } else {
-                parts.add("经平台测算，" + head + "；可研报告给出的对应数值分别为"
-                        + rSpeed + "m/s和" + rPower + "W/m²。" + conclusion);
-            }
+            String reportSentence = "可研报告中" + label + "测风塔轮毂高度处 " + hubHeight
+                    + "m的年平均风速为 " + trimNum(rSpeed) + "m/s，相应风功率密度为 "
+                    + trimNum(rPower) + "W/m²。";
+            String speedPct = absDeviationPercent(pSpeed, rSpeed);
+            String powerPct = absDeviationPercent(pPower, rPower);
+            String conclusion = "0".equals(speedPct) && "0".equals(powerPct)
+                    ? "与可研报告结论一致。"
+                    : "风速偏差 " + speedPct + "%，风功率密度偏差 " + powerPct + "%，建议复核。";
+            parts.add(platformSentence + "；" + reportSentence + conclusion);
         }
-        return String.join("", parts);
+        return parts;
     }
 
     /**
@@ -328,9 +328,9 @@ public class IntelligentReviewParamCalcServiceImpl implements IntelligentReviewP
         String pn = p.replace("-", "").toUpperCase();
         String rn = r.replace("-", "").toUpperCase();
 
-        StringBuilder sb = new StringBuilder("经平台测算，风电场风功率密度等级为").append(p).append("级");
-        if (pn.equals(rn)) sb.append("，与可研报告结论一致。");
-        else sb.append("；可研报告给出的值为").append(r).append("。存在偏差，建议复核。");
+        StringBuilder sb = new StringBuilder("经平台测算，风电场风功率密度等级为 ").append(p).append("级。");
+        if (pn.equals(rn)) sb.append("与可研报告结论一致。");
+        else sb.append("可研报告风电场风功率密度等级为 ").append(r).append("级。存在一定偏差，建议复核。");
         return sb.toString();
     }
 
@@ -344,28 +344,25 @@ public class IntelligentReviewParamCalcServiceImpl implements IntelligentReviewP
 
         double pv = parseDoubleSafe(p);
         double rv = parseDoubleSafe(r);
-        double diff = Math.abs(pv - rv);
 
         String height = getStr(platform, "${hub_height}");
-        String desc = "经平台测算，场址区" + height + "m高度处的空气密度为"
-                + p + "kg/m³；可研报告给出的对应数值为" + r + "kg/m³。";
-
-        if (diff == 0) return desc + "与可研报告结论一致。";
-        if (diff < 0.015) return desc + "基本同意可研计算结果。";
-        if (diff < 0.03) return desc + "存在一定偏差，建议复核。";
-        return desc + "存在较大偏差，建议重新计算。";
+        String desc = "经平台测算，场址区 " + height + "m高度处的空气密度为 "
+                + trimNum(pv) + "kg/m³；可研报告给出的对应数值为 " + trimNum(rv) + "kg/m³。";
+        String rate = signedDeviationPercent(pv, rv);
+        if ("0".equals(rate)) return desc + "与可研报告结论一致。";
+        return desc + "偏差率为" + rate + "%，建议复核。";
     }
 
     /**
      * 湍流对比
      */
-    private String compareTurbulence(Map<String, Object> platform, Map<String, Object> report) {
+    private List<String> compareTurbulence(Map<String, Object> platform, Map<String, Object> report) {
         Map<String, Map<Integer, TurbulenceRow>> pMap =
                 parseTurbulence(platform.get("${eachTierHeightTurbulenceTableList}"));
         Map<String, Map<Integer, TurbulenceRow>> rMap =
                 parseTurbulence(report.get("${eachTierHeightTurbulenceTableList}"));
 
-        if (pMap.isEmpty()) return "";
+        if (pMap.isEmpty()) return Collections.emptyList();
 
         List<String> parts = new ArrayList<>();
 
@@ -434,7 +431,7 @@ public class IntelligentReviewParamCalcServiceImpl implements IntelligentReviewP
 
             parts.add("经平台测算，" + desc + conclusion);
         }
-        return String.join("", parts);
+        return parts;
     }
 
     /**
@@ -473,10 +470,10 @@ public class IntelligentReviewParamCalcServiceImpl implements IntelligentReviewP
     /**
      * 风切变对比
      */
-    private String compareWindShear(Map<String, Object> platform, Map<String, Object> report) {
+    private List<String> compareWindShear(Map<String, Object> platform, Map<String, Object> report) {
         Map<String, Double> pMap = parseTowerValue(platform, "${combinedWindShear}");
         Map<String, Double> rMap = parseTowerValue(report, "${combinedWindShear}");
-        if (pMap.isEmpty()) return "";
+        if (pMap.isEmpty()) return Collections.emptyList();
 
         List<String> parts = new ArrayList<>();
         for (Map.Entry<String, Double> e : pMap.entrySet()) {
@@ -500,7 +497,7 @@ public class IntelligentReviewParamCalcServiceImpl implements IntelligentReviewP
                         + "；可研报告给出的对应数值为" + rv + "。" + conclusion);
             }
         }
-        return String.join("", parts);
+        return parts;
     }
 
     // ==================================================================
@@ -525,59 +522,119 @@ public class IntelligentReviewParamCalcServiceImpl implements IntelligentReviewP
             sb.append("与可研报告中的风机台数、单机容量不一致，请复核输入数据是否一致。");
         }
 
-        String pYearPower = getStr(platform, "${projectSelectedDeviceYearPower}");
-        String pHours = getStr(platform, "${projectSelectedDeviceFullLoadHours}");
+        String pDetail = buildPowerDetail(platform);
+        if (pDetail.isEmpty()) return sb.toString();
+
+        sb.append("经平台测算，").append(pDetail);
+        String rDetail = buildPowerDetail(report);
+        if (!rDetail.isEmpty()) {
+            sb.append("；可研报告测算，").append(rDetail).append("。");
+        } else {
+            sb.append("。");
+        }
+
         String rHours = getStr(report, "${projectSelectedDeviceFullLoadHours}");
-        if (pYearPower.isEmpty() || pHours.isEmpty()) return sb.toString();
+        if (rHours.isEmpty()) return sb + "基本同意可研计算结果。";
 
-        String pHoursStr = "经平台测算，本项目年理论发电量为37177.93万kWh，平均尾流影响为5.0%，"
-                + "按照综合折减73.65%（不含尾流折减），本工程年上网电量" + pYearPower
-                + "万kWh，年等效满负荷小时数" + pHours + "h，容量系数0.271；";
+        double diff = Math.abs(parseDoubleSafe(getStr(platform, "${projectSelectedDeviceFullLoadHours}"))
+                - parseDoubleSafe(rHours));
+        if (diff == 0) sb.append("与可研报告结论一致。");
+        else if (diff <= 100) sb.append("基本同意可研计算结果。");
+        else if (diff < 200) sb.append("存在一定偏差，建议复核。");
+        else sb.append("存在较大偏差，建议重新计算。");
+        return sb.toString();
+    }
 
-        if (rHours.isEmpty()) return sb + pHoursStr + "基本同意可研计算结果。";
+    /**
+     * 年理论电量、尾流、综合折减、上网电量、小时数、容量系数。缺哪项不写哪项。
+     */
+    private String buildPowerDetail(Map<String, Object> params) {
+        String year = getStr(params, "${projectSelectedDeviceYearPower}");
+        String hours = getStr(params, "${projectSelectedDeviceFullLoadHours}");
+        String reduction = getStr(params, "${projectSelectedWakeReductionCoefficient}");
+        String wake = getStr(params, "${wakeReductionFactor}");
+        if (year.isEmpty() && hours.isEmpty()) return "";
 
-        String rHoursStr = "可研报告测算，本项目年理论发电量为37177.93万kWh，平均尾流影响为5.0%，"
-                + "按照综合折减73.65%（不含尾流折减），本工程年上网电量" + pYearPower
-                + "万kWh，年等效满负荷小时数" + rHours + "h，容量系数0.271。";
-
-        double diff = Math.abs(parseDoubleSafe(pHours) - parseDoubleSafe(rHours));
-        String conclusion;
-        if (diff == 0) conclusion = "与可研报告结论一致。";
-        else if (diff <= 100) conclusion = "基本同意可研计算结果。";
-        else if (diff < 200) conclusion = "存在一定偏差，建议复核。";
-        else conclusion = "存在较大偏差，建议重新计算。";
-
-        return sb + pHoursStr + rHoursStr + conclusion;
+        StringBuilder sb = new StringBuilder();
+        String theory = theoryPower(year, wake, reduction);
+        if (!theory.isEmpty()) {
+            sb.append("本项目年理论发电量为").append(theory).append("万kWh，");
+        }
+        if (!wake.isEmpty() && !wake.contains("、") && !wake.contains(",")) {
+            sb.append("平均尾流影响为").append(ensurePercent(wake)).append("，");
+        }
+        if (!reduction.isEmpty()) {
+            sb.append("按照综合折减").append(ensurePercent(reduction)).append("（不含尾流折减），");
+        }
+        if (!year.isEmpty()) {
+            sb.append("本工程年上网电量").append(year).append("万kWh，");
+        }
+        if (!hours.isEmpty()) {
+            sb.append("年等效满负荷小时数").append(hours).append("h，容量系数").append(capacityFactor(hours));
+        }
+        return trimTrailing(sb.toString());
     }
 
 
     //电气评审
     private String compareMainTransformerLine(Map<String, Object> platform, Map<String, Object> report) {
-        String basis = hasAccessApproval(platform) ? "根据接入系统报告，" : "根据可研报告，";
-        String voltage = getStr(platform, "${proposed_connected_rated_voltage_substation}");
-        String wireType = getStr(platform, "${wire_type}");
-        String currentOut = getStr(platform, "${current_outgoing_line_circuits}");
-        String futureOut = getStr(platform, "${substation_future_outgoing_circuits}");
-        String mainNum = getStr(platform, "${main_transformer_num}");
-        String mainCap = getStr(platform, "${main_transformer_rated_capacity}");
+        FileContent access = findFirstFile(report, "接入批复", "接入报告", "接入意见");
+        String basis = access != null ? "根据接入系统报告，" : "根据可研报告，";
+
+        String voltage = "";
+        String wireType = "";
+        String currentOut = "";
+        if (access != null) {
+            voltage = voltageFromText(access.getAccessScheme());
+            if (looksLikeBusScheme(access.getMainTransformerWiringMode())) {
+                wireType = access.getMainTransformerWiringMode().trim();
+            }
+            currentOut = stripUnit(nullToEmpty(access.getOutletCircuitCount()), "回");
+        }
+        if (voltage.isEmpty()) {
+            voltage = getStr(report, "${proposed_connected_rated_voltage_substation}");
+        }
+        if (wireType.isEmpty()) {
+            wireType = getStr(report, "${wire_type}");
+        }
+        if (currentOut.isEmpty()) {
+            currentOut = stripUnit(getStr(report, "${current_outgoing_line_circuits}"), "回");
+        }
+        String futureOut = stripUnit(getStr(report, "${substation_future_outgoing_circuits}"), "回");
+        String mainNum = getStr(report, "${main_transformer_num}");
+        String mainCap = getStr(report, "${main_transformer_rated_capacity}");
+        if (access != null && mainCap.isEmpty()) {
+            mainCap = normalizeMva(access.getMainTransformerCapacity());
+        }
 
         if (voltage.isEmpty() || wireType.isEmpty()) return "";
 
+        String scheme = wireType.endsWith("方案") ? wireType : wireType + "方案";
         String currentPart = currentOut.isEmpty() ? "，本期出线1回" : "，本期出线" + currentOut + "回";
         String futurePart = futureOut.isEmpty() ? "" : "，远期出线" + futureOut + "回";
         String mainPart = mainNum.isEmpty() ? "" : "。本工程升压站内规划安装" + mainNum + "台"
                 + mainCap + "MVA的主变。";
 
-        return basis + "本工程风电场升压站内" + voltage + "采用" + wireType + "方案"
+        return basis + "本工程风电场升压站内" + withUnit(voltage, "kV") + "采用" + scheme
                 + currentPart + futurePart + mainPart + "基本同意可研设计方案。";
     }
 
     private String compareSvg(Map<String, Object> platform, Map<String, Object> report) {
-        String svg = getStr(platform, "${svg_reactive_compensation_device}");
-        String voltage = getStr(platform, "${collector_line_voltage}");
+        FileContent access = findFirstFile(report, "接入批复", "接入报告", "接入意见");
+        String svg = access == null ? "" : nullToEmpty(access.getSvgCapacity()).trim();
+        String basis;
+        if (!svg.isEmpty()) {
+            basis = "根据接入系统报告，";
+        } else {
+            svg = getStr(report, "${svg_reactive_compensation_device}");
+            basis = "根据可研报告，";
+        }
         if (svg.isEmpty()) return "";
 
-        String basis = hasAccessApproval(platform) ? "根据接入系统报告，" : "根据可研报告，";
+        String voltage = getStr(report, "${collector_line_voltage}");
+        if (voltage.isEmpty()) {
+            voltage = getStr(platform, "${collector_line_voltage}");
+        }
         return basis + "本工程每段" + voltage + "kV母线采用1组SVG型无功补偿装置，规格为"
                 + svg + "。基本同意可研设计方案。";
     }
@@ -590,7 +647,7 @@ public class IntelligentReviewParamCalcServiceImpl implements IntelligentReviewP
         if (num.isEmpty() && type.isEmpty() && cap.isEmpty()) return "";
 
         double totalCap = parseDoubleSafe(num) * parseDoubleSafe(cap);
-        double installCap = parseDoubleSafe(getStr(platform, "${projectSelectedDeviceInstallCapacity}"));
+        double installCap = installCapMw(platform);
         String conclusion = "基本同意可研设计方案。";
         if (installCap > 0) {
             double dev = Math.abs(totalCap - installCap) / installCap;
@@ -639,12 +696,13 @@ public class IntelligentReviewParamCalcServiceImpl implements IntelligentReviewP
         String low = getStr(report, "${low_voltage_side_configuration}");
         if (type.isEmpty() && cap.isEmpty()) return "";
 
-        double boxCap = parseDoubleSafe(cap);
-        double turbineCap = parseDoubleSafe(getStr(platform, "${rated_power}"));
+        double boxCap = maxNumber(cap);
+        double turbineCap = maxNumber(getStr(platform, "${rated_power}"));
         String conclusion = boxCap >= turbineCap ? "基本同意可研设计方案。"
                 : "箱变容量小于风机容量，建议复核。";
 
-        return "可研报告中，本工程机组升压箱变采用 " + type + "箱变，箱变容量为" + cap + "，"
+        String typePart = type.isEmpty() ? "箱变" : type + "箱变";
+        return "可研报告中，本工程机组升压箱变采用" + typePart + "，箱变容量为" + cap + "，"
                 + high + low + conclusion;
     }
 
@@ -677,8 +735,12 @@ public class IntelligentReviewParamCalcServiceImpl implements IntelligentReviewP
         if (sCount.isEmpty() && iCount.isEmpty()) return "";
 
         List<String> parts = new ArrayList<>();
-        if (!sCount.isEmpty()) parts.add(sCount + "颗" + sHeight + "m高构架避雷针");
-        if (!iCount.isEmpty()) parts.add(iCount + "颗" + iHeight + "m高独立避雷针");
+        if (!sCount.isEmpty()) {
+            parts.add(sCount + "颗" + (sHeight.isEmpty() ? "" : sHeight + "m高") + "构架避雷针");
+        }
+        if (!iCount.isEmpty()) {
+            parts.add(iCount + "颗" + (iHeight.isEmpty() ? "" : iHeight + "m高") + "独立避雷针");
+        }
 
         return "可研报告中，升压站考虑设置" + String.join("和", parts)
                 + "联合作为防直击雷方案。基本同意可研设计方案。";
@@ -739,10 +801,19 @@ public class IntelligentReviewParamCalcServiceImpl implements IntelligentReviewP
 
         double dDev = Math.abs(parseDoubleSafe(pDiameter) - parseDoubleSafe(rDiameter));
         double bDev = Math.abs(parseDoubleSafe(pBurial) - parseDoubleSafe(rBurial));
-        String conclusion;
-        if (dDev <= 1 && bDev <= 1) conclusion = "基本同意可研设计方案";
-        else if (dDev > 1) conclusion = "底板直径偏差较大，建议复核";
-        else conclusion = "埋深偏差较大，建议复核";
+        boolean burialComparable = !pBurial.isEmpty() && !rBurial.isEmpty();
+        List<String> deviations = new ArrayList<>();
+        if (!pDiameter.isEmpty() && !rDiameter.isEmpty() && dDev > 1) {
+            deviations.add("底板直径");
+        }
+        if (burialComparable && bDev > 1) {
+            deviations.add("埋深");
+        }
+        if (concreteDeviates(platform, report)) {
+            deviations.add("混凝土工程量");
+        }
+        String conclusion = deviations.isEmpty() ? "基本同意可研设计方案"
+                : String.join("、", deviations) + "偏差较大，建议复核";
 
         return "经平台测算，风机基础采用" + pDesc + "。可研报告测算采用" + rDesc + "。" + conclusion + "。";
     }
@@ -752,19 +823,14 @@ public class IntelligentReviewParamCalcServiceImpl implements IntelligentReviewP
         String pSurf = getStr(platform, "${entrance_road_surface_width}");
         String pSub = getStr(platform, "${entrance_road_subgrade_width}");
         String rLen = getStr(report, "${length_entrance_road_booster_station}");
-        if (pLen.isEmpty() && rLen.isEmpty()) return "";
+        if (pLen.isEmpty() || pSurf.isEmpty() || pSub.isEmpty()) return "";
 
-        double p = parseDoubleSafe(pLen);
-        double r = parseDoubleSafe(rLen);
-        double dev = r == 0 ? 0 : Math.abs(p - r) / r;
-        String conclusion;
-        if (dev <= 0.2) conclusion = "同意设计方案";
-        else if (dev < 0.5) conclusion = "基本同意设计方案";
-        else conclusion = "道路长度偏差较大，建议复核设计方案";
+        String reportPart = rLen.isEmpty()
+                ? "可研报告未给出进站道路长度，请复核输入数据。"
+                : "可研报告中，本工程进场道路新建进站道路长度" + rLen + "km。" + lengthConclusion(pLen, rLen) + "。";
 
         return "本工程进站道路按路面" + pSurf + "m，路基" + pSub
-                + "m考虑。经平台测算，本工程新建进站道路长度" + pLen + "km。可研报告中，本工程进场道路新建进站道路长度"
-                + rLen + "km。" + conclusion + "。";
+                + "m考虑。经平台测算，本工程新建进站道路长度" + pLen + "km。" + reportPart;
     }
 
     private String compareInternalRoad(Map<String, Object> platform, Map<String, Object> report) {
@@ -772,19 +838,32 @@ public class IntelligentReviewParamCalcServiceImpl implements IntelligentReviewP
         String pPave = getStr(platform, "${pavement_width}");
         String pSub = getStr(platform, "${width_of_subgrade}");
         String rNew = getStr(report, "${new_road_length}");
-        if (pNew.isEmpty() && rNew.isEmpty()) return "";
+        if (pNew.isEmpty() || pPave.isEmpty() || pSub.isEmpty()) return "";
 
-        double p = parseDoubleSafe(pNew);
-        double r = parseDoubleSafe(rNew);
-        double dev = r == 0 ? 0 : Math.abs(p - r) / r;
-        String conclusion;
-        if (dev <= 0.2) conclusion = "同意设计方案";
-        else if (dev < 0.5) conclusion = "基本同意设计方案";
-        else conclusion = "道路长度偏差较大，建议复核设计方案";
+        String pRebuild = getStr(platform, "${road_reconstruction_length}");
+        String rRebuild = getStr(report, "${road_reconstruction_length}");
+        String pMaintain = getStr(platform, "${maintenance_road_surface_width}");
 
-        return "本工程新建道路按路面" + pPave + "m，路基" + pSub
-                + "m考虑。经平台测算，本工程新建场内道路长度" + pNew + "km。可研报告中，本工程场内道路新建道路长度"
-                + rNew + "km。" + conclusion + "。";
+        StringBuilder sb = new StringBuilder();
+        sb.append("本工程新建道路按路面").append(pPave).append("m，路基").append(pSub).append("m考虑。");
+        if (!pMaintain.isEmpty()) {
+            sb.append("风电场施工完成后复原场内检修道路，按路面").append(pMaintain).append("m考虑。");
+        }
+        sb.append("经平台测算，本工程新建场内道路长度").append(pNew).append("km");
+        if (!pRebuild.isEmpty()) {
+            sb.append("，改建道路").append(pRebuild).append("km");
+        }
+        sb.append("。");
+        if (rNew.isEmpty()) {
+            sb.append("可研报告未给出新建场内道路长度，请复核输入数据。");
+        } else {
+            sb.append("可研报告中，本工程场内道路新建道路长度").append(rNew).append("km");
+            if (!rRebuild.isEmpty()) {
+                sb.append("，改建道路").append(rRebuild).append("km");
+            }
+            sb.append("。").append(lengthConclusion(pNew, rNew)).append("。");
+        }
+        return sb.toString();
     }
 
     // ==================================================================
@@ -797,8 +876,15 @@ public class IntelligentReviewParamCalcServiceImpl implements IntelligentReviewP
         String temp = getStr(report, "${temporary_lease_wind_farm_land}");
         if (perm.isEmpty() && longTerm.isEmpty() && temp.isEmpty()) return "";
 
+        String conclusion = "基本同意设计方案。";
+        FileContent landFile = findFirstFile(report, "用地预审批复", "用地预审");
+        Double control = landFile == null ? null : parseLandControlM2(landFile.getLandControl());
+        if (control != null && !perm.isEmpty() && parseDoubleSafe(perm) > control) {
+            conclusion = "永久征地面积超出用地批复文件控制值，请复核设计方案。";
+        }
+
         return "本工程永久征地面积" + perm + "m²，长期征地面积" + longTerm + "m²，临时占地面积"
-                + temp + "m²。基本同意设计方案。";
+                + temp + "m²。" + conclusion;
     }
 
     private String compareEarthwork(Map<String, Object> platform, Map<String, Object> report) {
@@ -817,8 +903,16 @@ public class IntelligentReviewParamCalcServiceImpl implements IntelligentReviewP
         String wasteArea = getStr(report, "${waste_disposal_site_total_land_area}");
         String waste = wasteNum.isEmpty() ? "" : "弃渣场" + wasteNum + "个，面积为" + wasteArea + "m²。";
 
+        String terrain = firstNonEmpty(getStr(report, "${project_field_terrain}"),
+                getStr(platform, "${project_field_terrain}"),
+                getStr(platform, "${project_farm_terrain}"));
+        String conclusion = "基本同意设计方案。";
+        if (parseDoubleSafe(wasteNum) > 1 && terrain.contains("平原")) {
+            conclusion = "土石方平衡存在弃方过大，建议复核设计方案。";
+        }
+
         return "可研报告中，本工程总开挖量" + dig + "m³，总回填量" + fill + "m³，" + balance + "。"
-                + waste + "基本同意设计方案。";
+                + waste + conclusion;
     }
 
     /**
@@ -849,86 +943,36 @@ public class IntelligentReviewParamCalcServiceImpl implements IntelligentReviewP
         return null;
     }
 
-    /**
-     * 判断是否有环评批复文件，并返回环评投资费用（万元）
-     *
-     * @return 费用字符串，如 "500.00"；没有环评批复返回 null
-     */
-    private String getEnvApprovalFee(Map<String, Object> params) {
-        Long aiProjectId = (Long) params.get("${aiProjectId}");
-        List<AiProjectFileRespDTO> listProjectFileResp =
-                Optional.ofNullable(aiProjectFileService.getListByProjectIdAndStage(aiProjectId, null))
-                        .orElse(Collections.emptyList());
-
-        FileContent content = findFileContent(listProjectFileResp, "环评批复");
-        if (content == null) return null;
-
-        // 取环保投资
-        String fee = content.getEnvironmentalProtectionInvestment();
-        return (fee == null || fee.trim().isEmpty()) ? null : fee.trim();
-    }
-
-    /**
-     * 判断是否有水保批复文件，并返回水保投资费用（万元）
-     * 水保费用 = 水土保持投资 + 水土保持补偿费
-     *
-     * @return 费用字符串，如 "123.70"；没有水保批复返回 null
-     */
-    private String getSwApprovalFee(Map<String, Object> params) {
-        Long aiProjectId = (Long) params.get("${aiProjectId}");
-        List<AiProjectFileRespDTO> listProjectFileResp =
-                Optional.ofNullable(aiProjectFileService.getListByProjectIdAndStage(aiProjectId, null))
-                        .orElse(Collections.emptyList());
-
-        FileContent content = findFileContent(listProjectFileResp, "水保批复");
-        if (content == null) return null;
-
-        // 水保投资 + 水土保持补偿费
-        double total = 0;
-        boolean hasValue = false;
-
-        String investment = content.getWaterConservationInvestment();
-        if (investment != null && !investment.trim().isEmpty()) {
-            total += parseDoubleSafe(investment);
-            hasValue = true;
-        }
-
-        String fee = content.getSoilWaterConservationFee();
-        if (fee != null && !fee.trim().isEmpty()) {
-            total += parseDoubleSafe(fee);
-            hasValue = true;
-        }
-
-        return hasValue ? DF2.format(total) : null;
-    }
-
     private String compareEnvironmental(Map<String, Object> platform, Map<String, Object> report) {
-        // 1. 优先从批复文件取费用
-        String envApprovalFee = getEnvApprovalFee(report);
-        String swApprovalFee = getSwApprovalFee(report);
-
-        // 2. 可研报告中的费用（兜底）
-        String envReportFee = getStr(report, "${investment_amount_environmental_protection}");
-        String swReportFee = getStr(report, "${investment_amount_soil_water_protection}");
-
-        // 3. 最终费用：批复优先，可研兜底
-        String envFee = envApprovalFee != null ? envApprovalFee : envReportFee;
-        String swFee = swApprovalFee != null ? swApprovalFee : swReportFee;
-
+        FeeHit envHit = resolveEnvFee(report);
+        FeeHit swHit = resolveSwFee(report);
+        String envFee = envHit == null ? "" : envHit.fee;
+        String swFee = swHit == null ? "" : swHit.fee;
+        if (envFee.isEmpty() && swFee.isEmpty()) {
+            envFee = getStr(report, "${investment_amount_environmental_protection}");
+            swFee = getStr(report, "${investment_amount_soil_water_protection}");
+        } else {
+            if (envFee.isEmpty()) {
+                envFee = getStr(report, "${investment_amount_environmental_protection}");
+            }
+            if (swFee.isEmpty()) {
+                swFee = getStr(report, "${investment_amount_soil_water_protection}");
+            }
+        }
         if (envFee.isEmpty() && swFee.isEmpty()) return "";
 
-        // 4. 依据措辞
-        String envBasis = envApprovalFee != null ? "依据环评批复文件，" : "根据环评报告，";
-        String swBasis = swApprovalFee != null ? "依据水保批复文件，" : "根据水保报告，";
-
+        boolean hasApproval = (envHit != null && envHit.approval) || (swHit != null && swHit.approval);
         StringBuilder sb = new StringBuilder();
         if (!envFee.isEmpty()) {
-            sb.append(envBasis).append("本项目的环评措施费为").append(envFee).append("万元。");
+            String basis = envHit != null ? envHit.basis : "根据可研报告，";
+            sb.append(basis).append("本项目的环评措施费为").append(envFee).append("万元。");
         }
         if (!swFee.isEmpty()) {
-            sb.append(swBasis).append("本项目的水保措施费为").append(swFee).append("万元。");
+            String basis = swHit != null ? swHit.basis : "根据可研报告，";
+            sb.append(basis).append("本项目的水保措施费为").append(swFee).append("万元。");
         }
-        sb.append("基本同意可研报告环评、水保费用。");
+        sb.append(hasApproval ? "基本同意可研报告环评、水保费用。"
+                : "建议按照环保部门对工程项目的批复意见落实各项环保及水保措施和费用。");
         return sb.toString();
     }
 
@@ -1013,20 +1057,25 @@ public class IntelligentReviewParamCalcServiceImpl implements IntelligentReviewP
 
     private String compareFinance(Map<String, Object> platform, Map<String, Object> report) {
         String ratio = getStr(report, "${project_funding_ratio}");
-        String tariff = getStr(report, "${net_electricity_price_including_value_added_tax}");
         String curtailSingle = getStr(report, "${curtailment_rate_single}");
         String curtailSeg = getStr(report, "${curtailment_rate_segmented}");
         String irr = getStr(report, "${equity_after_tax_internal_rate}");
 
-        StringBuilder sb = new StringBuilder("资本金比例按 " + ratio + "%考虑。");
-        if (!tariff.isEmpty()) sb.append("上网电价按照").append(tariff).append("元/kWh。");
-        if (!curtailSingle.isEmpty()) sb.append("弃电率按照").append(curtailSingle).append("%考虑。");
+        StringBuilder sb = new StringBuilder("资本金比例按 " + ensurePercent(ratio) + "考虑。");
+        String tariffPhrase = formatTariffPhrase(report.get("${net_electricity_price_including_value_added_tax}"));
+        if (!tariffPhrase.isEmpty()) sb.append(tariffPhrase);
+        if (!curtailSingle.isEmpty()) sb.append("弃电率按照").append(ensurePercent(curtailSingle)).append("考虑。");
         else if (!curtailSeg.isEmpty()) sb.append("弃电率按照").append(curtailSeg).append("考虑。");
 
+        String platformIrrRaw = getStr(platform, "${equity_after_tax_internal_rate}");
+        String platformIrr = platformIrrRaw.isEmpty() ? "未提供" : ensurePercent(platformIrrRaw);
+        String reportIrr = irr.isEmpty() ? "未提供" : ensurePercent(irr);
         sb.append("经平台测算，本项目项目资本金内部收益率为")
-                .append(getStr(platform, "${equity_after_tax_internal_rate}"))
-                .append("；可研报告中，本项目项目资本金内部收益率为").append(irr)
-                .append("。建议按调整后的投资概算进行重新分析财务效益。");
+                .append(platformIrr)
+                .append("；可研报告中，本项目项目资本金内部收益率为").append(reportIrr).append("。");
+        sb.append(estimateNeedsReview(platform, report)
+                ? "建议按调整后的投资概算进行重新分析财务效益。"
+                : "基本同意可研方案。");
         return sb.toString();
     }
 
@@ -1053,8 +1102,8 @@ public class IntelligentReviewParamCalcServiceImpl implements IntelligentReviewP
         if (raw == null) return result;
 
         try {
-            JsonNode root = MAPPER.readTree(raw.toString());
-            if (!root.isArray()) return result;
+            JsonNode root = toJsonNode(raw);
+            if (root == null || !root.isArray()) return result;
 
             for (JsonNode table : root) {
                 JsonNode dataList = table.get("dataList");
@@ -1086,12 +1135,16 @@ public class IntelligentReviewParamCalcServiceImpl implements IntelligentReviewP
     // ==================================================================
 
     private String joinWithIndex(List<String> items) {
+        return joinWithIndex(items, false);
+    }
+
+    private String joinWithIndex(List<String> items, boolean alwaysIndex) {
         List<String> nonEmpty = new ArrayList<>();
         for (String s : items) {
             if (s != null && !s.trim().isEmpty()) nonEmpty.add(s.trim());
         }
         if (nonEmpty.isEmpty()) return "";
-        if (nonEmpty.size() == 1) return nonEmpty.get(0);
+        if (!alwaysIndex && nonEmpty.size() == 1) return nonEmpty.get(0);
 
         StringBuilder sb = new StringBuilder();
         for (int i = 0; i < nonEmpty.size(); i++) {
@@ -1128,18 +1181,6 @@ public class IntelligentReviewParamCalcServiceImpl implements IntelligentReviewP
         return name + "可行性研究报告";
     }
 
-    private boolean hasAccessApproval(Map<String, Object> params) {
-        Long aiProjectId = (Long) params.get("${aiProjectId}");
-        List<AiProjectFileRespDTO> listProjectFileResp =
-                Optional.ofNullable(aiProjectFileService.getListByProjectIdAndStage(aiProjectId, null))
-                        .orElse(Collections.emptyList());
-
-        FileContent content = findFileContent(listProjectFileResp, "接入批复");
-        if (content == null) return false;
-        return true;
-    }
-
-
     private String iecClass(double repValue) {
         if (repValue >= 0.16) return "A";
         if (repValue >= 0.14) return "B";
@@ -1156,7 +1197,13 @@ public class IntelligentReviewParamCalcServiceImpl implements IntelligentReviewP
     private String extractRoman(String s) {
         if (s == null) return "";
         Matcher m = Pattern.compile("[ⅠⅡⅢⅣⅤ]+").matcher(s);
-        return m.find() ? m.group() : "";
+        if (m.find()) return m.group();
+        String upper = s.toUpperCase();
+        if (upper.contains("IV")) return "Ⅳ";
+        if (upper.contains("III")) return "Ⅲ";
+        if (upper.contains("II")) return "Ⅱ";
+        if (upper.matches(".*\\bI\\b.*") || upper.contains("IEC I")) return "Ⅰ";
+        return "";
     }
 
     private String extractWindSpeedLabel(String range) {
@@ -1184,8 +1231,11 @@ public class IntelligentReviewParamCalcServiceImpl implements IntelligentReviewP
         String[] sps = spObj == null ? new String[0] : spObj.toString().split("[,，;；]");
         String[] pws = pwObj == null ? new String[0] : pwObj.toString().split("[,，;；]");
         for (int i = 0; i < nos.length; i++) {
-            String tower = nos[i].replace("#", "").trim();
-            double sp = i < sps.length ? parseDoubleSafe(sps[i]) : 0;
+            String tower = normalizeTowerNo(nos[i]);
+            if (tower.isEmpty()) continue;
+            boolean hasSpeed = spObj != null && i < sps.length && !sps[i].trim().isEmpty();
+            if (!hasSpeed) continue;
+            double sp = parseDoubleSafe(sps[i]);
             double pw = i < pws.length ? parseDoubleSafe(pws[i]) : 0;
             map.put(tower, new double[]{sp, pw});
         }
@@ -1200,7 +1250,10 @@ public class IntelligentReviewParamCalcServiceImpl implements IntelligentReviewP
         for (String s : arr) {
             String[] kv = s.split("[:：]");
             if (kv.length == 2) {
-                map.put(kv[0].replace("#", "").trim(), parseDoubleSafe(kv[1]));
+                String tower = normalizeTowerNo(kv[0]);
+                if (!tower.isEmpty()) {
+                    map.put(tower, parseDoubleSafe(kv[1]));
+                }
             }
         }
         return map;
@@ -1223,7 +1276,10 @@ public class IntelligentReviewParamCalcServiceImpl implements IntelligentReviewP
     }
 
     private String buildFoundationDesc(Map<String, Object> p, String type) {
-        StringBuilder sb = new StringBuilder(type).append("，");
+        StringBuilder sb = new StringBuilder();
+        if (!type.isEmpty()) {
+            sb.append(type).append("，基础一次浇筑成型，");
+        }
         appendIfNotEmpty(sb, "底板直径", p, "${bottom_diameter_fan_foundation}", "m");
         appendIfNotEmpty(sb, "翼缘高度", p, "${flange_height_value}", "m");
         appendIfNotEmpty(sb, "上部台柱直径", p, "${upper_pedestal_column_radius}", "m");
@@ -1234,6 +1290,7 @@ public class IntelligentReviewParamCalcServiceImpl implements IntelligentReviewP
         appendIfNotEmpty(sb, "C15混凝土为", p, "${turbine_foundation_c15_concrete}", "m³");
         appendIfNotEmpty(sb, "C20混凝土为", p, "${turbine_foundation_c20_concrete}", "m³");
         appendIfNotEmpty(sb, "C40混凝土为", p, "${turbine_foundation_c40_concrete}", "m³");
+        appendIfNotEmpty(sb, "C45混凝土为", p, "${turbine_foundation_c45_concrete}", "m³");
         String result = trimTrailing(sb.toString());
         return result.replaceAll("，{2,}", "，");
     }
@@ -1241,5 +1298,707 @@ public class IntelligentReviewParamCalcServiceImpl implements IntelligentReviewP
     private void appendIfNotEmpty(StringBuilder sb, String label, Map<String, Object> p, String key, String unit) {
         String v = getStr(p, key);
         if (!v.isEmpty()) sb.append(label).append(v).append(unit).append("，");
+    }
+
+    private Map<String, Object> copyParamMap(String json) {
+        if (json == null || json.trim().isEmpty()) {
+            return new HashMap<>();
+        }
+        Map<String, Object> parsed = JsonUtil.json2map(json);
+        return parsed == null ? new HashMap<>() : new HashMap<>(parsed);
+    }
+
+    /**
+     * 把缺省 key、带单位的句子和明显不合理的数量收成对比方法能直接用的值。
+     */
+    private void prepareParams(Map<String, Object> params) {
+        if (params == null) {
+            return;
+        }
+        for (String key : new String[]{"${air_density}", "${combinedWindShear}", "${wind_tower_number}",
+                "${hubHeightRevisedAvgWindSpeedDesc}", "${hubHeightRevisedAvgWindPowerDesc}",
+                "${hubHeightAirDensityRange}"}) {
+            flattenScalar(params, key);
+        }
+
+        fillIfBlank(params, "${air_density}", "${hubHeightAirDensityRange}", "${projectHubHeightAirDensityRange}");
+        params.put("${air_density}", firstNumber(getStr(params, "${air_density}")));
+        params.put("${windPowerLevel}", extractWindPowerLevel(getStr(params, "${windPowerLevel}")));
+
+        String towers = normalizeTowerList(getStr(params, "${wind_tower_number}"));
+        if (!towers.isEmpty()) {
+            params.put("${wind_tower_number}", towers);
+        }
+        params.put("${combinedWindShear}", normalizeShear(getStr(params, "${combinedWindShear}"),
+                getStr(params, "${combinedWindShearRange}"), towers));
+
+        String farm = normalizeFarmType(getStr(params, "${wind_farm_type}"));
+        if (farm.isEmpty()) {
+            farm = normalizeFarmType(getStr(params, "${hubHeightOptimalMachine}"));
+        }
+        if (!farm.isEmpty()) {
+            params.put("${wind_farm_type}", farm);
+        }
+
+        String rated = normalizeRatedKw(params);
+        if (!rated.isEmpty()) {
+            params.put("${rated_power}", rated);
+        }
+        normalizeYearPower(params);
+        putIfNumber(params, "${projectSelectedDeviceFullLoadHours}",
+                firstNumber(getStr(params, "${projectSelectedDeviceFullLoadHours}")));
+
+        fillIfBlank(params, "${static_investment}", "${project_static_investment}",
+                "${investment_static_total}", "${investment_static_part_total}");
+        fillIfBlank(params, "${dynamic_investment}", "${project_dynamic_investment}", "${investment_dynamic_total}");
+        fillIfBlank(params, "${static_investment_per_kw}", "${unit_kw_static_investment}");
+        fillIfBlank(params, "${dynamic_investment_per_kw}", "${unit_kw_dynamic_investment}");
+        putIfNumber(params, "${static_investment}", firstNumber(getStr(params, "${static_investment}")));
+        putIfNumber(params, "${dynamic_investment}", firstNumber(getStr(params, "${dynamic_investment}")));
+        putIfNumber(params, "${static_investment_per_kw}", firstNumber(getStr(params, "${static_investment_per_kw}")));
+        putIfNumber(params, "${dynamic_investment_per_kw}", firstNumber(getStr(params, "${dynamic_investment_per_kw}")));
+        fillPerKw(params, "${static_investment}", "${static_investment_per_kw}");
+        fillPerKw(params, "${dynamic_investment}", "${dynamic_investment_per_kw}");
+
+        fillIfBlank(params, "${proposed_connected_rated_voltage_substation}", "${station_voltage_level}");
+        putIfNumber(params, "${proposed_connected_rated_voltage_substation}",
+                firstNumber(getStr(params, "${proposed_connected_rated_voltage_substation}")));
+
+        String loopsRaw = getStr(params, "${circuits_collector_box_loops_desc}");
+        String collector = firstNumber(getStr(params, "${collector_line_voltage}"));
+        Matcher kvInLoops = Pattern.compile("(\\d+(?:\\.\\d+)?)\\s*[kK][vV]").matcher(loopsRaw);
+        if (kvInLoops.find()) {
+            String fromLoops = kvInLoops.group(1);
+            if (collector.isEmpty() || (parseDoubleSafe(collector) < 35 && parseDoubleSafe(fromLoops) >= 35)) {
+                collector = tidyNumber(fromLoops);
+            }
+        }
+        if (!collector.isEmpty()) {
+            params.put("${collector_line_voltage}", collector);
+        }
+        String loopNum = extractLoopCount(loopsRaw);
+        if (!loopNum.isEmpty()) {
+            params.put("${circuits_collector_box_loops_desc}", loopNum);
+        }
+
+        fillIfBlank(params, "${grounding_station_transformer_model}", "${grounding_transformer_model}");
+        fillIfBlank(params, "${grounding_station_transformer_voltage}", "${grounding_transformer_voltage}");
+        fillIfBlank(params, "${grounding_station_transformer_quantity}", "${grounding_transformer_quantity}");
+        fillIfBlank(params, "${grounding_station_transformer_resistance}", "${grounding_transformer_resistance}");
+        fillIfBlank(params, "${communication_power_supply_settings}", "${communication_power_model_specification}");
+        fillIfBlank(params, "${gis_type}", "${gis_arrangement}");
+
+        String foundation = getStr(params, "${wind_turbine_foundation_type}");
+        if (foundation.contains("不能") || foundation.contains("不满足") || foundation.contains("无法")) {
+            params.put("${wind_turbine_foundation_type}", "");
+        }
+        String wire = normalizeWireType(getStr(params, "${wire_type}"));
+        if (!wire.isEmpty()) {
+            params.put("${wire_type}", wire);
+        }
+
+        for (String key : new String[]{"${length_entrance_road_booster_station}", "${entrance_road_surface_width}",
+                "${entrance_road_subgrade_width}", "${new_road_length}", "${pavement_width}", "${width_of_subgrade}",
+                "${road_reconstruction_length}", "${maintenance_road_surface_width}",
+                "${new_overhead_line_length}", "${double_circuit_overhead_line_length}",
+                "${single_circuit_overhead_line_length}", "${buried_cable_length}",
+                "${permanent_land_wind_farms}", "${long_term_leasing_wind_farms}", "${temporary_lease_wind_farm_land}",
+                "${total_excavation}", "${total_backfill}", "${bottom_diameter_fan_foundation}",
+                "${burial_depth_fan_foundation}", "${flange_height_value}", "${upper_pedestal_column_radius}",
+                "${pedestal_column_height}", "${waste_disposal_sites_num}", "${waste_disposal_site_total_land_area}",
+                "${structure_lightning_rod_count}", "${structure_lightning_rod_height}",
+                "${standalone_lightning_rod_count}", "${standalone_lightning_rod_height}"}) {
+            putIfNumber(params, key, firstNumber(getStr(params, key)));
+        }
+        for (String key : new String[]{"${turbine_foundation_excavation_volume}", "${turbine_foundation_backfill_volume}",
+                "${turbine_foundation_c15_concrete}", "${turbine_foundation_c20_concrete}",
+                "${turbine_foundation_c40_concrete}", "${turbine_foundation_c45_concrete}"}) {
+            String num = lastNumber(getStr(params, key));
+            params.put(key, num.isEmpty() || parseDoubleSafe(num) == 0 ? "" : num);
+        }
+
+        String mainCap = normalizeMva(getStr(params, "${main_transformer_rated_capacity}"));
+        if (!mainCap.isEmpty()) {
+            params.put("${main_transformer_rated_capacity}", mainCap);
+        }
+        String model = getStr(params, "${main_transformer_model}").replaceAll("[\\r\\n\\t]+", " ")
+                .replaceAll(" {2,}", " ").trim();
+        if (!model.isEmpty()) {
+            params.put("${main_transformer_model}", model);
+        }
+        for (String key : new String[]{"${high_voltage_side_configuration}", "${low_voltage_side_configuration}"}) {
+            String value = getStr(params, key);
+            if (value.startsWith("的")) {
+                params.put(key, value.substring(1));
+            }
+        }
+    }
+
+    private void flattenScalar(Map<String, Object> params, String key) {
+        Object value = params.get(key);
+        if (!(value instanceof List)) {
+            return;
+        }
+        List<String> parts = new ArrayList<>();
+        for (Object item : (List<?>) value) {
+            if (item == null) {
+                continue;
+            }
+            String text = String.valueOf(item).trim();
+            if (text.isEmpty() || "null".equalsIgnoreCase(text)) {
+                continue;
+            }
+            parts.add(text);
+        }
+        params.put(key, String.join(",", parts));
+    }
+
+    private void fillIfBlank(Map<String, Object> params, String target, String... sources) {
+        if (!getStr(params, target).isEmpty()) {
+            return;
+        }
+        for (String source : sources) {
+            String value = getStr(params, source);
+            if (!value.isEmpty()) {
+                params.put(target, value);
+                return;
+            }
+        }
+    }
+
+    private void putIfNumber(Map<String, Object> params, String key, String number) {
+        if (!number.isEmpty()) {
+            params.put(key, number);
+        }
+    }
+
+    private String normalizeRatedKw(Map<String, Object> params) {
+        double deviceKw = parseDoubleSafe(getStr(params, "${projectSelectedDeviceRatedPower}"));
+        double rated = parseDoubleSafe(getStr(params, "${rated_power}"));
+        if (deviceKw >= 100) {
+            return trimNum(deviceKw);
+        }
+        if (rated >= 100) {
+            return trimNum(rated);
+        }
+        if (rated > 0 && rated < 50) {
+            return trimNum(rated * 1000);
+        }
+        if (deviceKw > 0 && deviceKw < 50) {
+            return trimNum(deviceKw * 1000);
+        }
+        return "";
+    }
+
+    private double installCapMw(Map<String, Object> params) {
+        double capMw = parseDoubleSafe(getStr(params, "${projectSelectedDeviceInstallCapacity}"));
+        if (capMw <= 0) {
+            return parseDoubleSafe(getStr(params, "${total_turbine_count}"))
+                    * parseDoubleSafe(getStr(params, "${rated_power}")) / 1000.0;
+        }
+        // 个别解析把装机写成 kW
+        return capMw > 1000 ? capMw / 1000.0 : capMw;
+    }
+
+    private void normalizeYearPower(Map<String, Object> params) {
+        double capMw = installCapMw(params);
+        double hours = parseDoubleSafe(getStr(params, "${projectSelectedDeviceFullLoadHours}"));
+        double year = parseDoubleSafe(getStr(params, "${projectSelectedDeviceYearPower}"));
+        if (capMw <= 0 || hours <= 0) {
+            return;
+        }
+        double expected = capMw * hours / 10.0;
+        if (year <= 0 || year < expected / 5 || year > expected * 5) {
+            params.put("${projectSelectedDeviceYearPower}", trimNum(expected));
+        }
+    }
+
+    private void fillPerKw(Map<String, Object> params, String investKey, String perKwKey) {
+        if (!getStr(params, perKwKey).isEmpty()) {
+            return;
+        }
+        double invest = parseDoubleSafe(getStr(params, investKey));
+        double capMw = installCapMw(params);
+        if (invest > 0 && capMw > 0) {
+            params.put(perKwKey, trimNum(invest * 10.0 / capMw));
+        }
+    }
+
+    private String normalizeTowerList(String raw) {
+        if (raw == null || raw.trim().isEmpty()) {
+            return "";
+        }
+        List<String> ids = new ArrayList<>();
+        for (String part : raw.split("[,，;；]")) {
+            String id = normalizeTowerNo(part);
+            if (!id.isEmpty() && !ids.contains(id)) {
+                ids.add(id);
+            }
+        }
+        return String.join(",", ids);
+    }
+
+    private String normalizeTowerNo(String raw) {
+        if (raw == null) {
+            return "";
+        }
+        Matcher matcher = Pattern.compile("(\\d{3,})").matcher(raw);
+        return matcher.find() ? matcher.group(1) : "";
+    }
+
+    private String normalizeShear(String raw, String range, String towers) {
+        String text = raw == null ? "" : raw.trim();
+        if (text.matches(".*\\d+\\s*[:：]\\s*\\d.*")) {
+            return text.replace("：", ":").replace("#", "");
+        }
+        Matcher sentence = Pattern.compile("(\\d+)#?[^\\d]{0,40}?(\\d+\\.\\d+)").matcher(text);
+        if (sentence.find()) {
+            return sentence.group(1) + ":" + sentence.group(2);
+        }
+        String number = firstNumber(range == null || range.trim().isEmpty() ? text : range);
+        String tower = towers == null || towers.isEmpty() ? "" : towers.split(",")[0].trim();
+        if (!number.isEmpty() && !tower.isEmpty()) {
+            return tower + ":" + number;
+        }
+        return "";
+    }
+
+    private String normalizeFarmType(String raw) {
+        String roman = extractRoman(raw);
+        return roman.isEmpty() ? "" : "IEC " + roman + "类";
+    }
+
+    private String extractWindPowerLevel(String raw) {
+        if (raw == null || raw.isEmpty()) {
+            return "";
+        }
+        Matcher matcher = Pattern.compile("(?i)([A-D])\\s*-?\\s*(\\d)").matcher(raw);
+        if (!matcher.find()) {
+            return "";
+        }
+        return matcher.group(1).toUpperCase() + "-" + matcher.group(2);
+    }
+
+    private String normalizeWireType(String raw) {
+        if (raw == null || raw.trim().isEmpty()) {
+            return "";
+        }
+        String flat = raw.replace("\n", "").replace("\r", "");
+        if (flat.length() <= 20 && !flat.contains("。")) {
+            return flat;
+        }
+        if (flat.contains("单母线分段")) {
+            return "单母线分段接线";
+        }
+        if (flat.contains("单母线")) {
+            return "单母线接线";
+        }
+        if (flat.contains("双母线")) {
+            return "双母线接线";
+        }
+        return flat.length() > 40 ? flat.substring(0, 40) : flat;
+    }
+
+    private String normalizeMva(String raw) {
+        if (raw == null || raw.trim().isEmpty()) {
+            return "";
+        }
+        double value = parseDoubleSafe(raw);
+        if (value <= 0) {
+            return "";
+        }
+        if (value >= 1000) {
+            value = value / 1000.0;
+        }
+        return trimNum(value);
+    }
+
+    private String extractLoopCount(String raw) {
+        if (raw == null || raw.trim().isEmpty()) {
+            return "";
+        }
+        Matcher matcher = Pattern.compile("(\\d+)\\s*回").matcher(raw);
+        if (matcher.find()) {
+            return matcher.group(1);
+        }
+        String number = firstNumber(raw);
+        return raw.length() <= 8 && !number.isEmpty() ? number : "";
+    }
+
+    private String firstNumber(String raw) {
+        if (raw == null) {
+            return "";
+        }
+        Matcher matcher = Pattern.compile("(\\d+(?:\\.\\d+)?)").matcher(raw);
+        return matcher.find() ? tidyNumber(matcher.group(1)) : "";
+    }
+
+    private String lastNumber(String raw) {
+        if (raw == null) {
+            return "";
+        }
+        Matcher matcher = Pattern.compile("(\\d+(?:\\.\\d+)?)").matcher(raw);
+        String last = "";
+        while (matcher.find()) {
+            last = matcher.group(1);
+        }
+        return tidyNumber(last);
+    }
+
+    private String tidyNumber(String token) {
+        if (token == null || token.isEmpty()) {
+            return "";
+        }
+        if (token.contains(".")) {
+            token = token.replaceAll("0+$", "").replaceAll("\\.$", "");
+        }
+        return token;
+    }
+
+    /** 相对平台值的绝对偏差百分比，一位小数，整数不带小数。 */
+    private String absDeviationPercent(double base, double other) {
+        if (base == 0 || Double.isNaN(base) || Double.isNaN(other)) {
+            return "0";
+        }
+        double pct = Math.abs(base - other) / Math.abs(base) * 100.0;
+        return formatDeviation(pct, 1);
+    }
+
+    /** 相对平台值的有符号偏差百分比，两位小数。 */
+    private String signedDeviationPercent(double base, double other) {
+        if (base == 0 || Double.isNaN(base) || Double.isNaN(other)) {
+            return "0";
+        }
+        double pct = (base - other) / Math.abs(base) * 100.0;
+        return formatDeviation(pct, 2);
+    }
+
+    private String formatDeviation(double pct, int scale) {
+        String text = String.format(Locale.US, "%." + scale + "f", pct);
+        if (text.matches("-?\\d+\\.0+")) {
+            return text.replaceAll("\\.0+$", "");
+        }
+        return text;
+    }
+
+    private String trimNum(double value) {
+        if (Double.isNaN(value) || Double.isInfinite(value)) {
+            return "";
+        }
+        if (Math.abs(value - Math.rint(value)) < 1e-6) {
+            return String.format(Locale.US, "%.0f", value);
+        }
+        String text = String.format(Locale.US, "%.2f", value);
+        return text.replaceAll("0+$", "").replaceAll("\\.$", "");
+    }
+
+    private String theoryPower(String year, String wake, String reduction) {
+        double yearValue = parseDoubleSafe(year);
+        double wakeValue = parseDoubleSafe(wake);
+        double reductionValue = parseDoubleSafe(reduction);
+        if (yearValue <= 0 || wakeValue <= 0 || wakeValue >= 100 || reductionValue <= 0 || reductionValue >= 100) {
+            return "";
+        }
+        double theory = yearValue / ((1 - wakeValue / 100.0) * (reductionValue / 100.0));
+        return trimNum(theory);
+    }
+
+    private String capacityFactor(String hours) {
+        double hourValue = parseDoubleSafe(hours);
+        if (hourValue <= 0) {
+            return "";
+        }
+        return String.format(Locale.US, "%.3f", hourValue / 8760.0);
+    }
+
+    private String ensurePercent(String raw) {
+        if (raw == null || raw.trim().isEmpty()) {
+            return "";
+        }
+        String text = raw.trim();
+        return text.contains("%") ? text : text + "%";
+    }
+
+    private String lengthConclusion(String platformLen, String reportLen) {
+        double reportValue = parseDoubleSafe(reportLen);
+        if (reportValue == 0) {
+            return "请复核输入数据";
+        }
+        double deviation = Math.abs(parseDoubleSafe(platformLen) - reportValue) / reportValue;
+        if (deviation <= 0.2) {
+            return "同意设计方案";
+        }
+        if (deviation < 0.5) {
+            return "基本同意设计方案";
+        }
+        return "道路长度偏差较大，建议复核设计方案";
+    }
+
+    private boolean concreteDeviates(Map<String, Object> platform, Map<String, Object> report) {
+        for (String key : new String[]{"${turbine_foundation_c15_concrete}", "${turbine_foundation_c20_concrete}",
+                "${turbine_foundation_c40_concrete}", "${turbine_foundation_c45_concrete}"}) {
+            String platformValue = getStr(platform, key);
+            String reportValue = getStr(report, key);
+            if (platformValue.isEmpty() || reportValue.isEmpty()) {
+                continue;
+            }
+            double base = parseDoubleSafe(reportValue);
+            if (base == 0) {
+                continue;
+            }
+            if (Math.abs(parseDoubleSafe(platformValue) - base) / base > 0.2) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean estimateNeedsReview(Map<String, Object> platform, Map<String, Object> report) {
+        String platformKw = getStr(platform, "${static_investment_per_kw}");
+        String reportKw = getStr(report, "${static_investment_per_kw}");
+        if (platformKw.isEmpty() || reportKw.isEmpty()) {
+            return false;
+        }
+        return Math.abs(parseDoubleSafe(platformKw) - parseDoubleSafe(reportKw)) > 500;
+    }
+
+    private String formatTariffPhrase(Object raw) {
+        if (raw == null) {
+            return "";
+        }
+        if (raw instanceof List && ((List<?>) raw).size() >= 2
+                && ((List<?>) raw).get(0) instanceof List && ((List<?>) raw).get(1) instanceof List) {
+            return formatTariffRows((List<?>) ((List<?>) raw).get(0), (List<?>) ((List<?>) raw).get(1));
+        }
+        String text = String.valueOf(raw).trim();
+        if (text.isEmpty() || "null".equalsIgnoreCase(text)) {
+            return "";
+        }
+        if (text.startsWith("[")) {
+            try {
+                JsonNode node = MAPPER.readTree(text);
+                if (node.isArray() && node.size() >= 2 && node.get(0).isArray() && node.get(1).isArray()) {
+                    List<String> headers = new ArrayList<>();
+                    List<String> values = new ArrayList<>();
+                    node.get(0).forEach(item -> headers.add(item.isNull() ? "" : item.asText()));
+                    node.get(1).forEach(item -> values.add(item.isNull() ? "" : item.asText()));
+                    return formatTariffRows(headers, values);
+                }
+            } catch (Exception ignored) {
+                return "";
+            }
+            return "";
+        }
+        return "上网电价按照" + text + "元/kWh。";
+    }
+
+    private String formatTariffRows(List<?> headers, List<?> values) {
+        List<String> parts = new ArrayList<>();
+        String previous = null;
+        int startYear = 0;
+        int endYear = 0;
+        int size = Math.min(headers.size(), values.size());
+        for (int i = 0; i <= size; i++) {
+            String price = null;
+            int year = 0;
+            if (i < size && values.get(i) != null) {
+                String valueText = String.valueOf(values.get(i)).trim();
+                if (!valueText.isEmpty() && !"null".equalsIgnoreCase(valueText)) {
+                    price = tidyNumber(firstNumber(valueText));
+                    Matcher matcher = Pattern.compile("(\\d+)").matcher(String.valueOf(headers.get(i)));
+                    year = matcher.find() ? Integer.parseInt(matcher.group(1)) : i + 1;
+                }
+            }
+            if (previous == null && price != null && parts.isEmpty() && i < size) {
+                previous = price;
+                startYear = year;
+                endYear = year;
+                continue;
+            }
+            if (price != null && price.equals(previous)) {
+                endYear = year;
+                continue;
+            }
+            if (previous != null) {
+                parts.add(startYear == endYear
+                        ? "第" + startYear + "年" + previous + "元/kWh"
+                        : "第" + startYear + "～" + endYear + "年" + previous + "元/kWh");
+            }
+            previous = price;
+            startYear = year;
+            endYear = year;
+        }
+        if (parts.isEmpty()) {
+            return "";
+        }
+        return "上网电价按照" + String.join("，", parts) + "。";
+    }
+
+    private FileContent findFirstFile(Map<String, Object> params, String... tags) {
+        Object projectId = params.get("${aiProjectId}");
+        if (!(projectId instanceof Long)) {
+            return null;
+        }
+        List<AiProjectFileRespDTO> files = Optional.ofNullable(
+                        aiProjectFileService.getListByProjectIdAndStage((Long) projectId, null))
+                .orElse(Collections.emptyList());
+        for (String tag : tags) {
+            FileContent content = findFileContent(files, tag);
+            if (content != null) {
+                return content;
+            }
+        }
+        return null;
+    }
+
+    private FeeHit resolveEnvFee(Map<String, Object> params) {
+        String[][] tags = {
+                {"环评批复", "依据环评批复文件，", "1"},
+                {"环评意见", "依据环评意见，", "0"},
+                {"环评报告", "依据环评报告，", "0"}
+        };
+        for (String[] tag : tags) {
+            FileContent content = findFirstFile(params, tag[0]);
+            if (content == null) {
+                continue;
+            }
+            String fee = nullToEmpty(content.getEnvironmentalProtectionInvestment()).trim();
+            if (!fee.isEmpty()) {
+                return new FeeHit(fee, tag[1], "1".equals(tag[2]));
+            }
+        }
+        return null;
+    }
+
+    private FeeHit resolveSwFee(Map<String, Object> params) {
+        String[][] tags = {
+                {"水保批复", "依据水保批复文件，", "1"},
+                {"水保意见", "依据水保意见，", "0"},
+                {"水保报告", "依据水保报告，", "0"}
+        };
+        for (String[] tag : tags) {
+            FileContent content = findFirstFile(params, tag[0]);
+            if (content == null) {
+                continue;
+            }
+            double total = 0;
+            boolean hasValue = false;
+            String investment = content.getWaterConservationInvestment();
+            if (investment != null && !investment.trim().isEmpty()) {
+                total += parseDoubleSafe(investment);
+                hasValue = true;
+            }
+            String fee = content.getSoilWaterConservationFee();
+            if (fee != null && !fee.trim().isEmpty()) {
+                total += parseDoubleSafe(fee);
+                hasValue = true;
+            }
+            if (hasValue) {
+                return new FeeHit(trimNum(total), tag[1], "1".equals(tag[2]));
+            }
+        }
+        return null;
+    }
+
+    private String voltageFromText(String raw) {
+        if (raw == null) {
+            return "";
+        }
+        Matcher matcher = Pattern.compile("(\\d+(?:\\.\\d+)?)\\s*[kK][vV]").matcher(raw);
+        return matcher.find() ? matcher.group(1) : "";
+    }
+
+    private boolean looksLikeBusScheme(String raw) {
+        return raw != null && (raw.contains("母线") || raw.contains("接线"));
+    }
+
+    private Double parseLandControlM2(String raw) {
+        if (raw == null || raw.trim().isEmpty()) {
+            return null;
+        }
+        Matcher matcher = Pattern.compile("(\\d+(?:\\.\\d+)?)\\s*(亩|m²|㎡|平方米)?").matcher(raw);
+        if (!matcher.find()) {
+            return null;
+        }
+        double value = Double.parseDouble(matcher.group(1));
+        String unit = matcher.group(2);
+        if (unit != null && unit.contains("亩")) {
+            return value * 666.6667;
+        }
+        if (unit == null && value < 1000) {
+            return null;
+        }
+        return value;
+    }
+
+    private double maxNumber(String raw) {
+        if (raw == null) {
+            return 0;
+        }
+        Matcher matcher = Pattern.compile("(\\d+(?:\\.\\d+)?)").matcher(raw);
+        double max = 0;
+        while (matcher.find()) {
+            max = Math.max(max, Double.parseDouble(matcher.group(1)));
+        }
+        return max;
+    }
+
+    private String firstNonEmpty(String... values) {
+        if (values == null) {
+            return "";
+        }
+        for (String value : values) {
+            if (value != null && !value.trim().isEmpty()) {
+                return value.trim();
+            }
+        }
+        return "";
+    }
+
+    private String nullToEmpty(String value) {
+        return value == null ? "" : value;
+    }
+
+    private String stripUnit(String raw, String unit) {
+        if (raw == null) {
+            return "";
+        }
+        return raw.replaceAll("(?i)" + Pattern.quote(unit), "").trim();
+    }
+
+    private String withUnit(String raw, String unit) {
+        if (raw == null || raw.isEmpty()) {
+            return "";
+        }
+        if (raw.toLowerCase().contains(unit.toLowerCase())) {
+            return raw;
+        }
+        return raw + unit;
+    }
+
+    private JsonNode toJsonNode(Object raw) throws Exception {
+        if (raw == null) {
+            return null;
+        }
+        if (raw instanceof String) {
+            String text = ((String) raw).trim();
+            if (text.isEmpty()) {
+                return null;
+            }
+            return MAPPER.readTree(text);
+        }
+        return MAPPER.valueToTree(raw);
+    }
+
+    private static class FeeHit {
+        private final String fee;
+        private final String basis;
+        private final boolean approval;
+
+        private FeeHit(String fee, String basis, boolean approval) {
+            this.fee = fee;
+            this.basis = basis;
+            this.approval = approval;
+        }
     }
 }
