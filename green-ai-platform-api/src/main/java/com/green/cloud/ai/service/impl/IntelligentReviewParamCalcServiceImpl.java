@@ -351,7 +351,7 @@ public class IntelligentReviewParamCalcServiceImpl implements IntelligentReviewP
         String height = getStr(platform, "${hub_height}");
         String place = height.isEmpty() ? "机位点平均海拔轮毂高度处" : height + "m轮毂高度处";
         String desc = "经平台测算，" + place + "的空气密度为"
-                + trimNum(pv) + "kg/m³；可研报告给出的对应数值为" + trimNum(rv) + "kg/m³。";
+                + p + "kg/m³；可研报告给出的对应数值为" + r + "kg/m³。";
 
         if (diff == 0) return desc + "与可研报告结论一致。";
         if (diff < 0.015) return desc + "基本同意可研计算结果。";
@@ -1113,27 +1113,94 @@ public class IntelligentReviewParamCalcServiceImpl implements IntelligentReviewP
 
             for (JsonNode table : root) {
                 JsonNode dataList = table.get("dataList");
-                if (dataList == null || !dataList.isArray()) continue;
-
-                for (JsonNode row : dataList) {
-                    TurbulenceRow tr = new TurbulenceRow();
-                    tr.towerNo = row.path("windTowerSeq").asText("").replace("#", "").trim();
-                    tr.height = row.path("tierHeight").asInt(0);
-                    tr.isHubTier = row.path("isHubTier").asInt(0);
-                    tr.avgValue = row.path("avgValue").asDouble(0);
-                    tr.repValue = row.path("repValue").asDouble(0);
-                    tr.windSpeedRange = row.path("specificWindSpeed").asText("").trim();
-                    tr.specificAvgValue = row.path("specificAvgValue").asDouble(0);
-
-                    if (tr.towerNo.isEmpty() || tr.height == 0) continue;
-
-                    result.computeIfAbsent(tr.towerNo, k -> new LinkedHashMap<>())
-                            .put(tr.height, tr);
+                if (dataList != null && dataList.isArray()) {
+                    for (JsonNode row : dataList) {
+                        addTurbulenceRow(result, row);
+                    }
+                } else {
+                    addTurbulenceRow(result, table);
                 }
             }
         } catch (Exception ignored) {
         }
         return result;
+    }
+
+    /**
+     * 平台行字段是 windTowerSeq/tierHeight/avgValue/repValue，
+     * 可研行字段是 tower_code/height/average_value/representative_value。同一高度保留先出现的一条。
+     */
+    private void addTurbulenceRow(Map<String, Map<Integer, TurbulenceRow>> result, JsonNode row) {
+        if (row == null || !row.isObject()) {
+            return;
+        }
+        TurbulenceRow tr = new TurbulenceRow();
+        String towerRaw = firstText(row, "windTowerSeq", "tower_code");
+        tr.towerNo = normalizeTowerNo(towerRaw);
+        if (tr.towerNo.isEmpty()) {
+            tr.towerNo = towerRaw.replace("#", "").trim();
+        }
+        tr.height = readHeightMeters(row);
+        tr.isHubTier = row.path("isHubTier").asInt(0);
+        tr.avgValue = firstDouble(row, "avgValue", "average_value");
+        tr.repValue = firstDouble(row, "repValue", "representative_value");
+        tr.specificAvgValue = row.path("specificAvgValue").asDouble(0);
+        tr.windSpeedRange = row.path("specificWindSpeed").asText("").trim();
+        if (tr.windSpeedRange.isEmpty() && row.hasNonNull("wind_speed_segment")) {
+            tr.windSpeedRange = row.get("wind_speed_segment").asText("").trim() + "m/s";
+        }
+        if (tr.towerNo.isEmpty() || tr.height == 0) {
+            return;
+        }
+        Map<Integer, TurbulenceRow> heights = result.computeIfAbsent(tr.towerNo, k -> new LinkedHashMap<>());
+        heights.putIfAbsent(tr.height, tr);
+    }
+
+    private String firstText(JsonNode row, String... names) {
+        for (String name : names) {
+            JsonNode node = row.get(name);
+            if (node != null && !node.isNull()) {
+                String text = node.asText("").trim();
+                if (!text.isEmpty() && !"null".equalsIgnoreCase(text)) {
+                    return text;
+                }
+            }
+        }
+        return "";
+    }
+
+    private double firstDouble(JsonNode row, String... names) {
+        for (String name : names) {
+            JsonNode node = row.get(name);
+            if (node != null && !node.isNull() && node.isNumber()) {
+                return node.asDouble();
+            }
+            if (node != null && !node.isNull()) {
+                String text = node.asText("").trim();
+                if (!text.isEmpty()) {
+                    try {
+                        return Double.parseDouble(text.replaceAll("[^0-9.\\-]", ""));
+                    } catch (Exception ignored) {
+                    }
+                }
+            }
+        }
+        return 0;
+    }
+
+    private int readHeightMeters(JsonNode row) {
+        JsonNode node = row.get("tierHeight");
+        if (node == null || node.isNull()) {
+            node = row.get("height");
+        }
+        if (node == null || node.isNull()) {
+            return 0;
+        }
+        if (node.isNumber()) {
+            return node.asInt();
+        }
+        Matcher matcher = Pattern.compile("(\\d+)").matcher(node.asText(""));
+        return matcher.find() ? Integer.parseInt(matcher.group(1)) : 0;
     }
 
     // ==================================================================
@@ -1440,23 +1507,59 @@ public class IntelligentReviewParamCalcServiceImpl implements IntelligentReviewP
         }
     }
 
+    /**
+     * 可研里这些字段经常是对象列表，例如
+     * [{"tower_code":"6013#","value":5.85}]。只取 value，不能把整段 toString 后的塔号当成数值。
+     */
     private void flattenScalar(Map<String, Object> params, String key) {
         Object value = params.get(key);
+        if (value instanceof String) {
+            String text = ((String) value).trim();
+            if (text.startsWith("[") || text.startsWith("{")) {
+                try {
+                    value = MAPPER.readValue(text, Object.class);
+                } catch (Exception ignored) {
+                    return;
+                }
+            } else {
+                return;
+            }
+        }
+        if (value instanceof Map) {
+            String metric = metricValue(value);
+            if (!metric.isEmpty()) {
+                params.put(key, metric);
+            }
+            return;
+        }
         if (!(value instanceof List)) {
             return;
         }
         List<String> parts = new ArrayList<>();
         for (Object item : (List<?>) value) {
-            if (item == null) {
-                continue;
-            }
-            String text = String.valueOf(item).trim();
+            String text = metricValue(item);
             if (text.isEmpty() || "null".equalsIgnoreCase(text)) {
                 continue;
             }
             parts.add(text);
         }
         params.put(key, String.join(",", parts));
+    }
+
+    private String metricValue(Object item) {
+        if (item == null) {
+            return "";
+        }
+        if (item instanceof Map) {
+            Object value = ((Map<?, ?>) item).get("value");
+            if (value == null) {
+                return "";
+            }
+            String text = String.valueOf(value).trim();
+            return "null".equalsIgnoreCase(text) ? "" : text;
+        }
+        String text = String.valueOf(item).trim();
+        return "null".equalsIgnoreCase(text) ? "" : text;
     }
 
     private void fillIfBlank(Map<String, Object> params, String target, String... sources) {
@@ -1579,10 +1682,14 @@ public class IntelligentReviewParamCalcServiceImpl implements IntelligentReviewP
             return "";
         }
         Matcher matcher = Pattern.compile("(?i)([A-D])\\s*-?\\s*(\\d)").matcher(raw);
-        if (!matcher.find()) {
-            return "";
+        if (matcher.find()) {
+            return matcher.group(1).toUpperCase() + "-" + matcher.group(2);
         }
-        return matcher.group(1).toUpperCase() + "-" + matcher.group(2);
+        String flat = raw.trim();
+        if (flat.matches("(?i)[1-7]级?")) {
+            return flat.replace("级", "");
+        }
+        return "";
     }
 
     private String normalizeWireType(String raw) {
