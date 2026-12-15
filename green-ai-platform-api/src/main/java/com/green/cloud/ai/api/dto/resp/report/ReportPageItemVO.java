@@ -97,4 +97,7 @@ public class ReportPageItemVO {
      * 前端展示状态描述
      */
     private String displayStatusDesc;
+
+    /** 关联后评价ID(post_review.id) */
+    private Long postReviewId;
 }
