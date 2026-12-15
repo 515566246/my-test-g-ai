@@ -91,7 +91,7 @@ public interface SxReportKey {
     String SX_LANDFORM_FEATURE = "${SX_landform_feature}";
 
     /** 是否涉敏 - 来源：AiProject.isSensitive（1→"是"，其他→"否"） */
-    String SX_IS_SENSITIVE = "${SX_is_sensitive}";
+        String SX_IS_SENSITIVE = "${SX_is_sensitive}";
 
     /** 接入距离描述 - 来源：陕西计算所得（新建：站-接入站直线距离×1.3；改建：风机到站最近距离；保留2位小数） */
     String SX_ACCESS_DISTANCE_DESC = "${SX_access_distance_desc}";
