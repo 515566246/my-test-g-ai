@@ -287,7 +287,7 @@ public class ProjectRelationServiceImpl extends ServiceImpl<ProjectRelationMappe
         if (relation == null) {
             relation = baseMapper.selectOne(Wrappers.lambdaQuery(ProjectRelation.class)
                     .eq(ProjectRelation::getAiProjectId, aiProjectId)
-                    .eq(ProjectRelation::getCreateType, ProjectRelationCreateTypeEnum.AI_CALCULATION.getCode())
+//                    .eq(ProjectRelation::getCreateType, ProjectRelationCreateTypeEnum.AI_CALCULATION.getCode())
                     .isNotNull(ProjectRelation::getReportParamResult)
                     .orderByDesc(ProjectRelation::getUpdateTime)
                     .last("LIMIT 1"));
