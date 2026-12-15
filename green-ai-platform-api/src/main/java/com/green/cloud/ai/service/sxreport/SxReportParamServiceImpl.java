@@ -17,7 +17,6 @@ import org.springframework.stereotype.Service;
 
 import javax.annotation.Resource;
 import java.util.*;
-import java.util.stream.Collectors;
 
 /**
  * SX 报告参数组装服务实现
@@ -232,15 +231,20 @@ public class SxReportParamServiceImpl implements SxReportParamService {
 
         // 项目详细地址（复用请示文件的纯地址，不含用地面积段落）
         p.put(SxReportKey.SX_PROJECT_DETAILED_ADDRESS, projectAddress);
+        // 可研占位符 ${project_construction_site}
+        p.put("${project_construction_site}", projectAddress);
 
         // 项目所属市县区 从可研获取 ${project_city_name} + ${district_site_belongs}
-        String SX_belonging_region = fs.get("${project_city_name}") + fs.get("${district_site_belongs}");
+        String cityName = fs.get("${project_city_name}");
+        String districtName = fs.get("${district_site_belongs}");
+        String SX_belonging_region = (cityName == null ? "" : cityName)
+                + (districtName == null ? "" : districtName);
         p.put(SxReportKey.SX_BELONGING_REGION, SX_belonging_region);
 
         // 地垒类型（直接透传 AiProject.horstType，汉字） 如果没有,从获取 ${project_horst_type}，若项目信息也无则返回：待进一步核查
         String SX_horst_type = project.getHorstType(); // 从项目信息获取
         if (StrUtil.isEmpty(SX_horst_type)) {
-            SX_horst_type = fs.get("${project_horst_type"); // 从可研参数获取
+            SX_horst_type = fs.get("${project_horst_type}"); // 从可研参数获取
             if (StrUtil.isEmpty(SX_horst_type)) {
                 SX_horst_type = "待进一步核查";
             }
@@ -250,19 +254,29 @@ public class SxReportParamServiceImpl implements SxReportParamService {
         // 地貌特征（AiProject.landformFeature） 若无数据，找项目信息{project_landform_type}，若项目信息也无则返回：黄土高原沟壑
         String SX_landform_feature = project.getLandformFeature(); // 从项目信息获取
         if (StrUtil.isEmpty(SX_landform_feature)) {
-            SX_landform_feature = fs.get("${project_landform_type"); // 从可研参数获取
+            SX_landform_feature = fs.get("${project_landform_type}"); // 从可研参数获取
             if (StrUtil.isEmpty(SX_landform_feature)) {
                 SX_landform_feature = "黄土高原沟壑";
             }
         }
         p.put(SxReportKey.SX_LANDFORM_FEATURE, SX_landform_feature);
 
-        // 是否涉敏 取 project.verificationConclusion  若无数据，则返回：本项目拟选场址范围及附近暂不涉及新版生态红线、环境保护、基本农田、林地禁占区、压覆矿产、文物古迹、军事等限制项目开发的敏感性因素，待进一步核查。
-        String SX_is_sensitive = project.getVerificationConclusion(); // 从项目信息获取
+        // 是否涉敏：取项目关联最新的核查信息中的是否涉敏
+        // 优先取核查结论文本（verificationConclusion）；无结论但标记涉敏时给涉敏文案；
+        // 都无数据时返回默认文案（暂不涉及）。
+        String SX_is_sensitive = project.getVerificationConclusion();
+        if (StrUtil.isEmpty(SX_is_sensitive)
+                && project.getIsSensitive() != null && project.getIsSensitive() == 1) {
+            SX_is_sensitive = "本项目拟选场址范围及附近涉及限制项目开发的敏感性因素，需进一步核查。";
+        }
         if (StrUtil.isEmpty(SX_is_sensitive)) {
             SX_is_sensitive = "本项目拟选场址范围及附近暂不涉及新版生态红线、环境保护、基本农田、林地禁占区、压覆矿产、文物古迹、军事等限制项目开发的敏感性因素，待进一步核查。";
         }
-        p.put(SxReportKey.SX_IS_SENSITIVE,SX_is_sensitive);
+        // 句末无句号，自动拼接
+        if (!SX_is_sensitive.endsWith("。")) {
+            SX_is_sensitive = SX_is_sensitive + "。";
+        }
+        p.put(SxReportKey.SX_IS_SENSITIVE, SX_is_sensitive);
 
         // ========== 组合逻辑 ==========
         // 项目建设背景（BidReportDictEnum.YEAR_2026 模板）
@@ -305,6 +319,8 @@ public class SxReportParamServiceImpl implements SxReportParamService {
                         fs.get("${project_name}")));
 
         // ========== 待定字段（占位，返回 null） ==========
+        // 主要价格 / 投资情况 / 主要财务指标汇总表：依赖主要财务指标汇总表/总概算表解析数据，
+        // 业务逻辑未实现，本次保持 null，需单独排期。
         p.put(SxReportKey.SX_MAIN_PRICE, null);
         p.put(SxReportKey.SX_INVESTMENT_SITUATION, null);
         p.put(SxReportKey.SX_FINANCIAL_TABLE, null);
@@ -314,7 +330,7 @@ public class SxReportParamServiceImpl implements SxReportParamService {
 
         log.info("[SX报告-立项申请] 组装完成, aiProjectId={}, toNode={}, 参数总数={}",
                 req.getAiProjectId(), req.getToNode(), p.size());
-        return SxReportParamsRespVO.of(REPORT_TYPE_INITIATION, p,req);
+        return SxReportParamsRespVO.of(REPORT_TYPE_INITIATION, p, req);
     }
 
     // ==================== 私有工具方法 ====================
@@ -341,20 +357,24 @@ public class SxReportParamServiceImpl implements SxReportParamService {
      * @return 参数 Map；接口返回 null 时返回空 Map
      */
     private Map<String, String> loadReportParams(Long aiProjectReportId) {
-//        Map<String, String> m = reportSxResultApi.listReportParamResult(reportProjectId).getCheckedData();
         Map<String, Object> allParam = aiProjectReportService.getAdjustedParams(aiProjectReportId);
 
         if (allParam == null || allParam.isEmpty()) {
             return Collections.emptyMap();
         }
 
-        return allParam.entrySet().stream()
-                .collect(Collectors.toMap(
-                        Map.Entry::getKey,
-                        e -> e.getValue() == null ? null : String.valueOf(e.getValue()),
-                        (a, b) -> a,
-                        HashMap::new
-                ));
+        Map<String, String> result = new HashMap<>();
+        for (Map.Entry<String, Object> e : allParam.entrySet()) {
+            String key = e.getKey();
+            String value = e.getValue() == null ? null : String.valueOf(e.getValue());
+            result.put(key, value);
+            // 兼容 Builder 读不带 ${} 的 key：${xxx} → xxx
+            if (key != null && key.startsWith("${") && key.endsWith("}")) {
+                String plainKey = key.substring(2, key.length() - 1);
+                result.putIfAbsent(plainKey, value);
+            }
+        }
+        return result;
     }
 
     /**
