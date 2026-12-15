@@ -234,7 +234,7 @@ public class SxReportParamServiceImpl implements SxReportParamService {
         p.put(SxReportKey.SX_PROJECT_DETAILED_ADDRESS, projectAddress);
 
         // 项目所属市县区 从可研获取 ${project_city_name} + ${district_site_belongs}
-        String SX_belonging_region = fs.get("${project_city_name") + fs.get("${district_site_belongs");
+        String SX_belonging_region = fs.get("${project_city_name}") + fs.get("${district_site_belongs}");
         p.put(SxReportKey.SX_BELONGING_REGION, SX_belonging_region);
 
         // 地垒类型（直接透传 AiProject.horstType，汉字） 如果没有,从获取 ${project_horst_type}，若项目信息也无则返回：待进一步核查
