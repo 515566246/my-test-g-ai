@@ -293,26 +293,28 @@ public class IntelligentReviewParamCalcServiceImpl implements IntelligentReviewP
             String tower = e.getKey();
             double pSpeed = e.getValue()[0];
             double pPower = e.getValue()[1];
-            String label = "#[" + tower + "]";
-            String platformSentence = "经平台测算，" + label + "测风塔轮毂高度处 " + hubHeight
-                    + "m的年平均风速为 " + trimNum(pSpeed) + "m/s，相应风功率密度为 "
-                    + trimNum(pPower) + "W/m²";
+            String head = "#" + tower + "测风塔轮毂高度处" + hubHeight + "m的年平均风速为"
+                    + trimNum(pSpeed) + "m/s，相应风功率密度为" + trimNum(pPower) + "W/m²";
 
             if (!rMap.containsKey(tower)) {
-                parts.add(platformSentence + "；未在可研报告中找到该塔号数据，请复核输入数据。");
+                parts.add("经平台测算，" + head + "；未在可研报告中找到该塔号数据，请复核输入数据。");
                 continue;
             }
             double rSpeed = rMap.get(tower)[0];
             double rPower = rMap.get(tower)[1];
-            String reportSentence = "可研报告中" + label + "测风塔轮毂高度处 " + hubHeight
-                    + "m的年平均风速为 " + trimNum(rSpeed) + "m/s，相应风功率密度为 "
-                    + trimNum(rPower) + "W/m²。";
-            String speedPct = absDeviationPercent(pSpeed, rSpeed);
-            String powerPct = absDeviationPercent(pPower, rPower);
-            String conclusion = "0".equals(speedPct) && "0".equals(powerPct)
-                    ? "与可研报告结论一致。"
-                    : "风速偏差 " + speedPct + "%，风功率密度偏差 " + powerPct + "%，建议复核。";
-            parts.add(platformSentence + "；" + reportSentence + conclusion);
+            double diff = Math.abs(pSpeed - rSpeed);
+            String conclusion;
+            if (diff == 0) conclusion = "与可研报告结论一致。";
+            else if (diff <= 0.1) conclusion = "基本同意可研计算结果。";
+            else if (diff < 0.2) conclusion = "存在一定偏差，建议复核。";
+            else conclusion = "存在较大偏差，建议重新计算。";
+
+            if (diff == 0) {
+                parts.add("经平台测算，" + head + "，" + conclusion);
+            } else {
+                parts.add("经平台测算，" + head + "；可研报告给出的对应数值分别为"
+                        + trimNum(rSpeed) + "m/s和" + trimNum(rPower) + "W/m²。" + conclusion);
+            }
         }
         return parts;
     }
@@ -328,9 +330,9 @@ public class IntelligentReviewParamCalcServiceImpl implements IntelligentReviewP
         String pn = p.replace("-", "").toUpperCase();
         String rn = r.replace("-", "").toUpperCase();
 
-        StringBuilder sb = new StringBuilder("经平台测算，风电场风功率密度等级为 ").append(p).append("级。");
-        if (pn.equals(rn)) sb.append("与可研报告结论一致。");
-        else sb.append("可研报告风电场风功率密度等级为 ").append(r).append("级。存在一定偏差，建议复核。");
+        StringBuilder sb = new StringBuilder("经平台测算，风电场风功率密度等级为").append(p).append("级");
+        if (pn.equals(rn)) sb.append("；可研报告给出的值为").append(r).append("。与可研报告一致。");
+        else sb.append("；可研报告给出的值为").append(r).append("。存在偏差，建议复核。");
         return sb.toString();
     }
 
@@ -345,12 +347,16 @@ public class IntelligentReviewParamCalcServiceImpl implements IntelligentReviewP
         double pv = parseDoubleSafe(p);
         double rv = parseDoubleSafe(r);
 
+        double diff = Math.abs(pv - rv);
         String height = getStr(platform, "${hub_height}");
-        String desc = "经平台测算，场址区 " + height + "m高度处的空气密度为 "
-                + trimNum(pv) + "kg/m³；可研报告给出的对应数值为 " + trimNum(rv) + "kg/m³。";
-        String rate = signedDeviationPercent(pv, rv);
-        if ("0".equals(rate)) return desc + "与可研报告结论一致。";
-        return desc + "偏差率为" + rate + "%，建议复核。";
+        String place = height.isEmpty() ? "机位点平均海拔轮毂高度处" : height + "m轮毂高度处";
+        String desc = "经平台测算，" + place + "的空气密度为"
+                + trimNum(pv) + "kg/m³；可研报告给出的对应数值为" + trimNum(rv) + "kg/m³。";
+
+        if (diff == 0) return desc + "与可研报告结论一致。";
+        if (diff < 0.015) return desc + "基本同意可研计算结果。";
+        if (diff < 0.03) return desc + "存在一定偏差，建议复核。";
+        return desc + "存在较大偏差，建议重新计算。";
     }
 
     /**
@@ -1653,32 +1659,6 @@ public class IntelligentReviewParamCalcServiceImpl implements IntelligentReviewP
             token = token.replaceAll("0+$", "").replaceAll("\\.$", "");
         }
         return token;
-    }
-
-    /** 相对平台值的绝对偏差百分比，一位小数，整数不带小数。 */
-    private String absDeviationPercent(double base, double other) {
-        if (base == 0 || Double.isNaN(base) || Double.isNaN(other)) {
-            return "0";
-        }
-        double pct = Math.abs(base - other) / Math.abs(base) * 100.0;
-        return formatDeviation(pct, 1);
-    }
-
-    /** 相对平台值的有符号偏差百分比，两位小数。 */
-    private String signedDeviationPercent(double base, double other) {
-        if (base == 0 || Double.isNaN(base) || Double.isNaN(other)) {
-            return "0";
-        }
-        double pct = (base - other) / Math.abs(base) * 100.0;
-        return formatDeviation(pct, 2);
-    }
-
-    private String formatDeviation(double pct, int scale) {
-        String text = String.format(Locale.US, "%." + scale + "f", pct);
-        if (text.matches("-?\\d+\\.0+")) {
-            return text.replaceAll("\\.0+$", "");
-        }
-        return text;
     }
 
     private String trimNum(double value) {
