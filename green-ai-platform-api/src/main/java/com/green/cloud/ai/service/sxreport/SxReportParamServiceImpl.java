@@ -325,7 +325,7 @@ public class SxReportParamServiceImpl implements SxReportParamService {
         // 主要价格 / 投资情况 / 主要财务指标汇总表：依赖主要财务指标汇总表/总概算表解析数据，
         // 业务逻辑未实现，本次保持 null，需单独排期。
         p.put(SxReportKey.SX_MAIN_PRICE, buildMainPrice(fs));
-        p.put(SxReportKey.SX_INVESTMENT_SITUATION, null);
+        p.put(SxReportKey.SX_INVESTMENT_SITUATION, buildInvestmentSituation(fs));
         p.put(SxReportKey.SX_FINANCIAL_TABLE, null);
 
         // ========== 联系人（当前用户） ==========
@@ -703,5 +703,210 @@ public class SxReportParamServiceImpl implements SxReportParamService {
             }
         }
         return null;
+    }
+
+    private String buildInvestmentSituation(Map<String, String> fs) {
+        if (fs == null || fs.isEmpty()) {
+            return "";
+        }
+
+        // 1. 解析工程概算表
+        Map<String, String> estimate = parseEngineeringEstimate(fs.get("${engineering_estimate_table}"));
+        String staticInvestment = estimate.get("staticInvestment");
+        String dynamicInvestment = estimate.get("dynamicInvestment");
+        String unitStatic = estimate.get("unitStatic");
+        String unitDynamic = estimate.get("unitDynamic");
+
+        // 2. 上网电价（优先可研参数，其次财务指标表）
+        String onGridPrice = firstNonBlank(fs,
+                "${grid_price}", "${electricity_price}", "${on_grid_electricity_price}",
+                "${feed_in_tariff}", "${tariff}", "${on_grid_price}");
+        if (isBlank(onGridPrice)) {
+            Map<String, String> indicators = parseFinancialIndicators(fs.get("${financial_indicators_table}"));
+            onGridPrice = findIndicatorByKeyword(indicators, "上网电价（含增值税）");
+            if (isBlank(onGridPrice)) {
+                onGridPrice = findIndicatorByKeyword(indicators, "上网电价");
+            }
+            if (isBlank(onGridPrice)) {
+                onGridPrice = findIndicatorByKeyword(indicators, "经营期平均电价");
+            }
+        }
+        if (!isBlank(onGridPrice) && !onGridPrice.contains("元/kWh")) {
+            onGridPrice = onGridPrice + "元/kWh";
+        }
+
+        // 3. 长期贷款利率、资本金占比（去 % 号，模板中已有 %）
+        String loanRate = firstNonBlank(fs, "${long_term_loan_rate}", "${long_term_interest_rate}");
+        loanRate = stripPercent(loanRate);
+        String fundingRatio = firstNonBlank(fs, "${project_funding_ratio}", "${capital_ratio}");
+        fundingRatio = stripPercent(fundingRatio);
+
+        // 4. 年等效满负荷小时（优先限电后小时数）
+        String fullLoadHours = firstNonBlank(fs,
+                "${full_load_hours_after_curtailment}",
+                "${curtailment_full_load_hours}",
+                "${projectSelectedDeviceFullLoadHours}");
+        if (isBlank(fullLoadHours)) {
+            fullLoadHours = "";
+        }
+
+        // 5. 资本金内部收益率（优先 ${equity_after_tax_internal_rate}，空则从财务指标表取）
+        String irr = firstNonBlank(fs, "${equity_after_tax_internal_rate}", "${project_capital_irr}");
+        if (isBlank(irr)) {
+            Map<String, String> indicators = parseFinancialIndicators(fs.get("${financial_indicators_table}"));
+            irr = findIndicatorByKeyword(indicators, "资本金财务内部收益率");
+        }
+        String satisfied = "";
+        if (!isBlank(irr)) {
+            try {
+                java.math.BigDecimal rate = new java.math.BigDecimal(irr.trim());
+                satisfied = rate.compareTo(new java.math.BigDecimal("6.5")) >= 0 ? "满足" : "不满足";
+            } catch (NumberFormatException e) {
+                log.warn("[SX-投资情况] 内部收益率无法解析: {}", irr);
+            }
+        }
+
+        // 6. 限电率（${限电描述}）
+        String curtailmentDesc = fs.get("${限电描述}");
+        String curtailmentPart = "";
+        if (!isBlank(curtailmentDesc)) {
+            String text = curtailmentDesc.trim();
+            if (text.startsWith("根据接入系统批复")) {
+                curtailmentPart = text;
+            } else {
+                String value = text;
+                if (!value.endsWith("%")) {
+                    value = value + "%";
+                }
+                curtailmentPart = "根据接入系统批复，本项目弃电率为" + value + "。";
+            }
+            if (!curtailmentPart.endsWith("。")) {
+                curtailmentPart = curtailmentPart + "。";
+            }
+        }
+
+        // 7. 投资描述（当前检测不到"不含送出"数据，走检测不出的模板）
+        String investmentDesc = "";
+        if (!isBlank(staticInvestment) || !isBlank(dynamicInvestment)) {
+            investmentDesc = String.format(
+                    "本工程可研概算静态投资%s万元，单位静态投资%s元/kW；工程动态投资%s万元，单位动态投资%s元/kW",
+                    nullToEmpty(staticInvestment), nullToEmpty(unitStatic),
+                    nullToEmpty(dynamicInvestment), nullToEmpty(unitDynamic));
+        }
+
+        // 8. 组装完整模板
+        StringBuilder sb = new StringBuilder();
+        if (!isBlank(curtailmentPart)) {
+            sb.append(curtailmentPart);
+        }
+        sb.append("根据陕西省现行电价政策和中长期市场交易情况，并参照陕西省")
+          .append(java.time.LocalDate.now().getYear())
+          .append("年增量新能源项目机制电价竞价结果，本项目上网电价按照")
+          .append(nullToEmpty(onGridPrice))
+          .append("，长期贷款利率")
+          .append(nullToEmpty(loanRate))
+          .append("%，资本金占比")
+          .append(nullToEmpty(fundingRatio))
+          .append("%、年等效满负荷利用小时数")
+          .append(nullToEmpty(fullLoadHours))
+          .append("h等边界条件测算，");
+        if (!isBlank(investmentDesc)) {
+            sb.append(investmentDesc).append("，");
+        }
+        sb.append("项目资金内部收益率为")
+          .append(nullToEmpty(irr))
+          .append("%，")
+          .append(nullToEmpty(satisfied))
+          .append("集团公司投资收益要求。");
+
+        return sb.toString();
+    }
+
+    /**
+     * 解析工程概算表，提取静态投资、动态投资、单位千瓦静态投资、单位千瓦动态投资
+     *
+     * @param json 工程概算表 JSON 二维数组
+     * @return 提取结果 Map
+     */
+    private Map<String, String> parseEngineeringEstimate(String json) {
+        Map<String, String> result = new HashMap<>();
+        if (isBlank(json)) {
+            return result;
+        }
+        try {
+            cn.hutool.json.JSONArray arr = cn.hutool.json.JSONUtil.parseArray(json);
+            for (int i = 0; i < arr.size(); i++) {
+                cn.hutool.json.JSONArray row = arr.getJSONArray(i);
+                if (row == null || row.size() < 6) {
+                    continue;
+                }
+                String name = row.getStr(1);
+                String total = row.getStr(5);
+                if (isBlank(name) || isBlank(total)) {
+                    continue;
+                }
+                String n = name.trim();
+                if (n.contains("工程静态投资")) {
+                    result.put("staticInvestment", total.trim());
+                } else if (n.contains("工程动态投资") || n.contains("工程总投资合计")) {
+                    result.put("dynamicInvestment", total.trim());
+                } else if (n.contains("单位千瓦静态投资")) {
+                    result.put("unitStatic", total.trim());
+                } else if (n.contains("单位千瓦动态投资")) {
+                    result.put("unitDynamic", total.trim());
+                }
+            }
+        } catch (Exception e) {
+            log.warn("[SX-投资情况] 解析工程概算表失败", e);
+        }
+        return result;
+    }
+
+    /**
+     * 按关键词从财务指标 Map 中查找第一个匹配的值
+     */
+    private String findIndicatorByKeyword(Map<String, String> indicators, String keyword) {
+        if (indicators == null) {
+            return null;
+        }
+        for (Map.Entry<String, String> e : indicators.entrySet()) {
+            if (e.getKey().contains(keyword)) {
+                return e.getValue();
+            }
+        }
+        return null;
+    }
+
+    /**
+     * 取多个 key 中第一个非空值
+     */
+    private String firstNonBlank(Map<String, String> fs, String... keys) {
+        if (fs == null || keys == null) {
+            return null;
+        }
+        for (String k : keys) {
+            String v = fs.get(k);
+            if (!isBlank(v)) {
+                return v;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * 去掉字符串末尾的 % 号
+     */
+    private String stripPercent(String s) {
+        if (isBlank(s)) {
+            return s;
+        }
+        return s.trim().replace("%", "");
+    }
+
+    /**
+     * null 转空字符串
+     */
+    private String nullToEmpty(String s) {
+        return s == null ? "" : s;
     }
 }
