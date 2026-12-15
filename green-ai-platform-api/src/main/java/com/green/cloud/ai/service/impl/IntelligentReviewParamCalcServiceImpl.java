@@ -11,11 +11,8 @@ import com.green.cloud.ai.entity.AiProjectReport;
 import com.green.cloud.ai.entity.ReviewRelation;
 import com.green.cloud.ai.enums.geography.GeologyFileTypeTagEnum;
 import com.green.cloud.ai.service.*;
-import com.green.cloud.framework.common.exception.ServiceException;
 import com.green.cloud.framework.common.util.json.JsonUtil;
-import com.green.cloud.product.wind.enums.project.ProjectStatusEnum;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.util.CollectionUtils;
@@ -850,6 +847,7 @@ public class IntelligentReviewParamCalcServiceImpl implements IntelligentReviewP
         String rRebuild = getStr(report, "${road_reconstruction_length}");
         String pMaintain = getStr(platform, "${maintenance_road_surface_width}");
 
+
         StringBuilder sb = new StringBuilder();
         sb.append("本工程新建道路按路面").append(pPave).append("m，路基").append(pSub).append("m考虑。");
         if (!pMaintain.isEmpty()) {
@@ -1417,6 +1415,11 @@ public class IntelligentReviewParamCalcServiceImpl implements IntelligentReviewP
         if (!rated.isEmpty()) {
             params.put("${rated_power}", rated);
         }
+        fillIfBlank(params, "${projectSelectedDeviceRatedPower}", "${rated_power}");
+        fillIfBlank(params, "${projectSelectedDeviceInstallCapacity}", "${installed_capacity}");
+        fillYearPowerFromAnnualEnergy(params);
+        fillHoursFromSeries(params);
+        fillWakeFromSeries(params);
         normalizeYearPower(params);
         putIfNumber(params, "${projectSelectedDeviceFullLoadHours}",
                 firstNumber(getStr(params, "${projectSelectedDeviceFullLoadHours}")));
@@ -1459,6 +1462,7 @@ public class IntelligentReviewParamCalcServiceImpl implements IntelligentReviewP
         fillIfBlank(params, "${grounding_station_transformer_quantity}", "${grounding_transformer_quantity}");
         fillIfBlank(params, "${grounding_station_transformer_resistance}", "${grounding_transformer_resistance}");
         fillIfBlank(params, "${communication_power_supply_settings}", "${communication_power_model_specification}");
+        fillIfBlank(params, "${configuration_groups_transformer_booster_station}", "${dc_battery_model_specification}");
         fillIfBlank(params, "${gis_type}", "${gis_arrangement}");
 
         String foundation = getStr(params, "${wind_turbine_foundation_type}");
@@ -1560,6 +1564,97 @@ public class IntelligentReviewParamCalcServiceImpl implements IntelligentReviewP
         }
         String text = String.valueOf(item).trim();
         return "null".equalsIgnoreCase(text) ? "" : text;
+    }
+
+    /**
+     * 可研年上网电量在 ${annual_grid_energy}，单位见 ${annual_grid_energy_unit}。
+     * 对比文案用的是万kWh，和平台 ${projectSelectedDeviceYearPower} 同一口径。
+     */
+    private void fillYearPowerFromAnnualEnergy(Map<String, Object> params) {
+        String energy = firstNumber(getStr(params, "${annual_grid_energy}"));
+        if (energy.isEmpty()) {
+            return;
+        }
+        double wan = toWanKwh(parseDoubleSafe(energy), getStr(params, "${annual_grid_energy_unit}"));
+        if (wan <= 0) {
+            return;
+        }
+        double current = parseDoubleSafe(getStr(params, "${projectSelectedDeviceYearPower}"));
+        if (current <= 0 || current < wan / 5 || current > wan * 5) {
+            params.put("${projectSelectedDeviceYearPower}", trimNum(wan));
+        }
+    }
+
+    private double toWanKwh(double value, String unit) {
+        String text = unit == null ? "" : unit.replace(" ", "");
+        if (text.equalsIgnoreCase("MWh") || text.contains("兆瓦时")) {
+            return value / 10.0;
+        }
+        if (text.contains("亿")) {
+            return value * 10000.0;
+        }
+        if (text.toLowerCase().contains("kwh") && !text.contains("万")) {
+            return value / 10000.0;
+        }
+        return value;
+    }
+
+    /** 可研小时数序列带「平均」行时，填到和平台相同的小时数参数。 */
+    private void fillHoursFromSeries(Map<String, Object> params) {
+        if (!getStr(params, "${projectSelectedDeviceFullLoadHours}").isEmpty()) {
+            return;
+        }
+        String average = labeledSeriesValue(params.get("${parameter_data_label}"),
+                params.get("${equivalent_full_hours}"), "平均");
+        if (!average.isEmpty()) {
+            params.put("${projectSelectedDeviceFullLoadHours}", average);
+        }
+    }
+
+    /** 可研尾流在逐机序列的「平均」行，对应平台 ${wakeReductionFactor}。 */
+    private void fillWakeFromSeries(Map<String, Object> params) {
+        if (!getStr(params, "${wakeReductionFactor}").isEmpty()) {
+            return;
+        }
+        String average = labeledSeriesValue(params.get("${parameter_data_label}"),
+                params.get("${average_wake_reduction_rate}"), "平均");
+        if (!average.isEmpty()) {
+            params.put("${wakeReductionFactor}", average);
+        }
+    }
+
+    private String labeledSeriesValue(Object labelsRaw, Object valuesRaw, String label) {
+        List<?> labels = asList(labelsRaw);
+        List<?> values = asList(valuesRaw);
+        if (labels.isEmpty() || labels.size() != values.size()) {
+            return "";
+        }
+        for (int i = 0; i < labels.size(); i++) {
+            if (!label.equals(String.valueOf(labels.get(i)).trim()) || values.get(i) == null) {
+                continue;
+            }
+            String number = firstNumber(String.valueOf(values.get(i)));
+            if (!number.isEmpty()) {
+                return number;
+            }
+        }
+        return "";
+    }
+
+    private List<?> asList(Object raw) {
+        if (raw instanceof List) {
+            return (List<?>) raw;
+        }
+        if (raw instanceof String && ((String) raw).trim().startsWith("[")) {
+            try {
+                Object parsed = MAPPER.readValue((String) raw, Object.class);
+                if (parsed instanceof List) {
+                    return (List<?>) parsed;
+                }
+            } catch (Exception ignored) {
+            }
+        }
+        return Collections.emptyList();
     }
 
     private void fillIfBlank(Map<String, Object> params, String target, String... sources) {

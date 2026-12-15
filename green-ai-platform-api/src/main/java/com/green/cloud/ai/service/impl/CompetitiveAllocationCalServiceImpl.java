@@ -415,6 +415,7 @@ public class CompetitiveAllocationCalServiceImpl implements CompetitiveAllocatio
         return v.stripTrailingZeros().toPlainString();
     }
 
+    @Override
     public Map<String, Object> calcSupportFiles(Long aiProjectId) {
         Map<String, Object> resultMap = new HashMap<>();
 

@@ -12,5 +12,5 @@ import java.util.Map;
 public interface CompetitiveAllocationCalService {
 
     Map<String, Object> calcCompetitiveAllocation(CompetitiveAllocationCalReqDto params);
-
+    public Map<String, Object> calcSupportFiles(Long aiProjectId);
 }
