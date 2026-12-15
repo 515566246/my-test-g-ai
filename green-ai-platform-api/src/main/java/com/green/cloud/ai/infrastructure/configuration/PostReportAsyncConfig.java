@@ -18,6 +18,7 @@ import java.util.concurrent.ThreadPoolExecutor;
  */
 @Configuration
 @EnableAsync
+@Slf4j
 public class PostReportAsyncConfig {
 
     @Bean("postReportExecutor")
