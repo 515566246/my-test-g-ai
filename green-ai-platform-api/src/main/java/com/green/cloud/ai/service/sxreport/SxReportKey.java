@@ -118,10 +118,10 @@ public interface SxReportKey {
     String SX_COMPETITIVE_DATE = "${SX_competitive_date}";
 
     /** 主要价格 - 来源：待定（返回 null） */
-    String SX_MAIN_PRICE = "${SX_main_price}";
+    String SX_MAIN_PRICE = "${mainPrice}";
 
     /** 投资情况 - 来源：待定（返回 null） */
-    String SX_INVESTMENT_SITUATION = "${SX_investment_situation}";
+    String SX_INVESTMENT_SITUATION = "${investment}";
 
     /** 经济评价 - 来源：可研 ${equity_after_tax_internal_rate}（≥6.5→满足，<6.5→不满足） */
     String SX_ECONOMIC_EVALUATION = "${SX_economic_evaluation}";
