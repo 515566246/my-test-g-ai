@@ -116,9 +116,11 @@ public class InvestDecisionCalServiceImpl implements InvestDecisionCalService {
         String fundSrc = buildFundSourceDesc(reportParams, listProjectFileResp);
         resultMap.put("${fundSrc}", fundSrc);
 
-        // ${经济评价} | ${equityIrrOpinion}
-        String equityIrrOpinion = buildEquityIrrOpinion(reportParams);
-        resultMap.put("${equityIrrOpinion}", equityIrrOpinion);
+        // 项目概况中复用的可研参数，按模板占位符原值返回
+        putOverviewParams(resultMap, reportParams, aiProject);
+
+        // ${经济评价} | ${equityIrrOpinion}：插在“根据项目主要财务指标汇总表，”后面，是一句话
+        resultMap.put("${equityIrrOpinion}", buildEquityIrrOpinion(reportParams));
 
         // ${环保水保} | ${envCons}
         String envCons = buildEnvConsDesc(listProjectFileResp);
@@ -138,16 +140,19 @@ public class InvestDecisionCalServiceImpl implements InvestDecisionCalService {
 
         // ${支持性文件工作安排}	${supDocPlan}
         resultMap.put("${supDocPlan}", supDocPlan);
-        // ${防范措施}	${prevent}
+        // ${防范措施} | ${prevent}。模板用的是中文占位符
         resultMap.put("${prevent}", prevent);
+        resultMap.put("${防范措施}", prevent);
 
 
         // ${限电描述} | ${explanat_power_limit_des}（单值 / 多年限电比例）
         String powerLimitDesc = buildPowerLimitDesc(reportParams);
+        resultMap.put("${限电描述}", powerLimitDesc);
         resultMap.put("${explanat_power_limit_des}", powerLimitDesc);
 
         // ${新建升压站描述} | ${newSubDesc}
         String newSubDesc = buildDeliveryAndCollectorLineDesc(reportParams, supDocs);
+        resultMap.put("${新建升压站描述}", newSubDesc);
         resultMap.put("${newSubDesc}", newSubDesc);
 
 
@@ -175,9 +180,16 @@ public class InvestDecisionCalServiceImpl implements InvestDecisionCalService {
         List<String> invDecisionAttachmentDir = buildInvDecisionAttachmentDir(aiProjectId,toNode,supDocs);
         resultMap.put("${invDecisionAttachmentDir}", invDecisionAttachmentDir);
 
-        // ${主要财务指标汇总表}：已上传则直接引用
-        resultMap.put("${SX_financial_table}", firstNonBlank(reportParams,
-                "${SX_financial_table}", "${主要财务指标汇总表}", "${financial_indicators_table}"));
+        // 交通运输。可研 ${external_transportation_conditions} 为空时用场外交通描述
+        resultMap.put("${external_transportation_conditions}", firstNonBlank(reportParams,
+                "${external_transportation_conditions}", "${engineering_external_transportation_conditions}"));
+
+        // ${主要财务指标汇总表}：画成表，不把 JSON 原文写进正文
+        resultMap.put("${SX_financial_table}", buildFinancialIndicatorTable(reportParams));
+        resultMap.put("${主要财务指标汇总表}", resultMap.get("${SX_financial_table}"));
+
+        // ${sensitivity_analysis_table}：可研里已是二维表
+        resultMap.put("${sensitivity_analysis_table}", parseGridTable(getStr(reportParams, "${sensitivity_analysis_table}")));
 
         // ${主要价格} ${mainPrice}
         resultMap.put("${mainPrice}", buildMainPrice(reportParams));
@@ -281,12 +293,14 @@ public class InvestDecisionCalServiceImpl implements InvestDecisionCalService {
         }
 
         // ==================== 1. 未上传的支持性文件类型（未识别），去重 ====================
+        Set<String> recognizedTypes = recognizedTypeTags(listProjectFileResp);
         List<String> pendingFileTypes = listProjectFileResp.stream()
                 .filter(f -> f != null)
                 .filter(f -> f.getRecognitionContent() == null)     // 未上传/未取得
                 .map(AiProjectFileRespDTO::getFileTypeTag)
                 .filter(Objects::nonNull)
                 .filter(s -> !s.trim().isEmpty())
+                .filter(s -> !recognizedTypes.contains(s))
                 .distinct()
                 .collect(Collectors.toList());
 
@@ -372,12 +386,14 @@ public class InvestDecisionCalServiceImpl implements InvestDecisionCalService {
                 String docName = resolveDocTitle(aiProjectFile);
 
                 if (i == 0) {
-                    approvalText.append("本项目于");
+                    approvalText.append("本项目");
                 } else {
                     approvalText.append("，");
                 }
-                approvalText.append(obtainDate)
-                        .append("取得")
+                if (!obtainDate.isEmpty()) {
+                    approvalText.append(i == 0 ? "于" : "").append(obtainDate);
+                }
+                approvalText.append("取得")
                         .append(govName)
                         .append("《").append(docName).append("》")
                         .append("（").append(dispatchNo).append("）");
@@ -396,39 +412,144 @@ public class InvestDecisionCalServiceImpl implements InvestDecisionCalService {
     }
 
     /**
-     * 经济评价
-     *
-     * 规则：
-     *   1. 从 reportParams 取 ${equity_after_tax_internal_rate}
-     *   2. >= 6.5 -> "满足"；< 6.5 -> "不满足"
-     *   3. 拼接：项目资本金内部收益率为X%，【满足/不满足】集团公司投资收益要求。
-     *
-     * 取不到值时返回空。
+     * 项目概况里直接替换的可研参数。海拔去掉自带单位，模板会再拼 “ m”。
+     * 建设公司优先用可研参数，没有再取项目上的建设公司。
+     */
+    private void putOverviewParams(Map<String, Object> resultMap,
+                                   Map<String, String> reportParams,
+                                   AiProject aiProject) {
+        String[] keys = {
+                "${project_name}",
+                "${total_turbine_count}",
+                "${wheel_diameter}",
+                "${hub_height}",
+                "${rated_power}",
+                "${projectSelectedDeviceInstallCapacity}",
+                "${projectSelectedWakeReductionCoefficient}",
+                "${projectSelectedDeviceYearPower}",
+                "${projectSelectedDeviceFullLoadHours}",
+                "${hubHeightRevisedAvgWindSpeedDesc}",
+                "${hubHeightRevisedAvgWindPowerDesc}"
+        };
+        for (String key : keys) {
+            resultMap.put(key, getStr(reportParams, key));
+        }
+        String elevation = getStr(reportParams, "${project_field_elevation_range}");
+        elevation = elevation.replaceAll("(?i)\\s*(m|米)\\s*$", "").trim();
+        resultMap.put("${project_field_elevation_range}", elevation);
+
+        String constructName = getStr(reportParams, "${construct_project_name}");
+        if (constructName.isEmpty() && aiProject != null && aiProject.getConstructionUnit() != null) {
+            constructName = aiProject.getConstructionUnit().trim();
+        }
+        resultMap.put("${construct_project_name}", constructName);
+    }
+
+    /**
+     * 经济评价。模板写在“根据项目主要财务指标汇总表，”后面，也单独作第 6 条。
+     * 资本金内部收益率 ≥ 6.5 为满足。
      */
     private String buildEquityIrrOpinion(Map<String, String> reportParams) {
-
-        // ==================== 1. 取资本金内部收益率（兼容 6.5 / 6.5% / 0.065） ====================
         String irrText = percentPointsText(firstNonBlank(reportParams,
                 "${equity_after_tax_internal_rate}", "${project_capital_irr}"));
         if (irrText.isEmpty()) {
             return "";
         }
         BigDecimal equityIrr = new BigDecimal(irrText);
-
-        // ==================== 2. 判断是否满足 ====================
-        String satisfy = equityIrr.compareTo(new BigDecimal("6.5")) >= 0
-                ? "满足" : "不满足";
-
-        // ==================== 3. 拼接 ====================
-        return String.format(
-                "项目资本金内部收益率为%s%%，%s集团公司投资收益要求。",
-                formatDecimal(equityIrr), satisfy);
+        String satisfy = equityIrr.compareTo(new BigDecimal("6.5")) >= 0 ? "满足" : "不满足";
+        return "项目资本金内部收益率为" + equityIrr.stripTrailingZeros().toPlainString()
+                + "%，" + satisfy + "集团公司投资收益要求。";
     }
 
-    /** 格式化 BigDecimal：去掉多余的 0，如 6.60 -> 6.6，6.00 -> 6 */
-    private String formatDecimal(BigDecimal v) {
-        if (v == null) return "0";
-        return v.stripTrailingZeros().toPlainString();
+    /**
+     * 主要财务指标汇总表。首行为表头，后面每行：序号、项目、单位、数值。
+     */
+    private List<List<String>> buildFinancialIndicatorTable(Map<String, String> reportParams) {
+        List<List<String>> table = new ArrayList<>();
+        String json = firstNonBlank(reportParams,
+                "${financial_indicators_table}", "${主要财务指标汇总表}", "${SX_financial_table}");
+        if (json.isEmpty() || !JSONUtil.isTypeJSONArray(json)) {
+            return table;
+        }
+        try {
+            JSONArray array = JSONUtil.parseArray(json);
+            for (int i = 0; i < array.size(); i++) {
+                Object item = array.get(i);
+                if (!(item instanceof JSONObject)) {
+                    continue;
+                }
+                JSONObject obj = (JSONObject) item;
+                String name = jsonStr(obj, "projectName", "name", "itemName", "indicatorName");
+                String value = formatIndicatorNumber(jsonStr(obj, "numerical", "value", "amount", "price"));
+                if (name.isEmpty() && value.isEmpty()) {
+                    continue;
+                }
+                String serial = jsonStr(obj, "serialNumber", "serial", "index");
+                String unit = jsonStr(obj, "unit");
+                List<String> row = new ArrayList<>();
+                row.add(serial.isEmpty() ? String.valueOf(table.size() + 1) : serial);
+                row.add(name);
+                row.add(unit);
+                row.add(value);
+                table.add(row);
+            }
+        } catch (Exception e) {
+            log.warn("解析经济评价表失败", e);
+        }
+        if (!table.isEmpty()) {
+            table.add(0, Arrays.asList("序号", "项目", "单位", "数值"));
+        }
+        return table;
+    }
+
+    /** 可研里存成 JSON 二维数组的表，转成画表数据。解析不了就返回空表。 */
+    private List<List<String>> parseGridTable(String json) {
+        List<List<String>> table = new ArrayList<>();
+        if (json == null || json.isEmpty() || !JSONUtil.isTypeJSONArray(json)) {
+            return table;
+        }
+        try {
+            JSONArray array = JSONUtil.parseArray(json);
+            for (int i = 0; i < array.size(); i++) {
+                Object item = array.get(i);
+                if (!(item instanceof JSONArray)) {
+                    return new ArrayList<>();
+                }
+                JSONArray rowJson = (JSONArray) item;
+                List<String> row = new ArrayList<>();
+                for (int c = 0; c < rowJson.size(); c++) {
+                    Object cell = rowJson.get(c);
+                    row.add(cell == null || "null".equals(String.valueOf(cell)) ? "" : String.valueOf(cell));
+                }
+                table.add(row);
+            }
+        } catch (Exception e) {
+            log.warn("解析表格参数失败", e);
+            return new ArrayList<>();
+        }
+        return table;
+    }
+
+    private Set<String> recognizedTypeTags(List<AiProjectFileRespDTO> files) {
+        if (files == null) {
+            return Collections.emptySet();
+        }
+        return files.stream()
+                .filter(f -> f != null && f.getRecognitionContent() != null)
+                .map(AiProjectFileRespDTO::getFileTypeTag)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+    }
+
+    private String formatIndicatorNumber(String raw) {
+        if (raw == null || raw.isEmpty()) {
+            return "";
+        }
+        try {
+            return new BigDecimal(raw.replace(",", "").trim()).stripTrailingZeros().toPlainString();
+        } catch (Exception e) {
+            return raw;
+        }
     }
 
     /**
@@ -481,13 +602,15 @@ public class InvestDecisionCalServiceImpl implements InvestDecisionCalService {
                 .distinct()
                 .collect(Collectors.toList());
 
-        // 未取得（必上传 且 未上传/未识别）
+        // 未取得：必上传、未识别，且同类型没有已识别文件
+        Set<String> recognizedTypes = new HashSet<>(obtainedTypes);
         List<String> pendingTypes = listProjectFileResp.stream()
-                .filter(f -> f != null && f.getIsRequiredUpload() == 1)   // 必上传
-                .filter(f -> f.getRecognitionContent() == null)           // 未识别=未取得
+                .filter(f -> f != null && f.getIsRequiredUpload() == 1)
+                .filter(f -> f.getRecognitionContent() == null)
                 .filter(f -> !excludeTypes.contains(f.getFileTypeTag()))
                 .map(AiProjectFileRespDTO::getFileTypeTag)
                 .filter(Objects::nonNull)
+                .filter(s -> !recognizedTypes.contains(s))
                 .distinct()
                 .collect(Collectors.toList());
 
@@ -590,6 +713,7 @@ public class InvestDecisionCalServiceImpl implements InvestDecisionCalService {
     private List<List<String>> buildSupDocList(List<AiProjectFileRespDTO> supDocs) {
         // 构建表格数据：List<List<String>>，每行 = [文件名称, 文号, 取得时间, 批准单位]
         List<List<String>> supDocList = new ArrayList<>();
+        supDocList.add(Arrays.asList("文件名称", "文号", "取得时间", "批准单位"));
         for (AiProjectFileRespDTO file : supDocs) {
             FileContent content = file.getRecognitionContent();
 
@@ -1000,11 +1124,15 @@ public class InvestDecisionCalServiceImpl implements InvestDecisionCalService {
 
         // ==================== 5. 拼接模板 ====================
         StringBuilder sb = new StringBuilder();
-        sb.append("根据");
-        if (!approvalUnit.isEmpty()) sb.append(approvalUnit);
-        if (!fileTitle.isEmpty()) sb.append("《").append(fileTitle).append("》");
-        if (!dispatchNo.isEmpty()) sb.append("（").append(dispatchNo).append("）");
-        sb.append("，项目永久用地面积").append(landAreaDesc)
+        boolean hasApproval = !approvalUnit.isEmpty() || !fileTitle.isEmpty() || !dispatchNo.isEmpty();
+        if (hasApproval) {
+            sb.append("根据");
+            if (!approvalUnit.isEmpty()) sb.append(approvalUnit);
+            if (!fileTitle.isEmpty()) sb.append("《").append(fileTitle).append("》");
+            if (!dispatchNo.isEmpty()) sb.append("（").append(dispatchNo).append("）");
+            sb.append("，");
+        }
+        sb.append("项目永久用地面积").append(landAreaDesc)
                 .append("，为").append(landInvolve).append("用地。");
 
         return sb.toString();
@@ -1083,9 +1211,10 @@ public class InvestDecisionCalServiceImpl implements InvestDecisionCalService {
         }
         String transmissionLineType = getStr(reportParams, "${transmission_line_type}");
         String methodLaying = getStr(reportParams, "${method_laying_collector_lines}");
-        // 集电线路长度，不拿来当送出线路
-        String overheadLength = stripLengthUnit(getStr(reportParams, "${new_overhead_line_length}"));
-        String cableLength = stripLengthUnit(getStr(reportParams, "${buried_cable_length}"));
+        // 集电线路长度，不拿来当送出线路。分项没有时从集电线路描述里拆
+        String[] collectorLengths = resolveCollectorLengths(reportParams);
+        String overheadLength = collectorLengths[0];
+        String cableLength = collectorLengths[3];
 
         // ==================== 2. 送出线路敷设方式 ====================
         if (transmissionLineType.isEmpty()) {
@@ -1182,6 +1311,69 @@ public class InvestDecisionCalServiceImpl implements InvestDecisionCalService {
         return sb.toString();
     }
 
+    /**
+     * 集电线路长度：优先分项参数，没有再从 ${collector_line_length_description} 里拆。
+     * 返回 [架空总长, 双回, 单回, 电缆]。
+     */
+    private String[] resolveCollectorLengths(Map<String, String> reportParams) {
+        String overhead = stripLengthUnit(getStr(reportParams, "${new_overhead_line_length}"));
+        String doubleCircuit = stripLengthUnit(getStr(reportParams, "${double_circuit_overhead_line_length}"));
+        String singleCircuit = stripLengthUnit(getStr(reportParams, "${single_circuit_overhead_line_length}"));
+        String cable = stripLengthUnit(getStr(reportParams, "${buried_cable_length}"));
+        String desc = getStr(reportParams, "${collector_line_length_description}");
+        if (!desc.isEmpty()) {
+            if (singleCircuit.isEmpty()) {
+                singleCircuit = lengthByLabel(desc, "单回架空线路");
+            }
+            if (doubleCircuit.isEmpty()) {
+                doubleCircuit = lengthByLabel(desc, "双回架空线路");
+            }
+            if (cable.isEmpty()) {
+                cable = lengthByLabel(desc, "电缆");
+            }
+            if (overhead.isEmpty()) {
+                BigDecimal sum = BigDecimal.ZERO;
+                boolean hasPart = false;
+                if (!singleCircuit.isEmpty()) {
+                    sum = sum.add(new BigDecimal(singleCircuit));
+                    hasPart = true;
+                }
+                if (!doubleCircuit.isEmpty()) {
+                    sum = sum.add(new BigDecimal(doubleCircuit));
+                    hasPart = true;
+                }
+                if (hasPart) {
+                    overhead = sum.stripTrailingZeros().toPlainString();
+                } else {
+                    overhead = lengthByLabel(desc, "总长");
+                }
+            }
+        }
+        return new String[]{overhead, doubleCircuit, singleCircuit, cable};
+    }
+
+    private String lengthByLabel(String text, String label) {
+        if (text == null || text.isEmpty() || label == null) {
+            return "";
+        }
+        Matcher matcher = Pattern.compile(Pattern.quote(label) + "[^\\d]{0,12}(\\d+(?:\\.\\d+)?)\\s*(?:km|m|公里|米)?",
+                Pattern.CASE_INSENSITIVE).matcher(text);
+        if (!matcher.find()) {
+            return "";
+        }
+        return new BigDecimal(matcher.group(1)).stripTrailingZeros().toPlainString();
+    }
+
+    private boolean isZeroNumber(String text) {
+        if (text == null || text.isEmpty()) {
+            return false;
+        }
+        try {
+            return new BigDecimal(text.trim()).compareTo(BigDecimal.ZERO) == 0;
+        } catch (Exception e) {
+            return false;
+        }
+    }
 
     /**
      * 送出工程 + 集电线路描述
@@ -1213,15 +1405,19 @@ public class InvestDecisionCalServiceImpl implements InvestDecisionCalService {
         if (accessContent != null) {
             deliveryProject = numberText(str(accessContent.getAccessApprovalInvestment()));
         }
-        if (deliveryProject.isEmpty()) {
+        if (deliveryProject.isEmpty() || isZeroNumber(deliveryProject)) {
             deliveryProject = numberText(getStr(reportParams, "${delivery_project}"));
+        }
+        if (isZeroNumber(deliveryProject)) {
+            deliveryProject = "";
         }
 
         String methodLaying = getStr(reportParams, "${method_laying_collector_lines}");
-        String newOverheadLength = stripLengthUnit(getStr(reportParams, "${new_overhead_line_length}"));
-        String doubleCircuitLength = stripLengthUnit(getStr(reportParams, "${double_circuit_overhead_line_length}"));
-        String singleCircuitLength = stripLengthUnit(getStr(reportParams, "${single_circuit_overhead_line_length}"));
-        String buriedCableLength = stripLengthUnit(getStr(reportParams, "${buried_cable_length}"));
+        String[] collectorLengths = resolveCollectorLengths(reportParams);
+        String newOverheadLength = collectorLengths[0];
+        String doubleCircuitLength = collectorLengths[1];
+        String singleCircuitLength = collectorLengths[2];
+        String buriedCableLength = collectorLengths[3];
 
         // ==================== 2. 送出线路方式（默认架空线路） ====================
         if (transmissionLineType.isEmpty()) {
@@ -1233,11 +1429,12 @@ public class InvestDecisionCalServiceImpl implements InvestDecisionCalService {
         boolean hasDistance = !gridConnectionDistance.isEmpty();
         boolean hasDeliveryProject = !deliveryProject.isEmpty();
 
-        if (hasDistance || hasDeliveryProject) {
-            deliveryDesc.append("送出线路长度");
-            deliveryDesc.append(hasDistance ? gridConnectionDistance : "0").append("km");
-            deliveryDesc.append("，送出工程费用为");
-            deliveryDesc.append(hasDeliveryProject ? deliveryProject : "0").append("万元。");
+        if (hasDistance) {
+            deliveryDesc.append("送出线路长度").append(gridConnectionDistance).append("km");
+            deliveryDesc.append(hasDeliveryProject ? "，" : "。");
+        }
+        if (hasDeliveryProject) {
+            deliveryDesc.append("送出工程费用为").append(deliveryProject).append("万元。");
         }
 
         // ==================== 4. 集电线路长度 ====================
@@ -1364,7 +1561,7 @@ public class InvestDecisionCalServiceImpl implements InvestDecisionCalService {
      * 格式化日期为 "2024年10月13日"
      */
     private String formatDate(LocalDateTime date) {
-        if (date == null) return "";
+        if (date == null || date.getYear() < 1990) return "";
         return date.format(DateTimeFormatter.ofPattern("yyyy年M月d日"));
     }
 
@@ -1847,22 +2044,21 @@ public class InvestDecisionCalServiceImpl implements InvestDecisionCalService {
         for (Map.Entry<String, String> entry : indicators.entrySet()) {
             String name = entry.getKey();
             String value = numberText(entry.getValue());
-            if (value.isEmpty()) {
+            if (value.isEmpty() || isZeroNumber(value)) {
                 continue;
             }
-            if (name.contains("风机")) {
-                if (fanPrice.isEmpty()) {
-                    fanPrice = value;
-                }
+            if (fanPrice.isEmpty() && name.contains("风机") && (name.contains("价") || name.contains("单价"))) {
+                fanPrice = value;
                 continue;
             }
-            if (name.contains("送出")) {
-                if (sendOut.isEmpty()) {
-                    sendOut = value;
-                }
+            if (sendOut.isEmpty() && name.contains("送出")) {
+                sendOut = value;
                 continue;
             }
-            others.add(formatOtherFee(name, value));
+            String otherFee = matchOtherFee(name, value);
+            if (!otherFee.isEmpty()) {
+                others.add(otherFee);
+            }
         }
         if (fanPrice.isEmpty()) {
             fanPrice = numberText(firstNonBlank(reportParams, "${turbine_tower_unit_price}"));
@@ -1873,7 +2069,10 @@ public class InvestDecisionCalServiceImpl implements InvestDecisionCalService {
                     firstNonBlank(reportParams, "${wind_turbine_tower_unit_price}"));
         }
         if (sendOut.isEmpty()) {
-            sendOut = numberText(getStr(reportParams, "${delivery_project}"));
+            String delivery = numberText(getStr(reportParams, "${delivery_project}"));
+            if (!isZeroNumber(delivery)) {
+                sendOut = delivery;
+            }
         }
         if (fanPrice.isEmpty() && others.isEmpty() && sendOut.isEmpty()) {
             return "";
@@ -1902,7 +2101,8 @@ public class InvestDecisionCalServiceImpl implements InvestDecisionCalService {
         return sb.toString();
     }
 
-    private String formatOtherFee(String name, String value) {
+    /** 只列出概算里单独列支的费用，财务指标汇总表里的收益率、电量等不写进主要价格。 */
+    private String matchOtherFee(String name, String value) {
         if (name.contains("配套产业")) {
             return "配套产业投资为" + value + "万元";
         }
@@ -1912,7 +2112,7 @@ public class InvestDecisionCalServiceImpl implements InvestDecisionCalService {
         if (name.contains("生产管理平台") || name.contains("智慧")) {
             return "新能源智慧生产管理平台暂按" + value + "万元";
         }
-        return name + "暂按" + value + "万元";
+        return "";
     }
 
     private String sumUnitPrices(String turbine, String tower) {
