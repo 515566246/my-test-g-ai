@@ -21,8 +21,10 @@ public class CommitmentCalReqDto {
     @NotNull(message = "引用的项目id不能为空")
     private Long fsProjectId;
 
-    @Schema(description = "建设公司名称")
+    @Schema(description = "建设公司名称。用户调整后的责任单位，优先于当前用户所属公司")
     private String constructProjectName;
 
+    @Schema(description = "当前用户所属公司。建设公司未填时，作为责任单位默认值")
+    private String companyName;
 
 }
