@@ -21,9 +21,14 @@ import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import cn.hutool.json.JSONArray;
+import cn.hutool.json.JSONObject;
+import cn.hutool.json.JSONUtil;
+
 import javax.annotation.Resource;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
@@ -137,17 +142,17 @@ public class InvestDecisionCalServiceImpl implements InvestDecisionCalService {
         resultMap.put("${prevent}", prevent);
 
 
-        //todo 需完善有多个限电比例的 ${限电描述} | ${explanat_power_limit_des}
+        // ${限电描述} | ${explanat_power_limit_des}（单值 / 多年限电比例）
         String powerLimitDesc = buildPowerLimitDesc(reportParams);
         resultMap.put("${explanat_power_limit_des}", powerLimitDesc);
 
         // ${新建升压站描述} | ${newSubDesc}
-        String newSubDesc = buildDeliveryAndCollectorLineDesc(reportParams);
+        String newSubDesc = buildDeliveryAndCollectorLineDesc(reportParams, supDocs);
         resultMap.put("${newSubDesc}", newSubDesc);
 
 
         // ${消纳分析} ${absorpAnly}
-        String absorpAnly = buildAbsorpAnlyDesc(reportParams);
+        String absorpAnly = buildAbsorpAnlyDesc(reportParams, supDocs);
         resultMap.put("${absorpAnly}", absorpAnly);
 
         //${建设用地}  ${landUseDesc}
@@ -170,11 +175,15 @@ public class InvestDecisionCalServiceImpl implements InvestDecisionCalService {
         List<String> invDecisionAttachmentDir = buildInvDecisionAttachmentDir(aiProjectId,toNode,supDocs);
         resultMap.put("${invDecisionAttachmentDir}", invDecisionAttachmentDir);
 
-        //todo ${主要财务指标汇总表} ${SX_financial_table}  待给出具体封装逻辑
-        resultMap.put("${SX_financial_table}", "");
+        // ${主要财务指标汇总表}：已上传则直接引用
+        resultMap.put("${SX_financial_table}", firstNonBlank(reportParams,
+                "${SX_financial_table}", "${主要财务指标汇总表}", "${financial_indicators_table}"));
 
-        //todo ${主要价格} ${mainPrice}  依赖 主要财务指标汇总表
-        resultMap.put("${mainPrice}", "");
+        // ${主要价格} ${mainPrice}
+        resultMap.put("${mainPrice}", buildMainPrice(reportParams));
+
+        // ${生成日期}
+        resultMap.put("${生成日期}", LocalDate.now().format(DateTimeFormatter.ofPattern("yyyy年M月d日")));
 
         return resultMap;
     }
@@ -190,9 +199,11 @@ public class InvestDecisionCalServiceImpl implements InvestDecisionCalService {
         // 1. 投资决策文件  INVESTMENT_DECISION
         appendFileNames(result, idx,aiProjectId,"INVESTMENT_DECISION");
 
-        // 2. 相关支持性文件  supDocs
+        // 2. 相关支持性文件。可研审查放在前面，其余保持取得时间顺序
         if (supDocs != null) {
-            for (AiProjectFileRespDTO doc : supDocs) {
+            List<AiProjectFileRespDTO> orderedDocs = new ArrayList<>(supDocs);
+            orderedDocs.sort(Comparator.comparingInt(f -> isFeasibilityReviewFile(f) ? 0 : 1));
+            for (AiProjectFileRespDTO doc : orderedDocs) {
                 List<FileInfoDTO> fileUrlList = doc.getFileUrlList();
                 if (fileUrlList != null) {
                     for (FileInfoDTO fileInfo : fileUrlList) {
@@ -215,7 +226,7 @@ public class InvestDecisionCalServiceImpl implements InvestDecisionCalService {
             String timePart = (meetingTime == null) ? "" : meetingTime;
             String prefix;
             if ("to陕西公司".equals(toNode)) {
-                prefix = "新能源公司" + timePart + "总经理办公会纪要";
+                prefix = "新能源公司" + timePart + "党委会纪要";
             } else if ("to集团".equals(toNode)) {
                 prefix = "陕西公司" + timePart + "党委会纪要";
             } else {
@@ -284,9 +295,9 @@ public class InvestDecisionCalServiceImpl implements InvestDecisionCalService {
         String prevent = "";
 
         if (pendingFileTypes.isEmpty()) {
-            // 全部已上传
+            // 全部已上传：工作安排、防范措施使用同一句
             supDocPlan = "在本项目开工前检查落实各项支持性文件，确保项目合法合规开工建设。";
-            prevent = "本项目已取得所有支持性文件，无待上传文件。";
+            prevent = "在本项目开工前检查落实各项支持性文件，确保项目合法合规开工建设。";
         } else {
             String typeStr = String.join("、", pendingFileTypes);
 
@@ -347,43 +358,38 @@ public class InvestDecisionCalServiceImpl implements InvestDecisionCalService {
         StringBuilder approvalText = new StringBuilder();
 
         if (approvalFiles.isEmpty()) {
-            // 无文件
-            approvalText.append("本项目暂未取得【环保批复】、【水保批复】文件");
+            approvalText.append("本项目暂未取得环保批复、水保批复文件");
         } else {
+            boolean hasEnv = approvalFiles.stream().anyMatch(f -> "环保批复".equals(f.getFileTypeTag()));
+            boolean hasWater = approvalFiles.stream().anyMatch(f -> "水保批复".equals(f.getFileTypeTag()));
             for (int i = 0; i < approvalFiles.size(); i++) {
                 AiProjectFileRespDTO aiProjectFile = approvalFiles.get(i);
                 FileContent content = aiProjectFile.getRecognitionContent();
 
-                String obtainDate = formatDate(content.getObtainDate());       // 2024年10月13日
+                String obtainDate = formatDate(content.getObtainDate());
                 String govName = Optional.ofNullable(content.getApprovalUnit()).orElse("");
                 String dispatchNo = Optional.ofNullable(content.getDispatchNo()).orElse("");
-
-                // 文件名称：从 fileUrlList 里取 fileName（取第一个附件）
-                String docName = Optional.ofNullable(aiProjectFile.getFileUrlList())
-                        .filter(list -> !list.isEmpty())
-                        .map(list -> list.get(0).getFileName())
-                        .orElse("");
+                String docName = resolveDocTitle(aiProjectFile);
 
                 if (i == 0) {
-                    // 第一个
-                    approvalText.append("本项目于")
-                            .append(obtainDate)
-                            .append("取得")
-                            .append(govName)
-                            .append("《").append(docName).append("》")
-                            .append("（").append(dispatchNo).append("）")
-                            .append("，相关费用按照批复费用列支");
+                    approvalText.append("本项目于");
                 } else {
-                    // 后续
-                    approvalText.append("，")
-                            .append(obtainDate)
-                            .append("取得")
-                            .append(govName)
-                            .append("《").append(docName).append("》")
-                            .append("（").append(dispatchNo).append("）");
+                    approvalText.append("，");
                 }
+                approvalText.append(obtainDate)
+                        .append("取得")
+                        .append(govName)
+                        .append("《").append(docName).append("》")
+                        .append("（").append(dispatchNo).append("）");
             }
-            approvalText.append("。");
+            // 费用说明放在全部批复之后；缺哪一类就补哪一类
+            approvalText.append("，相关费用按照批复费用列支。");
+            if (!hasEnv) {
+                approvalText.append("本项目暂未取得环保批复文件。");
+            }
+            if (!hasWater) {
+                approvalText.append("本项目暂未取得水保批复文件。");
+            }
         }
 
         return approvalText.toString();
@@ -401,11 +407,13 @@ public class InvestDecisionCalServiceImpl implements InvestDecisionCalService {
      */
     private String buildEquityIrrOpinion(Map<String, String> reportParams) {
 
-        // ==================== 1. 取资本金内部收益率 ====================
-        BigDecimal equityIrr = getBigDecimal(reportParams, "${equity_after_tax_internal_rate}");
-        if (equityIrr == null) {
+        // ==================== 1. 取资本金内部收益率（兼容 6.5 / 6.5% / 0.065） ====================
+        String irrText = percentPointsText(firstNonBlank(reportParams,
+                "${equity_after_tax_internal_rate}", "${project_capital_irr}"));
+        if (irrText.isEmpty()) {
             return "";
         }
+        BigDecimal equityIrr = new BigDecimal(irrText);
 
         // ==================== 2. 判断是否满足 ====================
         String satisfy = equityIrr.compareTo(new BigDecimal("6.5")) >= 0
@@ -534,74 +542,49 @@ public class InvestDecisionCalServiceImpl implements InvestDecisionCalService {
      *      剩余【贷款比例】由贷款解决，【银行名称】出具贷款意向书，长期贷款利率暂定为【贷款利率】%，
      *      资金满足项目投资需要。
      *
-     * 没有贷款意向书时返回空。
+     * 没有贷款意向书时，融资落实、银行名称两段为空，其余仍按模板输出。
+     * 资本金比例也取不到时返回空。
      */
     private String buildFundSourceDesc(Map<String, String> reportParams,
                                        List<AiProjectFileRespDTO> listProjectFileResp) {
 
         // ==================== 1. 找"贷款意向书"文件 ====================
-        if (listProjectFileResp == null || listProjectFileResp.isEmpty()) {
-            return "";
-        }
+        AiProjectFileRespDTO loanIntentFile = findSupDoc(listProjectFileResp, "贷款意向书");
+        FileContent content = loanIntentFile == null ? null : loanIntentFile.getRecognitionContent();
 
-        AiProjectFileRespDTO loanIntentFile = listProjectFileResp.stream()
-                .filter(f -> f != null)
-                .filter(f -> "贷款意向书".equals(f.getFileTypeTag()))
-                .filter(f -> f.getRecognitionContent() != null)
-                .findFirst()
-                .orElse(null);
-
-        if (loanIntentFile == null) {
-            return "";
-        }
-
-        FileContent content = loanIntentFile.getRecognitionContent();
-
-        // ==================== 2. 银行名称 ====================
-        String bankName = content.getApprovalUnit();
-        if (bankName == null) bankName = "";
+        // ==================== 2. 银行名称、融资落实 ====================
+        String settledPrefix = content == null ? "" : "本项目融资方案已落实，";
+        String bankName = content == null ? "" : str(content.getApprovalUnit());
 
         // ==================== 3. 贷款利率：意向书优先，可研报告兜底 ====================
-        String loanRate = content.getLoanRate();
+        String loanRate = content == null ? "" : str(content.getLoanRate());
         if (StringUtils.isBlank(loanRate)) {
-            loanRate = getStr(reportParams, "${long_term_loan_rate}");
+            loanRate = firstNonBlank(reportParams, "${long_term_loan_rate}", "${long_term_interest_rate}");
         }
-        if (loanRate == null) loanRate = "";
+        loanRate = percentPointsText(loanRate);
 
         // ==================== 4. 资本金比例、贷款比例 ====================
-        BigDecimal capitalRatio = getBigDecimal(reportParams, "${project_funding_ratio}");
-        if (capitalRatio == null) {
-            capitalRatio = BigDecimal.ZERO;
+        String capitalText = percentPointsText(firstNonBlank(reportParams,
+                "${project_funding_ratio}", "${capital_ratio}"));
+        if (capitalText.isEmpty()) {
+            return "";
         }
-        // 兼容：字段是 30 或 0.30 两种写法
-        if (capitalRatio.compareTo(BigDecimal.ONE) > 0) {
-            capitalRatio = capitalRatio.divide(BigDecimal.valueOf(100), 4, RoundingMode.HALF_UP);
-        }
-        BigDecimal loanRatio = BigDecimal.ONE.subtract(capitalRatio);
+        BigDecimal capitalPercent = new BigDecimal(capitalText);
+        String loanText = BigDecimal.valueOf(100).subtract(capitalPercent)
+                .stripTrailingZeros().toPlainString();
 
         // ==================== 5. 拼接 ====================
         String bankPart = bankName.isEmpty() ? "" : bankName + "出具贷款意向书，";
+        String loanPart = loanRate.isEmpty() ? "" : "长期贷款利率暂定为" + loanRate + "%，";
 
         return String.format(
-                "本项目融资方案已落实，项目动态投资的%s为资本金，剩余%s由贷款解决，%s长期贷款利率暂定为%s%%，资金满足项目投资需要。",
-                toPercent(capitalRatio),
-                toPercent(loanRatio),
+                "%s项目动态投资的%s%%为资本金，剩余%s%%由贷款解决，%s%s资金满足项目投资需要。",
+                settledPrefix,
+                capitalText,
+                loanText,
                 bankPart,
-                loanRate
+                loanPart
         );
-    }
-
-    /** 安全取 BigDecimal */
-    private  BigDecimal getBigDecimal(Map<String, String> params, String key) {
-        if (params == null) return null;
-        Object o = params.get(key);
-        if (o == null) return null;
-        if (o instanceof BigDecimal) return (BigDecimal) o;
-        try {
-            return new BigDecimal(o.toString().trim());
-        } catch (Exception e) {
-            return null;
-        }
     }
 
     private List<List<String>> buildSupDocList(List<AiProjectFileRespDTO> supDocs) {
@@ -624,9 +607,10 @@ public class InvestDecisionCalServiceImpl implements InvestDecisionCalService {
     }
 
     private String buildSupDocTypeList(List<AiProjectFileRespDTO> listProjectFileResp) {
-        // 取已取得的支持性文件（已上传且已识别），按取得时间由早到晚排序，取类型名拼接
+        // 已取得的必要支持性文件，按取得时间由早到晚，取类型名拼接
         String supDocTypeList = listProjectFileResp.stream()
                 .filter(f -> f.getRecognitionContent() != null)
+                .filter(f -> f.getIsRequiredUpload() == 1)
                 .sorted(Comparator.comparing(
                         f -> f.getRecognitionContent().getObtainDate(),
                         Comparator.nullsLast(Comparator.naturalOrder())))
@@ -671,43 +655,49 @@ public class InvestDecisionCalServiceImpl implements InvestDecisionCalService {
      */
     private String buildPowerInvestmentDesc(Map<String, String> reportParams) {
 
-        // ==================== 1. 限电率（单个值） ====================
-        String curtailmentRate = getStr(reportParams, "${curtailment_rate_single}");
-        String curtailmentDesc = "";
-        if (!curtailmentRate.isEmpty()) {
-            curtailmentDesc = "根据接入系统批复，本项目弃电率为" + curtailmentRate + "%。";
-        }
+        CurtailmentPlan plan = parseCurtailmentPlan(reportParams);
+
+        // ==================== 1. 限电率：空/0 不写；单值；多年分段 ====================
+        String curtailmentDesc = buildInvestmentCurtailmentDesc(plan);
 
         // ==================== 2. 上网电价 ====================
-        String gridFeedInTariff = getStr(reportParams, "${grid_feed_in_tariff}");
+        String gridFeedInTariff = firstNonBlank(reportParams,
+                "${grid_feed_in_tariff}", "${net_electricity_price_including_value_added_tax}",
+                "${grid_price}", "${electricity_price}", "${on_grid_electricity_price}",
+                "${feed_in_tariff}", "${tariff}", "${on_grid_price}");
         String tariffDesc = buildTariffDesc(gridFeedInTariff);
 
-        // ==================== 3. 长期贷款利率、资本金占比 ====================
-        String longTermLoanRate = getStr(reportParams, "${long_term_loan_rate}");
-        String projectFundingRatio = getStr(reportParams, "${project_funding_ratio}");
+        // ==================== 3. 长期贷款利率、资本金占比（去掉已有的 %，避免 3%%） ====================
+        String longTermLoanRate = percentPointsText(firstNonBlank(reportParams,
+                "${long_term_loan_rate}", "${long_term_interest_rate}"));
+        String projectFundingRatio = percentPointsText(firstNonBlank(reportParams,
+                "${project_funding_ratio}", "${capital_ratio}"));
 
-        // ==================== 4. 年等效满负荷小时 ====================
-        // 有限电取限电后满发小时数，无则取满发小时数
-        String curtailmentHours = getStr(reportParams, "${curtailment_equivalent_full_load_hours}");
-        String normalHours = getStr(reportParams, "${equivalent_full_hours}");
-        String fullLoadHours = !curtailmentHours.isEmpty() ? curtailmentHours : normalHours;
+        // ==================== 4. 年等效满负荷小时：有限电取弃电后小时数 ====================
+        String normalHours = firstNonBlank(reportParams,
+                "${projectSelectedDeviceFullLoadHours}", "${equivalent_full_hours}",
+                "${full_load_hours_after_curtailment}", "${curtailment_equivalent_full_load_hours}");
+        String fullLoadHours = normalHours;
+        if (!plan.isEmpty()) {
+            double hours = parseDoubleSafe(normalHours);
+            if (hours > 0) {
+                fullLoadHours = formatNum(plan.afterCurtailment(hours));
+            }
+        }
 
         // ==================== 5. 投资描述 ====================
         String investmentDesc = buildInvestmentDesc(reportParams);
 
-        // ==================== 6. 资本金内部收益率 ====================
-        String equityIrr = getStr(reportParams, "${equity_internal_return_rate}");
-        if (equityIrr.isEmpty()) {
-            equityIrr = getStr(reportParams, "${equity_after_tax_internal_rate}");
-        }
-        if (equityIrr.isEmpty()) {
-            equityIrr = "6.6";
-        }
+        // ==================== 6. 资本金内部收益率（考虑送出后的最终值，不设默认 6.6） ====================
+        String equityIrr = percentPointsText(firstNonBlank(reportParams,
+                "${equity_after_tax_internal_rate}", "${equity_internal_return_rate}",
+                "${project_capital_irr}"));
 
         // ==================== 7. 是否满足 ====================
-        String isSatisfied;
-        double irrValue = parseDoubleSafe(equityIrr);
-        isSatisfied = irrValue >= 6.5 ? "满足" : "不满足";
+        String isSatisfied = "";
+        if (!equityIrr.isEmpty()) {
+            isSatisfied = parseDoubleSafe(equityIrr) >= 6.5 ? "满足" : "不满足";
+        }
 
         // ==================== 8. 当前年份 ====================
         String currentYear = String.valueOf(java.time.Year.now().getValue());
@@ -755,6 +745,14 @@ public class InvestDecisionCalServiceImpl implements InvestDecisionCalService {
         boolean hasPart = !staticPart.isEmpty() || !dynamicPart.isEmpty();
         boolean hasTotal = !staticTotal.isEmpty() || !dynamicTotal.isEmpty();
 
+        // 只有含送出、区分不出“部分”时，用简版，数字取总投资
+        if (!hasPart && hasTotal) {
+            return "本工程可研概算静态投资" + staticTotal + "万元，"
+                    + "单位静态投资" + staticPerKwTotal + "元/kW；"
+                    + "工程动态投资" + dynamicTotal + "万元，"
+                    + "单位动态投资" + dynamicPerKwTotal + "元/kW。";
+        }
+
         // ---------- 完整版：含送出 + 不含送出 ----------
         if (hasPart && hasTotal) {
             return "本工程可研概算静态投资" + staticPart + "万元(不含送出)，"
@@ -792,8 +790,13 @@ public class InvestDecisionCalServiceImpl implements InvestDecisionCalService {
         }
         String t = tariff.trim();
         // 已经是分段描述
-        if (t.contains("年") && t.contains("按")) {
+        if (t.contains("年") && (t.contains("按") || t.contains("元"))) {
             return t;
+        }
+        // JSON 分段：[{"start":1,"end":13,"price":0.345}, ...]
+        String segmented = formatTariffSegments(t);
+        if (!segmented.isEmpty()) {
+            return segmented;
         }
         // 单个值，补单位
         if (!t.contains("元")) {
@@ -836,7 +839,11 @@ public class InvestDecisionCalServiceImpl implements InvestDecisionCalService {
 
 
         // ==================== 1. 取"会议纪要"取得时间 ====================
+        // 先按当前节点取，取不到再在全部投决材料里找
         String meetingTime = getMeetingMinutesDate(nodeFiles);
+        if (meetingTime.isEmpty()) {
+            meetingTime = getMeetingMinutesDate(supDocs);
+        }
 
         // ==================== 2. 按节点拼接 ====================
         if ("to新能源公司".equals(toNode)) {
@@ -893,22 +900,23 @@ public class InvestDecisionCalServiceImpl implements InvestDecisionCalService {
                                          List<AiProjectFileRespDTO> supDocs) {
 
         // ==================== 1. 取参数 ====================
-        String voltage = getStr(reportParams, "${proposed_connected_rated_voltage_substation}"); // 升压站电压
-        String gridStationName = getStr(reportParams, "${grid_station_name}");                    // 接入站名称
-        String gridDistance = getStr(reportParams, "${grid_connection_distance}");                // 送出距离
-        String conductorSection = getStr(reportParams, "${outlet_conductor_section}");            // 导线截面
-
-        // ==================== 2. 找"接入批复"文件 ====================
-        FileContent accessContent = null;
-        if (supDocs != null) {
-            for (AiProjectFileRespDTO file : supDocs) {
-                if (file == null) continue;
-                if (!"接入批复".equals(file.getFileTypeTag())) continue;
-                if (file.getFileUrlList() == null || file.getFileUrlList().isEmpty()) continue;
-                if (file.getRecognitionContent() == null) continue;
-                accessContent = file.getRecognitionContent();
-                break;
-            }
+        String voltage = withKv(firstNonBlank(reportParams, "${proposed_connected_rated_voltage_substation}"));
+        FileContent accessContent = recognitionOf(findSupDoc(supDocs, "接入批复", "接入系统批复"));
+        // 接入站：批复优先，其次 ${access_substation_info}，再 ${grid_station_name}
+        String gridStationName = accessContent == null ? "" : str(accessContent.getAccessStationName());
+        if (gridStationName.isEmpty()) {
+            gridStationName = firstNonBlank(reportParams, "${access_substation_info}", "${grid_station_name}");
+        }
+        // 送出距离：批复优先，其次报告参数
+        String gridDistance = accessContent == null ? "" : stripLengthUnit(str(accessContent.getAccessDistance()));
+        if (gridDistance.isEmpty()) {
+            gridDistance = stripLengthUnit(firstNonBlank(reportParams, "${grid_connection_distance}"));
+        }
+        // 导线截面：${conductor_cross_section} 优先，其次报告/批复里的送出截面
+        String conductorSection = firstNonBlank(reportParams,
+                "${conductor_cross_section}", "${outlet_conductor_section}");
+        if (conductorSection.isEmpty() && accessContent != null) {
+            conductorSection = str(accessContent.getOutletConductorSection());
         }
 
         // ==================== 3. 拼接 ====================
@@ -916,9 +924,7 @@ public class InvestDecisionCalServiceImpl implements InvestDecisionCalService {
 
         if (accessContent != null) {
             // ---------- 有接入批复 ----------
-            LocalDateTime obtainDate = accessContent.getObtainDate();
-            String obtainDateStr = obtainDate == null ? ""
-                    : obtainDate.format(DateTimeFormatter.ofPattern("yyyy年MM月dd日"));
+            String obtainDateStr = formatDate(accessContent.getObtainDate());
 
             sb.append("本项目已完成接入系统方案编制，并通过省国网公司评审计划");
             if (!obtainDateStr.isEmpty()) {
@@ -960,18 +966,9 @@ public class InvestDecisionCalServiceImpl implements InvestDecisionCalService {
     private String buildLandUseDesc(Map<String, String> reportParams,
                                     List<AiProjectFileRespDTO> supDocs) {
 
-        // ==================== 1. 找"用地预审"文件 ====================
-        FileContent landContent = null;
-        if (supDocs != null) {
-            for (AiProjectFileRespDTO file : supDocs) {
-                if (file == null) continue;
-                if (!"用地预审".equals(file.getFileTypeTag())) continue;
-                if (file.getFileUrlList() == null || file.getFileUrlList().isEmpty()) continue;
-                if (file.getRecognitionContent() == null) continue;
-                landContent = file.getRecognitionContent();
-                break;
-            }
-        }
+        // ==================== 1. 找"用地预审/用地预审批复"文件 ====================
+        AiProjectFileRespDTO landFile = findSupDoc(supDocs, "用地预审批复", "用地预审");
+        FileContent landContent = recognitionOf(landFile);
 
         // ==================== 2. 批准单位、文件名称、文号 ====================
         String approvalUnit = "";
@@ -981,32 +978,20 @@ public class InvestDecisionCalServiceImpl implements InvestDecisionCalService {
         if (landContent != null) {
             approvalUnit = str(landContent.getApprovalUnit());
             fileTitle = str(landContent.getFixedFileTitle());
+            if (fileTitle.isEmpty() && landFile != null) {
+                fileTitle = resolveDocTitle(landFile);
+            }
             dispatchNo = str(landContent.getDispatchNo());
         }
 
         // ==================== 3. 永久用地面积 ====================
-        // 优先从 FileContent 取
-        String landAreaStr = "";
-        if (landContent != null) {
-             landAreaStr = str(landContent.getLandControl());
-        }
-
-        // 可研报告兜底：${permanent_land_wind_farms}，单位 ㎡
-        if (landAreaStr.isEmpty()) {
-            landAreaStr = getStr(reportParams, "${permanent_land_wind_farms}");
-        }
-
-        // 换算成 公顷 / 亩
+        // 优先识别用地预审里的面积（公顷/亩/㎡）；识别不到再取可研永久征地（㎡）
         String landAreaDesc = "";
-        if (!landAreaStr.isEmpty()) {
-            double sqm = parseDoubleSafe(landAreaStr);
-            if (sqm > 0) {
-                BigDecimal hectare = BigDecimal.valueOf(sqm)
-                        .divide(BigDecimal.valueOf(10000), 2, RoundingMode.HALF_UP);
-                BigDecimal mu = hectare.multiply(BigDecimal.valueOf(15))
-                        .setScale(2, RoundingMode.HALF_UP);
-                landAreaDesc = strip(hectare) + "公顷（" + strip(mu) + "亩）";
-            }
+        if (landContent != null) {
+            landAreaDesc = formatLandArea(str(landContent.getLandControl()));
+        }
+        if (landAreaDesc.isEmpty()) {
+            landAreaDesc = formatLandArea(firstNonBlank(reportParams, "${permanent_land_wind_farms}"));
         }
 
         // ==================== 4. 用地涉及 ====================
@@ -1035,35 +1020,6 @@ public class InvestDecisionCalServiceImpl implements InvestDecisionCalService {
         return v.stripTrailingZeros().toPlainString();
     }
 
-
-    /**
-     * 送出线路长度描述
-     *   架空线路 -> 架空线路xxkm，电缆线路xxkm
-     *   电缆直埋 -> 电缆线路xxkm
-     */
-    private String buildLineLengthDesc(String transmissionLineType,
-                                       String overheadLength,
-                                       String cableLength) {
-        boolean hasOverhead = !overheadLength.isEmpty() && parseDoubleSafe(overheadLength) > 0;
-        boolean hasCable = !cableLength.isEmpty() && parseDoubleSafe(cableLength) > 0;
-
-        StringBuilder sb = new StringBuilder();
-        if (transmissionLineType.contains("电缆")) {
-            if (hasCable) {
-                sb.append("电缆线路约").append(cableLength).append("km");
-            }
-        } else {
-            // 架空线路
-            if (hasOverhead) {
-                sb.append("架空线路约").append(overheadLength).append("km");
-            }
-            if (hasCable) {
-                if (sb.length() > 0) sb.append("，");
-                sb.append("电缆线路约").append(cableLength).append("km");
-            }
-        }
-        return sb.toString();
-    }
 
     /**
      * 集电线路长度描述
@@ -1113,24 +1069,40 @@ public class InvestDecisionCalServiceImpl implements InvestDecisionCalService {
      *        电缆直埋 -> 电缆线路约xxkm
      *   4. 弃电率：${限电比例}，取不到时返回空
      */
-    private String buildAbsorpAnlyDesc(Map<String, String> reportParams) {
+    private String buildAbsorpAnlyDesc(Map<String, String> reportParams,
+                                       List<AiProjectFileRespDTO> supDocs) {
 
         // ==================== 1. 取参数 ====================
-        String voltage = getStr(reportParams, "${proposed_connected_rated_voltage_substation}"); // 升压站额定电压
-        String gridStationName = getStr(reportParams, "${grid_station_name}");                    // 接入站名称
-        String transmissionLineType = getStr(reportParams, "${transmission_line_type}");          // 送出线路敷设方式
-        String methodLaying = getStr(reportParams, "${method_laying_collector_lines}");            // 集电线路敷设方式
-        String overheadLength = getStr(reportParams, "${new_overhead_line_length}");               // 架空长度
-        String cableLength = getStr(reportParams, "${buried_cable_length}");                       // 电缆长度
-        String curtailmentRate = getStr(reportParams, "${curtailment_rate_single}");               // 弃电率(限电比例)
+        // 模板里自行拼接 kV，这里只保留数字，避免 110kVkV
+        String voltage = voltageNumber(firstNonBlank(reportParams,
+                "${proposed_connected_rated_voltage_substation}"));
+        FileContent accessContent = recognitionOf(findSupDoc(supDocs, "接入批复", "接入系统批复"));
+        String gridStationName = firstNonBlank(reportParams, "${access_substation_info}", "${grid_station_name}");
+        if (gridStationName.isEmpty() && accessContent != null) {
+            gridStationName = str(accessContent.getAccessStationName());
+        }
+        String transmissionLineType = getStr(reportParams, "${transmission_line_type}");
+        String methodLaying = getStr(reportParams, "${method_laying_collector_lines}");
+        // 集电线路长度，不拿来当送出线路
+        String overheadLength = stripLengthUnit(getStr(reportParams, "${new_overhead_line_length}"));
+        String cableLength = stripLengthUnit(getStr(reportParams, "${buried_cable_length}"));
 
         // ==================== 2. 送出线路敷设方式 ====================
         if (transmissionLineType.isEmpty()) {
             transmissionLineType = "架空线路";
         }
 
-        // ==================== 3. 送出线路长度描述 ====================
-        String lineLengthDesc = buildLineLengthDesc(transmissionLineType, overheadLength, cableLength);
+        // ==================== 3. 送出线路长度：${line_length_desc}，没有再取送出距离 ====================
+        String lineLengthDesc = getStr(reportParams, "${line_length_desc}");
+        if (lineLengthDesc.isEmpty()) {
+            String distance = accessContent == null ? "" : stripLengthUnit(str(accessContent.getAccessDistance()));
+            if (distance.isEmpty()) {
+                distance = stripLengthUnit(getStr(reportParams, "${grid_connection_distance}"));
+            }
+            if (!distance.isEmpty()) {
+                lineLengthDesc = "送出线路" + distance + "km，";
+            }
+        }
 
         // ==================== 4. 集电线路敷设方式 ====================
         String collectorMethodDesc;
@@ -1149,10 +1121,7 @@ public class InvestDecisionCalServiceImpl implements InvestDecisionCalService {
                 collectorMethodDesc, overheadLength, cableLength);
 
         // ==================== 6. 弃电率 ====================
-        String curtailmentPart = "";
-        if (!curtailmentRate.isEmpty() && parseDoubleSafe(curtailmentRate) != 0) {
-            curtailmentPart = "，本项目弃电率按照" + curtailmentRate + "%考虑";
-        }
+        String curtailmentPart = buildAbsorpCurtailmentDesc(parseCurtailmentPlan(reportParams));
 
         // ==================== 7. 拼接模板 ====================
         StringBuilder sb = new StringBuilder();
@@ -1160,9 +1129,11 @@ public class InvestDecisionCalServiceImpl implements InvestDecisionCalService {
                 .append("以一回").append(voltage).append("kV线路接入").append(gridStationName).append("，")
                 .append("新建").append(lineLengthDesc)
                 .append("送出方式为").append(transmissionLineType).append("。")
-                .append("集电线路采用").append(collectorMethodDesc).append("的敷设方案，")
-                .append(collectorLengthDesc)
-                .append(curtailmentPart).append("。");
+                .append("集电线路采用").append(collectorMethodDesc).append("的敷设方案");
+        if (!collectorLengthDesc.isEmpty()) {
+            sb.append("，").append(collectorLengthDesc);
+        }
+        sb.append(curtailmentPart).append("。");
 
         return sb.toString();
     }
@@ -1219,25 +1190,38 @@ public class InvestDecisionCalServiceImpl implements InvestDecisionCalService {
      *   本项目{升压站类型}新建1座{升压站额定电压}升压站以一回{升压站额定电压}{送出线路方式}
      *   接入{接入站名称}。{送出工程描述}本项目集电线路采用{集电线路铺设方式}方式。{集电线路长度}。
      */
-    private String buildDeliveryAndCollectorLineDesc(Map<String, String> reportParams) {
+    private String buildDeliveryAndCollectorLineDesc(Map<String, String> reportParams,
+                                                     List<AiProjectFileRespDTO> supDocs) {
 
         // ==================== 1. 取参数 ====================
-        // 升压站
-        String boosterStationType = getStr(reportParams, "${booster_station_construction_type}");          // 新建/扩建
-        String boosterStationVoltage = getStr(reportParams, "${proposed_connected_rated_voltage_substation}"); // 升压站额定电压
+        String boosterStationType = getStr(reportParams, "${booster_station_construction_type}");
+        String boosterStationVoltage = withKv(firstNonBlank(reportParams,
+                "${proposed_connected_rated_voltage_substation}"));
 
-        // 送出线路
-        String transmissionLineType = getStr(reportParams, "${transmission_line_type}");                  // 架空/电缆
-        String gridStationName = getStr(reportParams, "${grid_station_name}");                             // 接入站名称
-        String gridConnectionDistance = getStr(reportParams, "${grid_connection_distance}");              // 送出线路长度
-        String deliveryProject = getStr(reportParams, "${delivery_project}");                              // 送出工程费用
+        String transmissionLineType = getStr(reportParams, "${transmission_line_type}");
+        FileContent accessContent = recognitionOf(findSupDoc(supDocs, "接入批复", "接入系统批复", "接入意见", "接入报告"));
+        String gridStationName = firstNonBlank(reportParams, "${access_substation_info}", "${grid_station_name}");
+        if (gridStationName.isEmpty() && accessContent != null) {
+            gridStationName = str(accessContent.getAccessStationName());
+        }
+        String gridConnectionDistance = stripLengthUnit(getStr(reportParams, "${grid_connection_distance}"));
+        if (gridConnectionDistance.isEmpty() && accessContent != null) {
+            gridConnectionDistance = stripLengthUnit(str(accessContent.getAccessDistance()));
+        }
+        // 送出工程费：接入批复/意见/报告优先，取不到再用 ${delivery_project}
+        String deliveryProject = "";
+        if (accessContent != null) {
+            deliveryProject = numberText(str(accessContent.getAccessApprovalInvestment()));
+        }
+        if (deliveryProject.isEmpty()) {
+            deliveryProject = numberText(getStr(reportParams, "${delivery_project}"));
+        }
 
-        // 集电线路
-        String methodLaying = getStr(reportParams, "${method_laying_collector_lines}");                    // 敷设方式
-        String newOverheadLength = getStr(reportParams, "${new_overhead_line_length}");                    // 架空总长
-        String doubleCircuitLength = getStr(reportParams, "${double_circuit_overhead_line_length}");       // 双回
-        String singleCircuitLength = getStr(reportParams, "${single_circuit_overhead_line_length}");       // 单回
-        String buriedCableLength = getStr(reportParams, "${buried_cable_length}");                         // 电缆直埋
+        String methodLaying = getStr(reportParams, "${method_laying_collector_lines}");
+        String newOverheadLength = stripLengthUnit(getStr(reportParams, "${new_overhead_line_length}"));
+        String doubleCircuitLength = stripLengthUnit(getStr(reportParams, "${double_circuit_overhead_line_length}"));
+        String singleCircuitLength = stripLengthUnit(getStr(reportParams, "${single_circuit_overhead_line_length}"));
+        String buriedCableLength = stripLengthUnit(getStr(reportParams, "${buried_cable_length}"));
 
         // ==================== 2. 送出线路方式（默认架空线路） ====================
         if (transmissionLineType.isEmpty()) {
@@ -1261,14 +1245,25 @@ public class InvestDecisionCalServiceImpl implements InvestDecisionCalService {
                 newOverheadLength, doubleCircuitLength, singleCircuitLength, buriedCableLength);
 
         // ==================== 5. 拼接模板 ====================
+        // 类型本身已是“新建”时不再重复；扩建不套“新建”
+        String typePhrase;
+        if (boosterStationType.isEmpty() || boosterStationType.contains("新建")) {
+            typePhrase = "新建1座";
+        } else {
+            typePhrase = boosterStationType + "1座";
+        }
         StringBuilder sb = new StringBuilder();
-        sb.append("本项目").append(boosterStationType)
-                .append("新建1座").append(boosterStationVoltage).append("升压站以一回")
+        sb.append("本项目").append(typePhrase).append(boosterStationVoltage).append("升压站以一回")
                 .append(boosterStationVoltage).append(transmissionLineType)
                 .append("接入").append(gridStationName).append("。")
                 .append(deliveryDesc)
-                .append("本项目集电线路采用").append(methodLaying).append("方式。")
-                .append(collectorLineLength).append("。");
+                .append("本项目集电线路采用").append(methodLaying).append("方式。");
+        if (!collectorLineLength.isEmpty()) {
+            sb.append(collectorLineLength);
+            if (!collectorLineLength.endsWith("。")) {
+                sb.append("。");
+            }
+        }
 
         return sb.toString();
     }
@@ -1284,45 +1279,53 @@ public class InvestDecisionCalServiceImpl implements InvestDecisionCalService {
      *     弃电后限电年上网电量【限电年上网电量】万kWh，
      *     等效满负荷小时数【限电等效满负荷小时数】h。
      *
-     *   限电年上网电量 = 年上网电量 * 限电比例%
-     *   限电等效满负荷小时数 = 等效满负荷小时数 * 限电比例%
+     * 弃电后电量/小时 = 原值 × (1 - 限电比例)。
+     * 多年限电按各段年数加权后除以 20 年；未覆盖年份按不限电计。
+     * 限电比例为 0 或取不到时返回空。
      */
     private String buildPowerLimitDesc(Map<String, String> reportParams) {
-        // ---------- 1. 取参数 ----------
-        String curtailmentRateStr = getStr(reportParams, "${curtailment_rate_single}");       // 限电比例(%)
-        String yearPowerStr = getStr(reportParams, "${projectSelectedDeviceYearPower}");     // 年上网电量(万kWh)
-        String fullLoadHoursStr = getStr(reportParams, "${projectSelectedDeviceFullLoadHours}"); // 等效满负荷小时数(h)
-
-        // ---------- 2. 限电比例为空或 0 -> 返回空 ----------
-        if (curtailmentRateStr.isEmpty()) {
+        CurtailmentPlan plan = parseCurtailmentPlan(reportParams);
+        if (plan.isEmpty()) {
             return "";
         }
 
-        double curtailmentRate = parseDoubleSafe(curtailmentRateStr);
-        if (curtailmentRate == 0) {
-            return "";
-        }
+        double yearPower = parseDoubleSafe(getStr(reportParams, "${projectSelectedDeviceYearPower}"));
+        double fullLoadHours = parseDoubleSafe(firstNonBlank(reportParams,
+                "${projectSelectedDeviceFullLoadHours}", "${equivalent_full_hours}"));
 
-        // ---------- 3. 计算限电后电量、小时数 ----------
-        double yearPower = parseDoubleSafe(yearPowerStr);
-        double fullLoadHours = parseDoubleSafe(fullLoadHoursStr);
+        String limitedYearPower = formatNum(plan.afterCurtailment(yearPower));
+        String limitedFullLoadHours = formatNum(plan.afterCurtailment(fullLoadHours));
 
-        // 限电年上网电量 = 年上网电量 * 限电比例%
-        double limitedYearPower = yearPower * curtailmentRate / 100.0;
-        // 限电等效满负荷小时数 = 等效满负荷小时数 * 限电比例%
-        double limitedFullLoadHours = fullLoadHours * curtailmentRate / 100.0;
-
-        // ---------- 4. 拼接模板 ----------
-        return "本项目可研阶段限电率按照" + format(curtailmentRate) + "%考虑，"
-                + "弃电后限电年上网电量" + format(limitedYearPower) + "万kWh，"
-                + "等效满负荷小时数" + format(limitedFullLoadHours) + "h。";
+        StringBuilder sb = new StringBuilder("本项目可研阶段限电率按照");
+        sb.append(powerLimitRatePhrase(plan));
+        sb.append("考虑，弃电后限电年上网电量").append(limitedYearPower)
+                .append("万kWh，等效满负荷小时数").append(limitedFullLoadHours).append("h。");
+        return sb.toString();
     }
 
-    /** 取值：null 或空返回空串 */
-    private  String getStr(Map<String, String> params, String key) {
-        if (params == null) return "";
+    /** 取值：兼容带 ${} 和不带 ${} 的参数名，null 或空返回空串 */
+    private String getStr(Map<String, String> params, String key) {
+        if (params == null || key == null) return "";
         Object o = params.get(key);
-        return o == null ? "" : o.toString().trim();
+        if (o == null && key.startsWith("${") && key.endsWith("}") && key.length() > 3) {
+            o = params.get(key.substring(2, key.length() - 1));
+        } else if (o == null && !key.startsWith("${")) {
+            o = params.get("${" + key + "}");
+        }
+        if (o == null) return "";
+        String text = o.toString().trim();
+        return "null".equalsIgnoreCase(text) ? "" : text;
+    }
+
+    private String firstNonBlank(Map<String, String> params, String... keys) {
+        if (keys == null) return "";
+        for (String key : keys) {
+            String value = getStr(params, key);
+            if (!value.isEmpty()) {
+                return value;
+            }
+        }
+        return "";
     }
 
     /** 安全转 double */
@@ -1333,12 +1336,6 @@ public class InvestDecisionCalServiceImpl implements InvestDecisionCalService {
         } catch (Exception e) {
             return 0;
         }
-    }
-
-    /** 格式化：去掉多余小数，如 10.00 -> 10，10.50 -> 10.5 */
-    private  String format(double v) {
-        java.text.DecimalFormat df = new java.text.DecimalFormat("#.##");
-        return df.format(v);
     }
 
     private String getCompanyOpinion(String toNode) {
@@ -1352,16 +1349,6 @@ public class InvestDecisionCalServiceImpl implements InvestDecisionCalService {
         return "";
     }
 
-
-    /**
-     * 比例转百分比字符串，如 0.20 -> "20%"
-     */
-    private String toPercent(BigDecimal ratio) {
-        if (ratio == null) return "";
-        return ratio.multiply(BigDecimal.valueOf(100))
-                .stripTrailingZeros()
-                .toPlainString() + "%";
-    }
 
     /**
      * 从文号中截取年度，例如：
@@ -1379,5 +1366,649 @@ public class InvestDecisionCalServiceImpl implements InvestDecisionCalService {
     private String formatDate(LocalDateTime date) {
         if (date == null) return "";
         return date.format(DateTimeFormatter.ofPattern("yyyy年M月d日"));
+    }
+
+    /** 运营期年数，多年限电按此年数做加权平均 */
+    private static final int OPERATING_YEARS = 20;
+
+    private static final Pattern CURTAILMENT_SEGMENT = Pattern.compile(
+            "第?\\s*(\\d+)\\s*年?\\s*[~～\\-—到至]+\\s*第?\\s*(\\d+)\\s*年?\\s*(?:为|按|按照)?\\s*(\\d+(?:\\.\\d+)?)\\s*%?");
+
+    /**
+     * 限电比例。rate 为百分数，3 表示 3%。
+     * 弃电后数值 = 原值 × (1 - rate/100)。多年分段按年数加权，未覆盖年份按不限电，除以 20。
+     */
+    private static class CurtailmentPlan {
+        private final List<CurtailmentSegment> segments;
+
+        private CurtailmentPlan(List<CurtailmentSegment> segments) {
+            this.segments = segments == null ? Collections.emptyList() : segments;
+        }
+
+        private boolean isEmpty() {
+            if (segments.isEmpty()) {
+                return true;
+            }
+            for (CurtailmentSegment segment : segments) {
+                if (Math.abs(segment.rate) > 1e-9) {
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        private boolean isSingle() {
+            return segments.size() == 1;
+        }
+
+        private boolean hasYearRanges() {
+            if (segments.size() <= 1) {
+                return false;
+            }
+            for (CurtailmentSegment segment : segments) {
+                if (!segment.ranged) {
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        private double afterCurtailment(double base) {
+            if (base == 0 || segments.isEmpty()) {
+                return base;
+            }
+            if (segments.size() == 1) {
+                return base * (1 - segments.get(0).rate / 100.0);
+            }
+            boolean missingYears = false;
+            for (CurtailmentSegment segment : segments) {
+                if (!segment.ranged) {
+                    missingYears = true;
+                    break;
+                }
+            }
+            // 只有比例、没有年份时，按各段简单平均，避免把其余年份当成不限电
+            if (missingYears) {
+                double factor = 0;
+                for (CurtailmentSegment segment : segments) {
+                    factor += 1 - segment.rate / 100.0;
+                }
+                return base * factor / segments.size();
+            }
+            double sum = 0;
+            int covered = 0;
+            for (CurtailmentSegment segment : segments) {
+                int years = segment.years();
+                if (years <= 0) {
+                    continue;
+                }
+                sum += base * years * (1 - segment.rate / 100.0);
+                covered += years;
+            }
+            if (covered <= 0) {
+                return base;
+            }
+            int divisor = OPERATING_YEARS;
+            if (covered < OPERATING_YEARS) {
+                sum += base * (OPERATING_YEARS - covered);
+            } else if (covered > OPERATING_YEARS) {
+                divisor = covered;
+            }
+            return sum / divisor;
+        }
+    }
+
+    private static class CurtailmentSegment {
+        private final int startYear;
+        private final int endYear;
+        private final double rate;
+        /** false 表示原始数据没有年份，只是一个比例 */
+        private final boolean ranged;
+
+        private CurtailmentSegment(int startYear, int endYear, double rate) {
+            this(startYear, endYear, rate, true);
+        }
+
+        private CurtailmentSegment(int startYear, int endYear, double rate, boolean ranged) {
+            this.startYear = startYear;
+            this.endYear = endYear;
+            this.rate = rate;
+            this.ranged = ranged;
+        }
+
+        private int years() {
+            return Math.max(0, endYear - startYear + 1);
+        }
+    }
+
+    private CurtailmentPlan parseCurtailmentPlan(Map<String, String> params) {
+        String segmentedRaw = firstNonBlank(params,
+                "${curtailment_rate_segmented}", "${explanation_power_limitation_calculation}");
+        List<CurtailmentSegment> segmented = parseCurtailmentText(segmentedRaw);
+        if (segmented.size() > 1) {
+            return new CurtailmentPlan(segmented);
+        }
+        String singleRaw = firstNonBlank(params,
+                "${curtailment_rate_single}", "${限电比例}", "${power_rationing_ratio}");
+        List<CurtailmentSegment> single = parseCurtailmentText(singleRaw);
+        if (!single.isEmpty()) {
+            return new CurtailmentPlan(single);
+        }
+        if (!segmented.isEmpty()) {
+            return new CurtailmentPlan(segmented);
+        }
+        return new CurtailmentPlan(Collections.emptyList());
+    }
+
+    private List<CurtailmentSegment> parseCurtailmentText(String raw) {
+        if (raw == null || raw.trim().isEmpty()) {
+            return Collections.emptyList();
+        }
+        String text = raw.trim();
+        List<CurtailmentSegment> fromJson = parseCurtailmentJson(text);
+        if (!fromJson.isEmpty()) {
+            return fromJson;
+        }
+        List<CurtailmentSegment> fromText = new ArrayList<>();
+        Matcher matcher = CURTAILMENT_SEGMENT.matcher(text);
+        while (matcher.find()) {
+            int start = Integer.parseInt(matcher.group(1));
+            int end = Integer.parseInt(matcher.group(2));
+            if (end < start) {
+                int tmp = start;
+                start = end;
+                end = tmp;
+            }
+            String rateText = percentPointsText(matcher.group(3));
+            if (rateText.isEmpty()) {
+                continue;
+            }
+            fromText.add(new CurtailmentSegment(start, end, Double.parseDouble(rateText)));
+        }
+        if (!fromText.isEmpty()) {
+            return fromText;
+        }
+        String single = percentPointsText(text);
+        if (!single.isEmpty()) {
+            return Collections.singletonList(new CurtailmentSegment(1, 1, Double.parseDouble(single)));
+        }
+        return Collections.emptyList();
+    }
+
+    private List<CurtailmentSegment> parseCurtailmentJson(String text) {
+        if (!JSONUtil.isTypeJSONArray(text)) {
+            return Collections.emptyList();
+        }
+        try {
+            JSONArray array = JSONUtil.parseArray(text);
+            if (array.isEmpty()) {
+                return Collections.emptyList();
+            }
+            boolean allNumber = true;
+            List<Double> yearly = new ArrayList<>();
+            List<CurtailmentSegment> objects = new ArrayList<>();
+            for (int i = 0; i < array.size(); i++) {
+                Object item = array.get(i);
+                if (item instanceof JSONObject) {
+                    allNumber = false;
+                    JSONObject obj = (JSONObject) item;
+                    String rateText = percentPointsText(jsonStr(obj, "rate", "ratio", "value",
+                            "curtailmentRate", "powerRationingRatio", "限电比例"));
+                    if (rateText.isEmpty()) {
+                        continue;
+                    }
+                    Integer start = jsonInt(obj, "startYear", "start", "from", "yearStart", "begin");
+                    Integer end = jsonInt(obj, "endYear", "end", "to", "yearEnd");
+                    double rate = Double.parseDouble(rateText);
+                    if (start == null || end == null) {
+                        objects.add(new CurtailmentSegment(1, 1, rate, false));
+                    } else {
+                        int s = start;
+                        int e = end;
+                        if (e < s) {
+                            int tmp = s;
+                            s = e;
+                            e = tmp;
+                        }
+                        objects.add(new CurtailmentSegment(s, e, rate));
+                    }
+                } else {
+                    String rateText = percentPointsText(String.valueOf(item));
+                    if (rateText.isEmpty()) {
+                        allNumber = false;
+                    } else {
+                        yearly.add(Double.parseDouble(rateText));
+                    }
+                }
+            }
+            if (!objects.isEmpty()) {
+                return objects;
+            }
+            if (allNumber && !yearly.isEmpty() && (yearly.size() == 1 || yearly.size() >= OPERATING_YEARS)) {
+                return mergeYearlyRates(yearly);
+            }
+        } catch (Exception e) {
+            log.warn("解析限电比例失败: {}", text, e);
+        }
+        return Collections.emptyList();
+    }
+
+    private List<CurtailmentSegment> mergeYearlyRates(List<Double> yearly) {
+        List<CurtailmentSegment> segments = new ArrayList<>();
+        int i = 0;
+        while (i < yearly.size()) {
+            int j = i;
+            while (j + 1 < yearly.size() && Math.abs(yearly.get(j + 1) - yearly.get(i)) < 1e-9) {
+                j++;
+            }
+            segments.add(new CurtailmentSegment(i + 1, j + 1, yearly.get(i)));
+            i = j + 1;
+        }
+        return segments;
+    }
+
+    /** 单值：3%；多年：第1年～第13年3%考虑，第14年～第20年3.5%（末段的“考虑”由调用方补） */
+    private String powerLimitRatePhrase(CurtailmentPlan plan) {
+        if (plan.isSingle() || !plan.hasYearRanges()) {
+            return joinRates(plan);
+        }
+        List<String> parts = new ArrayList<>();
+        for (int i = 0; i < plan.segments.size(); i++) {
+            CurtailmentSegment segment = plan.segments.get(i);
+            String piece = "第" + segment.startYear + "年～第" + segment.endYear + "年"
+                    + formatNum(segment.rate) + "%";
+            if (i < plan.segments.size() - 1) {
+                piece = piece + "考虑";
+            }
+            parts.add(piece);
+        }
+        return String.join("，", parts);
+    }
+
+    private String buildInvestmentCurtailmentDesc(CurtailmentPlan plan) {
+        if (plan.isEmpty()) {
+            return "";
+        }
+        if (plan.isSingle() || !plan.hasYearRanges()) {
+            return "根据接入系统批复，本项目弃电率为" + joinRates(plan) + "。";
+        }
+        List<String> parts = new ArrayList<>();
+        for (CurtailmentSegment segment : plan.segments) {
+            parts.add("第" + segment.startYear + "～" + segment.endYear + "年为" + formatNum(segment.rate) + "%");
+        }
+        return "根据接入系统批复，本项目弃电率" + String.join("，", parts) + "。";
+    }
+
+    private String buildAbsorpCurtailmentDesc(CurtailmentPlan plan) {
+        if (plan.isEmpty()) {
+            return "";
+        }
+        if (plan.isSingle() || !plan.hasYearRanges()) {
+            return "，本项目弃电率按照" + joinRates(plan) + "考虑";
+        }
+        List<String> parts = new ArrayList<>();
+        for (CurtailmentSegment segment : plan.segments) {
+            parts.add("第" + segment.startYear + "年～第" + segment.endYear + "年" + formatNum(segment.rate) + "%");
+        }
+        return "，本项目弃电率按照" + String.join("、", parts) + "考虑";
+    }
+
+    private String joinRates(CurtailmentPlan plan) {
+        List<String> rates = new ArrayList<>();
+        for (CurtailmentSegment segment : plan.segments) {
+            rates.add(formatNum(segment.rate) + "%");
+        }
+        return String.join("、", rates);
+    }
+
+    /**
+     * 6.5 / 6.5% / 0.065 统一成百分数文本 6.5。
+     * 不带 % 且绝对值在 (0, 1] 时按小数比例换算。
+     */
+    private String percentPointsText(String raw) {
+        if (raw == null) {
+            return "";
+        }
+        String trimmed = raw.trim();
+        if (trimmed.isEmpty()) {
+            return "";
+        }
+        boolean hasPercent = trimmed.contains("%") || trimmed.contains("％");
+        String num = trimmed.replace("%", "").replace("％", "").replace(",", "").replace("，", "").trim();
+        if (!num.matches("-?\\d+(\\.\\d+)?")) {
+            return "";
+        }
+        BigDecimal value = new BigDecimal(num);
+        if (!hasPercent && value.abs().compareTo(BigDecimal.ZERO) > 0
+                && value.abs().compareTo(BigDecimal.ONE) <= 0) {
+            value = value.multiply(BigDecimal.valueOf(100));
+        }
+        return value.stripTrailingZeros().toPlainString();
+    }
+
+    private String formatNum(double value) {
+        if (Double.isNaN(value) || Double.isInfinite(value)) {
+            return "0";
+        }
+        return new BigDecimal(Double.toString(value))
+                .setScale(2, RoundingMode.HALF_UP)
+                .stripTrailingZeros()
+                .toPlainString();
+    }
+
+    private String withKv(String voltage) {
+        if (voltage == null || voltage.trim().isEmpty()) {
+            return "";
+        }
+        String value = voltage.trim();
+        if (value.toLowerCase(Locale.ROOT).contains("kv")) {
+            return value;
+        }
+        return value + "kV";
+    }
+
+    private String voltageNumber(String voltage) {
+        if (voltage == null) {
+            return "";
+        }
+        return voltage.replaceAll("(?i)\\s*kv", "").trim();
+    }
+
+    private String stripLengthUnit(String raw) {
+        if (raw == null) {
+            return "";
+        }
+        return raw.trim().replaceAll("(?i)\\s*(km|公里|千米)$", "").trim();
+    }
+
+    /**
+     * 永久用地面积。带公顷/亩/㎡按单位换算；整段是纯数字时按㎡（可研永久征地）。
+     */
+    private String formatLandArea(String raw) {
+        if (raw == null || raw.trim().isEmpty()) {
+            return "";
+        }
+        String text = raw.trim();
+        Matcher hectareMatcher = Pattern.compile("(\\d+(?:\\.\\d+)?)\\s*公顷").matcher(text);
+        if (hectareMatcher.find()) {
+            return hectareAndMu(new BigDecimal(hectareMatcher.group(1)));
+        }
+        Matcher muMatcher = Pattern.compile("(\\d+(?:\\.\\d+)?)\\s*亩").matcher(text);
+        if (muMatcher.find()) {
+            BigDecimal mu = new BigDecimal(muMatcher.group(1));
+            BigDecimal hectare = mu.divide(BigDecimal.valueOf(15), 4, RoundingMode.HALF_UP);
+            return hectareAndMu(hectare);
+        }
+        Matcher sqmMatcher = Pattern.compile("(\\d+(?:\\.\\d+)?)\\s*(?:m²|㎡|平方米|m2)", Pattern.CASE_INSENSITIVE)
+                .matcher(text);
+        if (sqmMatcher.find()) {
+            return hectareAndMu(new BigDecimal(sqmMatcher.group(1))
+                    .divide(BigDecimal.valueOf(10000), 4, RoundingMode.HALF_UP));
+        }
+        if (text.matches("\\d+(?:\\.\\d+)?")) {
+            return hectareAndMu(new BigDecimal(text).divide(BigDecimal.valueOf(10000), 4, RoundingMode.HALF_UP));
+        }
+        return "";
+    }
+
+    private String hectareAndMu(BigDecimal hectare) {
+        BigDecimal mu = hectare.multiply(BigDecimal.valueOf(15)).setScale(2, RoundingMode.HALF_UP);
+        return strip(hectare) + "公顷（" + strip(mu) + "亩）";
+    }
+
+    private AiProjectFileRespDTO findSupDoc(List<AiProjectFileRespDTO> docs, String... tags) {
+        if (docs == null || tags == null) {
+            return null;
+        }
+        for (String tag : tags) {
+            for (AiProjectFileRespDTO file : docs) {
+                if (file == null || file.getRecognitionContent() == null) {
+                    continue;
+                }
+                if (tag.equals(file.getFileTypeTag())) {
+                    return file;
+                }
+            }
+        }
+        for (String tag : tags) {
+            for (AiProjectFileRespDTO file : docs) {
+                if (file == null || file.getRecognitionContent() == null || file.getFileTypeTag() == null) {
+                    continue;
+                }
+                if (file.getFileTypeTag().contains(tag)) {
+                    return file;
+                }
+            }
+        }
+        return null;
+    }
+
+    private FileContent recognitionOf(AiProjectFileRespDTO file) {
+        return file == null ? null : file.getRecognitionContent();
+    }
+
+    private String resolveDocTitle(AiProjectFileRespDTO file) {
+        if (file == null) {
+            return "";
+        }
+        if (file.getRecognitionContent() != null) {
+            String title = str(file.getRecognitionContent().getFixedFileTitle());
+            if (!title.isEmpty()) {
+                return title;
+            }
+        }
+        if (file.getFileUrlList() != null && !file.getFileUrlList().isEmpty()
+                && file.getFileUrlList().get(0) != null) {
+            return str(file.getFileUrlList().get(0).getFileName());
+        }
+        return str(file.getFileTypeTag());
+    }
+
+    private boolean isFeasibilityReviewFile(AiProjectFileRespDTO file) {
+        return file != null && file.getFileTypeTag() != null && file.getFileTypeTag().contains("可研审查");
+    }
+
+    private String formatTariffSegments(String raw) {
+        if (raw == null || !JSONUtil.isTypeJSONArray(raw)) {
+            return "";
+        }
+        try {
+            JSONArray array = JSONUtil.parseArray(raw);
+            List<String> parts = new ArrayList<>();
+            for (int i = 0; i < array.size(); i++) {
+                if (!(array.get(i) instanceof JSONObject)) {
+                    return "";
+                }
+                JSONObject obj = array.getJSONObject(i);
+                Integer start = jsonInt(obj, "start", "startYear", "from", "yearStart");
+                Integer end = jsonInt(obj, "end", "endYear", "to", "yearEnd");
+                String price = jsonStr(obj, "price", "tariff", "value", "gridPrice");
+                if (start == null || end == null || price.isEmpty()) {
+                    return "";
+                }
+                if (!price.contains("元")) {
+                    price = price + "元/kWh";
+                }
+                parts.add("第" + start + "～" + end + "年按" + price);
+            }
+            return String.join("，", parts);
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
+    private String buildMainPrice(Map<String, String> reportParams) {
+        Map<String, String> indicators = parseIndicatorMap(firstNonBlank(reportParams,
+                "${financial_indicators_table}", "${主要财务指标汇总表}", "${SX_financial_table}"));
+
+        String fanPrice = "";
+        String sendOut = "";
+        List<String> others = new ArrayList<>();
+        for (Map.Entry<String, String> entry : indicators.entrySet()) {
+            String name = entry.getKey();
+            String value = numberText(entry.getValue());
+            if (value.isEmpty()) {
+                continue;
+            }
+            if (name.contains("风机")) {
+                if (fanPrice.isEmpty()) {
+                    fanPrice = value;
+                }
+                continue;
+            }
+            if (name.contains("送出")) {
+                if (sendOut.isEmpty()) {
+                    sendOut = value;
+                }
+                continue;
+            }
+            others.add(formatOtherFee(name, value));
+        }
+        if (fanPrice.isEmpty()) {
+            fanPrice = numberText(firstNonBlank(reportParams, "${turbine_tower_unit_price}"));
+        }
+        if (fanPrice.isEmpty()) {
+            fanPrice = sumUnitPrices(
+                    firstNonBlank(reportParams, "${wind_turbine_unit_price}"),
+                    firstNonBlank(reportParams, "${wind_turbine_tower_unit_price}"));
+        }
+        if (sendOut.isEmpty()) {
+            sendOut = numberText(getStr(reportParams, "${delivery_project}"));
+        }
+        if (fanPrice.isEmpty() && others.isEmpty() && sendOut.isEmpty()) {
+            return "";
+        }
+
+        StringBuilder sb = new StringBuilder();
+        if (!fanPrice.isEmpty()) {
+            sb.append("本项目风机价格").append(fanPrice).append("元/kW（含塔筒含运费）计列");
+            if (!others.isEmpty() || !sendOut.isEmpty()) {
+                sb.append("，");
+            } else {
+                sb.append("。");
+            }
+        }
+        if (!others.isEmpty()) {
+            sb.append(String.join("，", others));
+            if (!sendOut.isEmpty()) {
+                sb.append("，");
+            } else {
+                sb.append("。");
+            }
+        }
+        if (!sendOut.isEmpty()) {
+            sb.append("送出线路分摊投资").append(sendOut).append("万元。");
+        }
+        return sb.toString();
+    }
+
+    private String formatOtherFee(String name, String value) {
+        if (name.contains("配套产业")) {
+            return "配套产业投资为" + value + "万元";
+        }
+        if (name.contains("感知")) {
+            return "新能源场站感知设备暂按" + value + "万元";
+        }
+        if (name.contains("生产管理平台") || name.contains("智慧")) {
+            return "新能源智慧生产管理平台暂按" + value + "万元";
+        }
+        return name + "暂按" + value + "万元";
+    }
+
+    private String sumUnitPrices(String turbine, String tower) {
+        String turbineNum = numberText(turbine);
+        String towerNum = numberText(tower);
+        if (turbineNum.isEmpty() && towerNum.isEmpty()) {
+            return "";
+        }
+        if (turbineNum.isEmpty()) {
+            return towerNum;
+        }
+        if (towerNum.isEmpty()) {
+            return turbineNum;
+        }
+        return new BigDecimal(turbineNum).add(new BigDecimal(towerNum)).stripTrailingZeros().toPlainString();
+    }
+
+    private String numberText(String raw) {
+        if (raw == null || raw.trim().isEmpty()) {
+            return "";
+        }
+        String text = raw.trim().replace(",", "").replace("，", "");
+        text = text.replaceAll("(?i)(元/kw|万元|元)", "").trim();
+        if (!text.matches("-?\\d+(\\.\\d+)?")) {
+            Matcher matcher = Pattern.compile("-?\\d+(?:\\.\\d+)?").matcher(text);
+            if (!matcher.find()) {
+                return "";
+            }
+            text = matcher.group();
+        }
+        return new BigDecimal(text).stripTrailingZeros().toPlainString();
+    }
+
+    private Map<String, String> parseIndicatorMap(String json) {
+        Map<String, String> map = new LinkedHashMap<>();
+        if (json == null || json.isEmpty() || !JSONUtil.isTypeJSONArray(json)) {
+            return map;
+        }
+        try {
+            JSONArray array = JSONUtil.parseArray(json);
+            for (int i = 0; i < array.size(); i++) {
+                Object item = array.get(i);
+                if (item instanceof JSONObject) {
+                    JSONObject obj = (JSONObject) item;
+                    String name = jsonStr(obj, "projectName", "name", "itemName", "indicatorName");
+                    String value = jsonStr(obj, "numerical", "value", "amount", "price");
+                    if (!name.isEmpty() && !value.isEmpty()) {
+                        map.put(name, value);
+                    }
+                } else if (item instanceof JSONArray) {
+                    JSONArray row = (JSONArray) item;
+                    if (row.size() >= 2) {
+                        String name = row.getStr(1);
+                        String value = row.getStr(row.size() - 1);
+                        if (name != null && value != null && !name.trim().isEmpty() && !value.trim().isEmpty()) {
+                            map.put(name.trim(), value.trim());
+                        }
+                    }
+                }
+            }
+        } catch (Exception e) {
+            log.warn("解析主要财务指标汇总表失败", e);
+        }
+        return map;
+    }
+
+    private String jsonStr(JSONObject obj, String... keys) {
+        if (obj == null || keys == null) {
+            return "";
+        }
+        for (String key : keys) {
+            String value = obj.getStr(key);
+            if (value != null && !value.trim().isEmpty()) {
+                return value.trim();
+            }
+        }
+        return "";
+    }
+
+    private Integer jsonInt(JSONObject obj, String... keys) {
+        if (obj == null || keys == null) {
+            return null;
+        }
+        for (String key : keys) {
+            if (!obj.containsKey(key) || obj.get(key) == null) {
+                continue;
+            }
+            try {
+                return obj.getInt(key);
+            } catch (Exception ignored) {
+                String text = obj.getStr(key);
+                if (text != null && text.trim().matches("\\d+")) {
+                    return Integer.parseInt(text.trim());
+                }
+            }
+        }
+        return null;
     }
 }
