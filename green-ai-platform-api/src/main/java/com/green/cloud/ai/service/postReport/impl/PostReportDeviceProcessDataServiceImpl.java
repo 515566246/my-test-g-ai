@@ -269,4 +269,15 @@ public class PostReportDeviceProcessDataServiceImpl implements PostReportDeviceP
                 .setPowerThrustDataJson(dataJson);
         mapper.updateById(entity);
     }
+
+    @Override
+    public void saveMesoscale20yYearlyJson(Long id, String yearlyJson) {
+        if (id == null) {
+            return;
+        }
+        PostReportDeviceProcessData entity = new PostReportDeviceProcessData()
+                .setId(id)
+                .setMesoAvgWindSpeed20yYearlyJson(yearlyJson);
+        mapper.updateById(entity);
+    }
 }

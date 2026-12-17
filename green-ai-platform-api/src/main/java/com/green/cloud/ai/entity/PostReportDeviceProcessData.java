@@ -171,4 +171,7 @@ public class PostReportDeviceProcessData extends BaseEntity {
 
     @Schema(description = "功率-推力图使用的原始数据JSON（机型名称/空气密度/曲线点）")
     private String powerThrustDataJson;
+
+    @Schema(description = "中尺度近20年逐年风速均值JSON（全场统一一份，每台风机行都写同一份）")
+    private String mesoAvgWindSpeed20yYearlyJson;
 }

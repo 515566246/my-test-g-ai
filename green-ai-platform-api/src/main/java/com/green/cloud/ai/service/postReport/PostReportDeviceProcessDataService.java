@@ -101,4 +101,6 @@ public interface PostReportDeviceProcessDataService {
     void saveExtraCharts(Long id, String generationBarKey, String powerThrustKey);
 
     void savePowerThrustDataJson(Long id, String dataJson);
+
+    void saveMesoscale20yYearlyJson(Long id, String yearlyJson);
 }

@@ -2,13 +2,12 @@ package com.green.cloud.ai.service.postReport.impl;
 
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.StrUtil;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.green.cloud.ai.domain.rpc.ReportSxResultApi;
-import com.green.cloud.ai.entity.PostReportDeviceProcessData;
-import com.green.cloud.ai.entity.PostReview;
-import com.green.cloud.ai.entity.PostReviewDevice;
-import com.green.cloud.ai.entity.PostReviewDeviceScadaData;
+import com.green.cloud.ai.entity.*;
 import com.green.cloud.ai.enums.PostReviewFileEnum;
 import com.green.cloud.ai.infrastructure.configuration.PostReportAsyncConfig;
+import com.green.cloud.ai.mapper.PostReviewMonthlyPowerGenerationMapper;
 import com.green.cloud.ai.service.PostReviewService;
 import com.green.cloud.ai.service.postReport.PostReportCurveImageService;
 import com.green.cloud.ai.service.postReport.PostReportDeviceProcessDataService;
@@ -35,6 +34,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Duration;
 import java.time.LocalDateTime;
+import java.time.YearMonth;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -47,7 +47,8 @@ public class PostReportProcessServiceImpl implements PostReportProcessService {
 
     @Resource
     private PostReviewService postReviewService;
-
+    @Resource
+    private PostReviewMonthlyPowerGenerationMapper monthlyPowerGenerationMapper;
     @Override
     public List<PostReviewDeviceScadaData> step1LoadScadaData(Long postReviewId) {
         if (postReviewId == null) {
@@ -122,84 +123,80 @@ public class PostReportProcessServiceImpl implements PostReportProcessService {
     @Resource
     private DeviceApi deviceApi;
 
-    @Override
-    public List<PostReviewDeviceScadaData> step2TruncateAndClean(Long postReviewId) {
-        if (postReviewId == null) {
-            throw new ServiceException(400, "后评价ID不能为空");
-        }
-        List<PostReviewDeviceScadaData> raw = loadRaw(postReviewId);
-        if (CollUtil.isEmpty(raw)) {
-            log.warn("[后评价-第二步] 原始数据为空, postReviewId={}", postReviewId);
-            return new ArrayList<>();
-        }
-
-        // 按风机分组，每台风机各自截取完整年
-        Map<String, List<PostReviewDeviceScadaData>> byDevice = raw.stream()
-                .filter(d -> StrUtil.isNotBlank(d.getDeviceCode()))
-                .filter(d -> d.getPostReviewDeviceId() != null)
-                .collect(Collectors.groupingBy(PostReviewDeviceScadaData::getDeviceCode,
-                        LinkedHashMap::new, Collectors.toList()));
-
-        List<PostReviewDeviceScadaData> result = new ArrayList<>();
-        for (Map.Entry<String, List<PostReviewDeviceScadaData>> entry : byDevice.entrySet()) {
-            String deviceCode = entry.getKey();
-            List<PostReviewDeviceScadaData> deviceRaw = entry.getValue();
-            Long deviceId = deviceRaw.get(0).getPostReviewDeviceId();
-
-            LocalDateTime minTime = deviceRaw.stream()
-                    .map(PostReviewDeviceScadaData::getDataTime).filter(Objects::nonNull)
-                    .min(Comparator.naturalOrder()).orElse(null);
-            LocalDateTime maxTime = deviceRaw.stream()
-                    .map(PostReviewDeviceScadaData::getDataTime).filter(Objects::nonNull)
-                    .max(Comparator.naturalOrder()).orElse(null);
-            if (maxTime == null) {
-                log.warn("[后评价-第二步] 风机时间全部为空, deviceCode={}", deviceCode);
-                continue;
-            }
-
-            FullYearTruncator.Range range = FullYearTruncator.truncate(minTime, maxTime);
-            List<PostReviewDeviceScadaData> deviceCleaned = deviceRaw.stream()
-                    .filter(d -> range.contains(d.getDataTime()))
-                    .filter(d -> isPositive(d.getAvgWindSpeed()))
-                    .filter(d -> isPositive(d.getAvgGridActivePower()))
-                    .sorted(Comparator.comparing(PostReviewDeviceScadaData::getDataTime))
-                    .collect(Collectors.toList());
-            if (deviceCleaned.isEmpty()) {
-                log.warn("[后评价-第二步] 风机完整年内无有效数据, deviceCode={}, 区间={}", deviceCode, range);
-                continue;
-            }
-
-            // 注册过程数据
-            PostReportDeviceProcessData record = processDataService.registerIfAbsent(
-                    postReviewId, deviceId, deviceCode, deviceRaw.get(0).getDeviceType(), null);
-
-            // 统计间隔
-            List<LocalDateTime> times = deviceCleaned.stream()
-                    .map(PostReviewDeviceScadaData::getDataTime)
-                    .filter(Objects::nonNull).sorted().collect(Collectors.toList());
-            int intervalMinutes = detectIntervalMinutesFromTimes(times);
-            int intervalCount = (intervalMinutes > 0 && 60 % intervalMinutes == 0)
-                    ? 60 / intervalMinutes : 0;
-
-            // 完整年平均风速
-            BigDecimal avgWindSpeed = average(deviceCleaned.stream()
-                    .map(PostReviewDeviceScadaData::getAvgWindSpeed).collect(Collectors.toList()));
-
-            // 保存到表
-            processDataService.saveScadaStat(record.getId(),
-                    range.getStart().atStartOfDay(), range.getEnd().atTime(23, 59, 59),
-                    deviceCleaned.size(), avgWindSpeed, intervalMinutes, intervalCount);
-
-            log.info("[后评价-第二步] 风机处理完成: deviceCode={}, 原始条数={}, 保留条数={}, 区间={}, 间隔={}分钟, 间隔数={}, 均速={}",
-                    deviceCode, deviceRaw.size(), deviceCleaned.size(), range,
-                    intervalMinutes, intervalCount, avgWindSpeed);
-
-            result.addAll(deviceCleaned);
-        }
-        log.info("[后评价-第二步] 截取清洗完成: postReviewId={}, 原始条数={}, 保留条数={}, 风机数={}",
-                postReviewId, raw.size(), result.size(), byDevice.size());
-        return result;
+@Override
+public List<PostReviewDeviceScadaData> step2TruncateAndClean(Long postReviewId) {
+    if (postReviewId == null) {
+        throw new ServiceException(400, "后评价ID不能为空");
     }
+    List<PostReviewDeviceScadaData> raw = loadRaw(postReviewId);
+    if (CollUtil.isEmpty(raw)) {
+        log.warn("[后评价-第二步] 原始数据为空, postReviewId={}", postReviewId);
+        return new ArrayList<>();
+    }
+
+    // 全场统一完整年：以 post_review_monthly_power_generation.stat_month 月度范围计算
+    FullYearTruncator.Range range = resolveFullYearRange(postReviewId);
+    if (range == null) {
+        log.warn("[后评价-第二步] 无法确定全场完整年区间, postReviewId={}", postReviewId);
+        return new ArrayList<>();
+    }
+    log.info("[后评价-第二步] 全场统一完整年={}, postReviewId={}", range, postReviewId);
+
+    // 按风机分组，每台风机共用同一完整年区间
+    Map<String, List<PostReviewDeviceScadaData>> byDevice = raw.stream()
+            .filter(d -> StrUtil.isNotBlank(d.getDeviceCode()))
+            .filter(d -> d.getPostReviewDeviceId() != null)
+            .collect(Collectors.groupingBy(PostReviewDeviceScadaData::getDeviceCode,
+                    LinkedHashMap::new, Collectors.toList()));
+
+    List<PostReviewDeviceScadaData> result = new ArrayList<>();
+    for (Map.Entry<String, List<PostReviewDeviceScadaData>> entry : byDevice.entrySet()) {
+        String deviceCode = entry.getKey();
+        List<PostReviewDeviceScadaData> deviceRaw = entry.getValue();
+        Long deviceId = deviceRaw.get(0).getPostReviewDeviceId();
+
+        List<PostReviewDeviceScadaData> deviceCleaned = deviceRaw.stream()
+                .filter(d -> range.contains(d.getDataTime()))
+                .filter(d -> isPositive(d.getAvgWindSpeed()))
+                .filter(d -> isPositive(d.getAvgGridActivePower()))
+                .sorted(Comparator.comparing(PostReviewDeviceScadaData::getDataTime))
+                .collect(Collectors.toList());
+        if (deviceCleaned.isEmpty()) {
+            log.warn("[后评价-第二步] 风机完整年内无有效数据, deviceCode={}, 区间={}", deviceCode, range);
+            continue;
+        }
+
+        // 注册过程数据
+        PostReportDeviceProcessData record = processDataService.registerIfAbsent(
+                postReviewId, deviceId, deviceCode, deviceRaw.get(0).getDeviceType(), null);
+
+        // 统计间隔
+        List<LocalDateTime> times = deviceCleaned.stream()
+                .map(PostReviewDeviceScadaData::getDataTime)
+                .filter(Objects::nonNull).sorted().collect(Collectors.toList());
+        int intervalMinutes = detectIntervalMinutesFromTimes(times);
+        int intervalCount = (intervalMinutes > 0 && 60 % intervalMinutes == 0)
+                ? 60 / intervalMinutes : 0;
+
+        // 完整年平均风速
+        BigDecimal avgWindSpeed = average(deviceCleaned.stream()
+                .map(PostReviewDeviceScadaData::getAvgWindSpeed).collect(Collectors.toList()));
+
+        // 保存到表
+        processDataService.saveScadaStat(record.getId(),
+                range.getStart().atStartOfDay(), range.getEnd().atTime(23, 59, 59),
+                deviceCleaned.size(), avgWindSpeed, intervalMinutes, intervalCount);
+
+        log.info("[后评价-第二步] 风机处理完成: deviceCode={}, 原始条数={}, 保留条数={}, 区间={}, 间隔={}分钟, 间隔数={}, 均速={}",
+                deviceCode, deviceRaw.size(), deviceCleaned.size(), range,
+                intervalMinutes, intervalCount, avgWindSpeed);
+
+        result.addAll(deviceCleaned);
+    }
+    log.info("[后评价-第二步] 截取清洗完成: postReviewId={}, 原始条数={}, 保留条数={}, 风机数={}",
+            postReviewId, raw.size(), result.size(), byDevice.size());
+    return result;
+}
 
     @Override
     public PowerCurve step3LoadDeviceCurve(Long postReviewId) {
@@ -633,134 +630,152 @@ public class PostReportProcessServiceImpl implements PostReportProcessService {
         }
     }
 
-    @Override
-    public List<PostReportMesoscaleAnalysis> step5AnalyzeMesoscale(Long postReviewId) {
-        if (postReviewId == null) {
-            throw new ServiceException(400, "后评价ID不能为空");
-        }
-
-        // 1. 确保中尺度文件已生成
-        PostReportMesoscaleFile file = step4GenerateMesoscaleFile(postReviewId);
-        PostReportDeviceProcessData meso = processDataService.getSuccessMesoscale(postReviewId);
-
-        // 2. 解析中尺度文件获取完整时间序列（必须解析，因为不同风机需要截取不同同期数据）
-        String content = downloadMesoscaleContent(file);
-        ParsedMesoscale parsed = parseMesoscaleContent(content);
-        if (parsed.timeList.isEmpty()) {
-            throw new ServiceException(500, "中尺度文件无有效数据: " + file.getObjectKey());
-        }
-
-        LocalDateTime originStart = parsed.timeList.get(0);
-        LocalDateTime originEnd = parsed.timeList.get(parsed.timeList.size() - 1);
-        LocalDateTime sliceStart = originEnd.minusYears(20);
-        LocalDateTime sliceEnd = originEnd;
-
-        // 3. 计算/获取 20 年平均风速
-        BigDecimal avg20y = meso == null ? null : meso.getMesoAvgWindSpeed20y();
-        if (avg20y == null) {
-            List<BigDecimal> speeds20y = new ArrayList<>();
-            for (int i = 0; i < parsed.timeList.size(); i++) {
-                LocalDateTime t = parsed.timeList.get(i);
-                BigDecimal s = parsed.speedList.get(i);
-                if (s != null && !t.isBefore(sliceStart) && !t.isAfter(sliceEnd)) {
-                    speeds20y.add(s);
-                }
-            }
-            if (speeds20y.isEmpty()) {
-                throw new ServiceException(500, "中尺度文件近20年无有效数据: " + file.getObjectKey());
-            }
-            avg20y = average(speeds20y);
-            // 回写全场记录
-            processDataService.saveMesoscaleAnalysis(postReviewId, avg20y,
-                    originStart, originEnd, sliceStart, sliceEnd, parsed.timeList.size());
-            log.info("[后评价-第五步] 首次解析中尺度文件, 20年区间=[{}, {}], avg20y={}", sliceStart, sliceEnd, avg20y);
-        } else {
-            log.info("[后评价-第五步] 复用表内中尺度分析结果, avg20y={}, 20年区间=[{}, {}]", avg20y, sliceStart, sliceEnd);
-        }
-
-        // 4. 每台风机计算
-        List<PostReportDeviceProcessData> records = processDataService.listByReview(postReviewId);
-        if (CollUtil.isEmpty(records)) {
-            log.warn("[后评价-第五步] 过程数据表无记录, postReviewId={}", postReviewId);
-            return new ArrayList<>();
-        }
-
-        List<PostReportMesoscaleAnalysis> results = new ArrayList<>();
-        int index = 0;
-        for (PostReportDeviceProcessData record : records) {
-            index++;
-            LocalDateTime scadaStart = record.getScadaYearStart();
-            LocalDateTime scadaEnd = record.getScadaYearEnd();
-
-            if (scadaStart == null || scadaEnd == null) {
-                log.warn("[后评价-第五步] deviceCode={} 的SCADA起止时间为空，跳过", record.getDeviceCode());
-                continue;
-            }
-
-            // 4.1 强制按天对齐（起点为当天00:00:00，终点为当天23:59:59）
-            LocalDateTime alignedStart = scadaStart.toLocalDate().atStartOfDay();
-            LocalDateTime alignedEnd = scadaEnd.toLocalDate().atTime(23, 59, 59);
-
-            // 4.2 【核心修正】截取中尺度同期数据，计算同期平均风速
-            List<BigDecimal> samePeriodSpeeds = new ArrayList<>();
-            for (int i = 0; i < parsed.timeList.size(); i++) {
-                LocalDateTime t = parsed.timeList.get(i);
-                BigDecimal s = parsed.speedList.get(i);
-                if (s != null && !t.isBefore(alignedStart) && !t.isAfter(alignedEnd)) {
-                    samePeriodSpeeds.add(s);
-                }
-            }
-
-            if (samePeriodSpeeds.isEmpty()) {
-                log.warn("[后评价-第五步] deviceCode={} 在同期中尺度文件中无有效数据，跳过", record.getDeviceCode());
-                continue;
-            }
-            BigDecimal samePeriodMesoscaleAvg = average(samePeriodSpeeds);
-
-            // 4.3 计算偏差与修正系数
-            BigDecimal deviation = avg20y.compareTo(BigDecimal.ZERO) == 0 ? BigDecimal.ZERO
-                    : samePeriodMesoscaleAvg.subtract(avg20y).divide(avg20y, 6, RoundingMode.HALF_UP);
-
-            Pair<String, String> windYear = WindYearClassifier.classify(deviation);
-
-            BigDecimal correctRatio;
-            if (WindYearClassifier.FLAT.equals(windYear.getLeft())) {
-                correctRatio = BigDecimal.ONE;
-            } else {
-                // 修正系数 = 中尺度20年均速 / 中尺度同期均速
-                correctRatio = avg20y.divide(samePeriodMesoscaleAvg, 6, RoundingMode.HALF_UP);
-            }
-
-            // 4.4 落表（注意新方法的参数传递）
-            processDataService.saveWindYear(record.getId(), avg20y, samePeriodMesoscaleAvg, deviation,
-                    windYear.getLeft(), windYear.getRight(), correctRatio);
-
-            // 4.5 组装返回结果
-            results.add(new PostReportMesoscaleAnalysis()
-                    .setDeviceCode(record.getDeviceCode())
-                    .setYearStart(alignedStart)
-                    .setYearEnd(alignedEnd)
-                    .setOriginStartTime(originStart)
-                    .setOriginEndTime(originEnd)
-                    .setSliceStart(sliceStart)
-                    .setSliceEnd(sliceEnd)
-                    .setAvgWindSpeed20y(avg20y)
-                    .setScadaAvgWindSpeed(record.getScadaAvgWindSpeed())
-                    .setMesoscaleSamePeriodAvgWindSpeed(samePeriodMesoscaleAvg)
-                    .setDeviationRatio(deviation)
-                    .setWindYearType(windYear.getLeft())
-                    .setWindYearDesc(windYear.getRight())
-                    .setCorrectRatio(correctRatio)
-                    .setDataPointCount(parsed.timeList.size()));
-
-            log.info("[后评价-第五步] 分析完成 ({}/{}) deviceCode={}, SCADA均速={}, 中尺度20年均速={}, 中尺度同期均速={}, 偏差={}, 风年={}, 修正系数={}",
-                    index, records.size(), record.getDeviceCode(), record.getScadaAvgWindSpeed(),
-                    avg20y, samePeriodMesoscaleAvg, deviation, windYear.getLeft(), correctRatio);
-        }
-
-        log.info("[后评价-第五步] 全部完成, postReviewId={}, 风机数={}", postReviewId, results.size());
-        return results;
+@Override
+public List<PostReportMesoscaleAnalysis> step5AnalyzeMesoscale(Long postReviewId) {
+    if (postReviewId == null) {
+        throw new ServiceException(400, "后评价ID不能为空");
     }
+
+    // 1. 确保中尺度文件已生成
+    PostReportMesoscaleFile file = step4GenerateMesoscaleFile(postReviewId);
+    PostReportDeviceProcessData meso = processDataService.getSuccessMesoscale(postReviewId);
+
+    // 2. 解析中尺度文件获取完整时间序列（必须解析，因为不同风机需要截取不同同期数据）
+    String content = downloadMesoscaleContent(file);
+    ParsedMesoscale parsed = parseMesoscaleContent(content);
+    if (parsed.timeList.isEmpty()) {
+        throw new ServiceException(500, "中尺度文件无有效数据: " + file.getObjectKey());
+    }
+
+    LocalDateTime originStart = parsed.timeList.get(0);
+    LocalDateTime originEnd = parsed.timeList.get(parsed.timeList.size() - 1);
+    LocalDateTime sliceStart = originEnd.minusYears(20);
+    LocalDateTime sliceEnd = originEnd;
+
+    // 3. 计算/获取 20 年平均风速
+    BigDecimal avg20y = meso == null ? null : meso.getMesoAvgWindSpeed20y();
+    if (avg20y == null) {
+        List<BigDecimal> speeds20y = new ArrayList<>();
+        for (int i = 0; i < parsed.timeList.size(); i++) {
+            LocalDateTime t = parsed.timeList.get(i);
+            BigDecimal s = parsed.speedList.get(i);
+            if (s != null && !t.isBefore(sliceStart) && !t.isAfter(sliceEnd)) {
+                speeds20y.add(s);
+            }
+        }
+        if (speeds20y.isEmpty()) {
+            throw new ServiceException(500, "中尺度文件近20年无有效数据: " + file.getObjectKey());
+        }
+        avg20y = average(speeds20y);
+        processDataService.saveMesoscaleAnalysis(postReviewId, avg20y,
+                originStart, originEnd, sliceStart, sliceEnd, parsed.timeList.size());
+        log.info("[后评价-第五步] 首次解析中尺度文件, 20年区间=[{}, {}], avg20y={}", sliceStart, sliceEnd, avg20y);
+    } else {
+        log.info("[后评价-第五步] 复用表内中尺度分析结果, avg20y={}, 20年区间=[{}, {}]", avg20y, sliceStart, sliceEnd);
+    }
+
+    // 3.5 新增：生成 20 年逐年风速均值 JSON（以全场统一完整年的月份模式为基准）
+    FullYearTruncator.Range fullYearRange = resolveFullYearRange(postReviewId);
+    String yearly20yJson = null;
+    if (fullYearRange != null) {
+        yearly20yJson = build20yYearlyWindSpeedJson(parsed, fullYearRange);
+        log.info("[后评价-第五步] 20年逐年风速JSON生成, postReviewId={}, 完整年={}, jsonSize={}",
+                postReviewId, fullYearRange, yearly20yJson.length());
+    } else {
+        log.warn("[后评价-第五步] 无法确定全场完整年区间，跳过20年逐年JSON生成, postReviewId={}", postReviewId);
+    }
+
+    // 4. 每台风机计算
+    List<PostReportDeviceProcessData> records = processDataService.listByReview(postReviewId);
+    if (CollUtil.isEmpty(records)) {
+        log.warn("[后评价-第五步] 过程数据表无记录, postReviewId={}", postReviewId);
+        return new ArrayList<>();
+    }
+
+    List<PostReportMesoscaleAnalysis> results = new ArrayList<>();
+    int index = 0;
+    for (PostReportDeviceProcessData record : records) {
+        index++;
+        LocalDateTime scadaStart = record.getScadaYearStart();
+        LocalDateTime scadaEnd = record.getScadaYearEnd();
+
+        if (scadaStart == null || scadaEnd == null) {
+            log.warn("[后评价-第五步] deviceCode={} 的SCADA起止时间为空，跳过", record.getDeviceCode());
+            continue;
+        }
+
+        // 4.1 强制按天对齐（起点为当天00:00:00，终点为当天23:59:59）
+        LocalDateTime alignedStart = scadaStart.toLocalDate().atStartOfDay();
+        LocalDateTime alignedEnd = scadaEnd.toLocalDate().atTime(23, 59, 59);
+
+        // 4.2 截取中尺度同期数据，计算同期平均风速
+        List<BigDecimal> samePeriodSpeeds = new ArrayList<>();
+        for (int i = 0; i < parsed.timeList.size(); i++) {
+            LocalDateTime t = parsed.timeList.get(i);
+            BigDecimal s = parsed.speedList.get(i);
+            if (s != null && !t.isBefore(alignedStart) && !t.isAfter(alignedEnd)) {
+                samePeriodSpeeds.add(s);
+            }
+        }
+
+        if (samePeriodSpeeds.isEmpty()) {
+            log.warn("[后评价-第五步] deviceCode={} 在同期中尺度文件中无有效数据，跳过", record.getDeviceCode());
+            continue;
+        }
+        BigDecimal samePeriodMesoscaleAvg = average(samePeriodSpeeds);
+
+        // 4.3 计算偏差与修正系数
+        BigDecimal deviation = avg20y.compareTo(BigDecimal.ZERO) == 0 ? BigDecimal.ZERO
+                : samePeriodMesoscaleAvg.subtract(avg20y).divide(avg20y, 6, RoundingMode.HALF_UP);
+
+        Pair<String, String> windYear = WindYearClassifier.classify(deviation);
+
+        BigDecimal correctRatio;
+        if (WindYearClassifier.FLAT.equals(windYear.getLeft())) {
+            correctRatio = BigDecimal.ONE;
+        } else {
+            correctRatio = avg20y.divide(samePeriodMesoscaleAvg, 6, RoundingMode.HALF_UP);
+        }
+
+        // 4.4 落表
+        processDataService.saveWindYear(record.getId(), avg20y, samePeriodMesoscaleAvg, deviation,
+                windYear.getLeft(), windYear.getRight(), correctRatio);
+
+        // 4.5 组装返回结果
+        results.add(new PostReportMesoscaleAnalysis()
+                .setDeviceCode(record.getDeviceCode())
+                .setYearStart(alignedStart)
+                .setYearEnd(alignedEnd)
+                .setOriginStartTime(originStart)
+                .setOriginEndTime(originEnd)
+                .setSliceStart(sliceStart)
+                .setSliceEnd(sliceEnd)
+                .setAvgWindSpeed20y(avg20y)
+                .setScadaAvgWindSpeed(record.getScadaAvgWindSpeed())
+                .setMesoscaleSamePeriodAvgWindSpeed(samePeriodMesoscaleAvg)
+                .setDeviationRatio(deviation)
+                .setWindYearType(windYear.getLeft())
+                .setWindYearDesc(windYear.getRight())
+                .setCorrectRatio(correctRatio)
+                .setDataPointCount(parsed.timeList.size()));
+
+        log.info("[后评价-第五步] 分析完成 ({}/{}) deviceCode={}, SCADA均速={}, 中尺度20年均速={}, 中尺度同期均速={}, 偏差={}, 风年={}, 修正系数={}",
+                index, records.size(), record.getDeviceCode(), record.getScadaAvgWindSpeed(),
+                avg20y, samePeriodMesoscaleAvg, deviation, windYear.getLeft(), correctRatio);
+    }
+
+    // 5. 新增：20 年逐年风速 JSON 落库（每台风机一行，全场一份）
+    if (yearly20yJson != null) {
+        for (PostReportDeviceProcessData record : records) {
+            processDataService.saveMesoscale20yYearlyJson(record.getId(), yearly20yJson);
+        }
+        log.info("[后评价-第五步] 20年逐年风速JSON落库完成, postReviewId={}, 风机数={}",
+                postReviewId, records.size());
+    }
+
+    log.info("[后评价-第五步] 全部完成, postReviewId={}, 风机数={}", postReviewId, results.size());
+    return results;
+}
 
     /**
      * 分析单台风机的中尺度文件。
@@ -1308,4 +1323,92 @@ public class PostReportProcessServiceImpl implements PostReportProcessService {
         return images;
     }
 
+    /**
+     * 从 post_review_monthly_power_generation.stat_month 的月度范围计算全场统一完整年。
+     * <p>沿用 FullYearTruncator 的逻辑：以 stat_month 最大月份为基准往前取 12 个整月（不含最大月）；
+     * 若 stat_month 最小月份晚于起始月，按实际最小月份起点开始。
+     *
+     * @param postReviewId 后评价ID
+     * @return 全场统一完整年区间；月发电量数据为空时返回 null
+     */
+    private FullYearTruncator.Range resolveFullYearRange(Long postReviewId) {
+        List<PostReviewMonthlyPowerGeneration> monthlyList = monthlyPowerGenerationMapper.selectList(
+                new LambdaQueryWrapper<PostReviewMonthlyPowerGeneration>()
+                        .eq(PostReviewMonthlyPowerGeneration::getPostReviewId, postReviewId)
+                        .isNotNull(PostReviewMonthlyPowerGeneration::getStatMonth)
+                        .orderByAsc(PostReviewMonthlyPowerGeneration::getStatMonth));
+        if (CollUtil.isEmpty(monthlyList)) {
+            log.warn("[后评价-完整年] 月发电量数据为空，无法确定完整年, postReviewId={}", postReviewId);
+            return null;
+        }
+        LocalDateTime minTime = monthlyList.get(0).getStatMonth().atStartOfDay();
+        LocalDateTime maxTime = monthlyList.get(monthlyList.size() - 1).getStatMonth().atStartOfDay();
+        FullYearTruncator.Range range = FullYearTruncator.truncate(minTime, maxTime);
+        log.info("[后评价-完整年] 全场统一完整年={}, statMonth范围=[{}, {}], postReviewId={}",
+                range, minTime, maxTime, postReviewId);
+        return range;
+    }
+
+    /**
+     * 生成中尺度近20年逐年风速均值 JSON。
+     * <p>规则：
+     * <ul>
+     *   <li>以完整年区间为基准（月份粒度），第 N 年 = [endMonth - 12*N - 11, endMonth - 12*N]</li>
+     *   <li>年份 key = 区间结束年（如 2024-07~2025-06 标 "2025"），按年份大到小排列</li>
+     *   <li>区间内实际有多少中尺度数据点就算多少点；0 点为 null</li>
+     *   <li>"20年风速均值" = 20 个有效年均值的算术平均</li>
+     *   <li>风速保留 3 位小数</li>
+     * </ul>
+     */
+    private String build20yYearlyWindSpeedJson(ParsedMesoscale parsed, FullYearTruncator.Range fullYearRange) {
+        YearMonth baseEnd = YearMonth.from(fullYearRange.getEnd());
+        Map<String, Object> json = new LinkedHashMap<>();
+        List<BigDecimal> yearlyValues = new ArrayList<>();
+
+        for (int n = 0; n < 20; n++) {
+            YearMonth curEnd = baseEnd.minusMonths(12L * n);
+            YearMonth curStart = curEnd.minusMonths(11);
+            LocalDateTime curStartTime = curStart.atDay(1).atStartOfDay();
+            LocalDateTime curEndTime = curEnd.atEndOfMonth().atTime(23, 59, 59);
+
+            List<BigDecimal> speeds = new ArrayList<>();
+            for (int i = 0; i < parsed.timeList.size(); i++) {
+                LocalDateTime t = parsed.timeList.get(i);
+                BigDecimal s = parsed.speedList.get(i);
+                if (s == null) {
+                    continue;
+                }
+                if (!t.isBefore(curStartTime) && !t.isAfter(curEndTime)) {
+                    speeds.add(s);
+                }
+            }
+
+            String yearKey = String.valueOf(curEnd.getYear());
+            if (speeds.isEmpty()) {
+                json.put(yearKey, null);
+                yearlyValues.add(null);
+            } else {
+                BigDecimal sum = speeds.stream().reduce(BigDecimal.ZERO, BigDecimal::add);
+                BigDecimal avg = sum.divide(BigDecimal.valueOf(speeds.size()), 3, RoundingMode.HALF_UP);
+                json.put(yearKey, avg);
+                yearlyValues.add(avg);
+            }
+        }
+
+        BigDecimal sum = BigDecimal.ZERO;
+        int count = 0;
+        for (BigDecimal v : yearlyValues) {
+            if (v != null) {
+                sum = sum.add(v);
+                count++;
+            }
+        }
+        if (count > 0) {
+            json.put("20年风速均值", sum.divide(BigDecimal.valueOf(count), 3, RoundingMode.HALF_UP));
+        } else {
+            json.put("20年风速均值", null);
+        }
+
+        return JsonUtils.toJsonString(json);
+    }
 }
