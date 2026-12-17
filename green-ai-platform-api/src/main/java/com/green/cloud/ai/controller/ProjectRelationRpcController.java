@@ -16,6 +16,7 @@ import com.green.cloud.ai.service.ProjectRelationService;
 import com.green.cloud.ai.service.ReportProjectService;
 import com.green.cloud.framework.common.exception.ServiceException;
 import com.green.cloud.framework.common.pojo.CommonResult;
+import com.green.cloud.product.wind.enums.project.ProjectStatusEnum;
 import com.green.cloud.product.wind.enums.project.ProjectTypeEnum;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -63,7 +64,9 @@ public class ProjectRelationRpcController implements ProjectRelationRpcApi {
                                 .setReportProjectCode(reportProject.getProjectCode())
                                 .setReportProjectName(reportProject.getProjectName())
                                 .setCurrentProjectCapacity(reportProject.getCurrentProjectCapacity())
-                                .setTotalProjectCapacity(reportProject.getTotalProjectCapacity());
+                                .setTotalProjectCapacity(reportProject.getTotalProjectCapacity())
+                                .setReportProjectStatus(ProjectStatusEnum.CALCULATION_IN_PROGRESS.getStatusCode())
+                        ;
                         projectRelationService.updateProjectRelation(existRelation);
                         log.info("[项目关联] 补全 relation 的 itemType 等字段, relationId={}, itemType={}",
                                 existRelation.getId(), reportProject.getItemType());
@@ -89,7 +92,9 @@ public class ProjectRelationRpcController implements ProjectRelationRpcApi {
                     .setReportProjectCode(reportProject.getProjectCode())
                     .setReportProjectName(reportProject.getProjectName())
                     .setCurrentProjectCapacity(reportProject.getCurrentProjectCapacity())
-                    .setTotalProjectCapacity(reportProject.getTotalProjectCapacity());
+                    .setTotalProjectCapacity(reportProject.getTotalProjectCapacity())
+                    .setReportProjectStatus(ProjectStatusEnum.CALCULATION_IN_PROGRESS.getStatusCode())
+            ;
             projectRelationService.createProjectRelation(relation);
             // 同步插入 report 占位
             ensurePlaceholderReport(relation);
