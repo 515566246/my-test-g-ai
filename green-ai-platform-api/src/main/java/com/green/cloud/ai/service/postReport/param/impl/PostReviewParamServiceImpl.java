@@ -534,6 +534,15 @@ public PostReviewParamItem calcConstructionProgress(PostReviewParamContext ctx) 
                 .multiply(otherFactor.divide(new BigDecimal("100"), 10, RoundingMode.HALF_UP))
                 .multiply(onlineRate.divide(new BigDecimal("100"), 10, RoundingMode.HALF_UP));
 
+        // 预测结果按所选时间段折算年均值：例如 2023年8月～2025年7月共24个月，除以2年。
+        long periodMonths = java.time.temporal.ChronoUnit.MONTHS.between(
+                java.time.YearMonth.from(startMonth), java.time.YearMonth.from(endMonth)) + 1;
+        BigDecimal periodYears = BigDecimal.valueOf(periodMonths)
+                .divide(new BigDecimal("12"), 8, RoundingMode.HALF_UP);
+        if (periodYears.compareTo(BigDecimal.ZERO) > 0) {
+            forecastOnlinePower = forecastOnlinePower.divide(periodYears, 8, RoundingMode.HALF_UP);
+        }
+
         BigDecimal decisionOnlinePower = parseEnergyToWanKwh(
                 getReportParam(ctx, "${projectSelectedDeviceYearPower}"));
 
