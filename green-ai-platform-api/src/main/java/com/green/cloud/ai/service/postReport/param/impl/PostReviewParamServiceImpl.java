@@ -113,6 +113,7 @@ public class PostReviewParamServiceImpl implements PostReviewParamService {
         items.add(calcSupportFileTable(ctx));
         items.add(calcProjectOperationTechIndicatorTable(ctx));
         items.add(calcProjectOperationMaintenanceIndicatorTable(ctx));
+        items.add(calcWindSpeedPowerComparisonTable(ctx));
 
         return items;
     }
@@ -1766,5 +1767,199 @@ public PostReviewParamItem calcScadaDeviceCurveInfo(PostReviewParamContext ctx) 
             return a;
         }
         return a.add(b).divide(new BigDecimal("2"), 6, RoundingMode.HALF_UP);
+    }
+
+    @Override
+    public PostReviewParamItem calcWindSpeedPowerComparisonTable(PostReviewParamContext ctx) {
+        // 1. 实际风机：从过程数据取 scadaAvgWindSpeed + convertedGeneration
+        Map<String, ReportTurbineRow> actualMap = new LinkedHashMap<>();
+        if (CollUtil.isNotEmpty(ctx.getProcessDataList())) {
+            for (PostReportDeviceProcessData r : ctx.getProcessDataList()) {
+                if (StrUtil.isBlank(r.getDeviceCode())) {
+                    continue;
+                }
+                String key = normalizeTurbineCode(r.getDeviceCode());
+                ReportTurbineRow row = new ReportTurbineRow();
+                row.deviceCode = r.getDeviceCode();
+                row.windSpeed = r.getScadaAvgWindSpeed() == null ? null
+                        : r.getScadaAvgWindSpeed().setScale(2, RoundingMode.HALF_UP).toPlainString();
+                row.gridEnergy = r.getConvertedGeneration() == null ? null
+                        : r.getConvertedGeneration().setScale(2, RoundingMode.HALF_UP).toPlainString();
+                actualMap.put(key, row);
+            }
+        }
+
+        // 2. 可研风机：解析 ${average_wind_speed} / ${final_on_grid_energy}
+        String avgWindSpeedStr = getReportParam(ctx, "${average_wind_speed}");
+        String gridEnergyStr = getReportParam(ctx, "${final_on_grid_energy}");
+        Map<String, ReportTurbineRow> reportMap = parseReportTurbines(avgWindSpeedStr, gridEnergyStr);
+
+        // 3. 合并编号（并集）并按编号自然排序
+        Set<String> allKeys = new LinkedHashSet<>();
+        allKeys.addAll(actualMap.keySet());
+        allKeys.addAll(reportMap.keySet());
+        List<String> sortedKeys = new ArrayList<>(allKeys);
+        sortedKeys.sort(this::compareTurbineCode);
+
+        // 4. 组装 6 列
+        List<List<Object>> rows = new ArrayList<>(sortedKeys.size());
+        for (String key : sortedKeys) {
+            ReportTurbineRow a = actualMap.get(key);
+            ReportTurbineRow r = reportMap.get(key);
+            rows.add(Arrays.asList(
+                    a == null ? null : a.deviceCode,
+                    a == null ? null : a.windSpeed,
+                    a == null ? null : a.gridEnergy,
+                    r == null ? null : r.deviceCode,
+                    r == null ? null : r.windSpeed,
+                    r == null ? null : r.gridEnergy));
+        }
+
+        Map<String, Object> table = new LinkedHashMap<>();
+        table.put("分组", Arrays.asList(
+                "实际风机", "实际风机", "实际风机",
+                "投资决策可研报告", "投资决策可研报告", "投资决策可研报告"));
+        table.put("标题", Arrays.asList(
+                "风机编号", "代表年风速（m/s）", "预期电量（MWh）",
+                "风机编号", "代表年风速（m/s）", "预期电量（MWh）"));
+        table.put("数据", rows);
+        return PostReviewParamItem.of("${wind_speed_power_comparison_table}", "风机风速发电量对比表",
+                JsonUtils.toJsonString(table));
+    }
+
+    /**
+     * 风机组装行（内部结构，仅用于对比表）。
+     */
+    private static class ReportTurbineRow {
+        String deviceCode;
+        String windSpeed;
+        String gridEnergy;
+    }
+
+    /**
+     * 解析可研风机列表：
+     * <ul>
+     *     <li>优先 JSON 数组：每项是 {@code {"deviceCode":"#1","value":5.38}} 或纯数值</li>
+     *     <li>兜底按逗号分隔：按序号对应 {@code #1}、{@code #2}…</li>
+     * </ul>
+     * 两列 {@code average_wind_speed} / {@code final_on_grid_energy} 按同一 key 合并到一行。
+     */
+    private Map<String, ReportTurbineRow> parseReportTurbines(String avgWindSpeedStr, String gridEnergyStr) {
+        Map<String, ReportTurbineRow> map = new LinkedHashMap<>();
+        fillReportTurbines(map, avgWindSpeedStr, true);
+        fillReportTurbines(map, gridEnergyStr, false);
+        return map;
+    }
+
+    private void fillReportTurbines(Map<String, ReportTurbineRow> map, String str, boolean isWindSpeed) {
+        if (StrUtil.isBlank(str)) {
+            return;
+        }
+        String trimmed = str.trim();
+        // 1. 尝试 JSON 数组
+        if (trimmed.startsWith("[") && trimmed.endsWith("]")) {
+            try {
+                JSONArray arr = JSONUtil.parseArray(trimmed);
+                for (int i = 0; i < arr.size(); i++) {
+                    Object item = arr.get(i);
+                    String code;
+                    String val;
+                    if (item instanceof JSONObject) {
+                        JSONObject obj = (JSONObject) item;
+                        code = firstNonBlank(
+                                obj.getStr("deviceCode"),
+                                obj.getStr("name"),
+                                obj.getStr("turbineNo"),
+                                obj.getStr("code"));
+                        val = firstNonBlank(
+                                obj.getStr("value"),
+                                obj.getStr("actualValue"),
+                                obj.getStr("windSpeed"),
+                                obj.getStr("gridEnergy"),
+                                obj.getStr("energy"));
+                    } else {
+                        code = "#" + (i + 1);
+                        val = item == null ? null : String.valueOf(item);
+                    }
+                    if (StrUtil.isBlank(code)) {
+                        code = "#" + (i + 1);
+                    }
+                    String key = normalizeTurbineCode(code);
+                    String finalCode = code;
+                    ReportTurbineRow row = map.computeIfAbsent(key, k -> {
+                        ReportTurbineRow r = new ReportTurbineRow();
+                        r.deviceCode = finalCode;
+                        return r;
+                    });
+                    if (isWindSpeed) {
+                        row.windSpeed = val;
+                    } else {
+                        row.gridEnergy = val;
+                    }
+                }
+                return;
+            } catch (Exception e) {
+                log.warn("[风机风速发电量对比表] JSON 解析失败，回退逗号分隔: {}",
+                        StrUtil.sub(trimmed, 0, 100), e);
+            }
+        }
+        // 2. 逗号分隔：按序号对应 #1、#2…
+        String[] parts = trimmed.split("[,，;；]");
+        for (int i = 0; i < parts.length; i++) {
+            String val = parts[i].trim();
+            if (val.isEmpty()) {
+                continue;
+            }
+            String code = "#" + (i + 1);
+            String key = normalizeTurbineCode(code);
+            ReportTurbineRow row = map.computeIfAbsent(key, k -> {
+                ReportTurbineRow r = new ReportTurbineRow();
+                r.deviceCode = code;
+                return r;
+            });
+            if (isWindSpeed) {
+                row.windSpeed = val;
+            } else {
+                row.gridEnergy = val;
+            }
+        }
+    }
+
+    /**
+     * 风机编号归一化：#1 / 001# / 1# 都归一化成 "1"，便于按数字比较。
+     */
+    private String normalizeTurbineCode(String code) {
+        if (code == null) {
+            return "";
+        }
+        String digits = code.replaceAll("[^0-9]", "");
+        if (digits.isEmpty()) {
+            return code.trim().toLowerCase();
+        }
+        try {
+            return String.valueOf(Integer.parseInt(digits));
+        } catch (NumberFormatException e) {
+            return digits;
+        }
+    }
+
+    /**
+     * 风机编号比较：能转整数按整数比，否则按字符串比。
+     */
+    private int compareTurbineCode(String a, String b) {
+        try {
+            return Integer.compare(Integer.parseInt(a), Integer.parseInt(b));
+        } catch (NumberFormatException e) {
+            return a.compareTo(b);
+        }
+    }
+
+    private String firstNonBlank(String... values) {
+        for (String v : values) {
+            if (StrUtil.isNotBlank(v)) {
+                return v;
+            }
+        }
+        return null;
     }
 }

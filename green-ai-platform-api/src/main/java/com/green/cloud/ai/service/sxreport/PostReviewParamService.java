@@ -99,4 +99,6 @@ public interface PostReviewParamService {
     PostReviewParamItem calcProjectOperationTechIndicatorTable(PostReviewParamContext ctx);
 
     PostReviewParamItem calcProjectOperationMaintenanceIndicatorTable(PostReviewParamContext ctx);
+
+    PostReviewParamItem calcWindSpeedPowerComparisonTable(PostReviewParamContext ctx);
 }
