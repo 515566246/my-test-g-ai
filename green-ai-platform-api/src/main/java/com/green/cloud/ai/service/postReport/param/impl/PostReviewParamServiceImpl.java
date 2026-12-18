@@ -123,6 +123,7 @@ public class PostReviewParamServiceImpl implements PostReviewParamService {
         items.add(calcWindSpeedPowerComparisonTable(ctx));
         items.add(calcWindSpeedComparisonChart(ctx));
         items.add(calcPowerGenerationComparisonChart(ctx));
+        items.add(calcWindTurbineDistanceComparisonTable(ctx));
 
         return items;
     }
@@ -2461,5 +2462,238 @@ private KVReqDTO<Integer> toKvInt(Integer k, BigDecimal v) {
         public void transferTo(java.io.File dest) {
             throw new UnsupportedOperationException("transferTo 不支持");
         }
+    }
+
+    @Override
+    public PostReviewParamItem calcWindTurbineDistanceComparisonTable(PostReviewParamContext ctx) {
+        // 1. 两侧数据
+        List<TurbineCoordItem> scadaItems = buildScadaCoordItems(ctx);
+        List<TurbineCoordItem> reportItems = buildReportCoordItems(ctx);
+
+        if (CollUtil.isEmpty(scadaItems) && CollUtil.isEmpty(reportItems)) {
+            return PostReviewParamItem.of("${wind_turbine_distance_comparison_table}",
+                    "风机距离对比表", null);
+        }
+
+        // 2. 各自算最近距离（互不干扰）
+        List<TurbineDistanceRow> scadaRows = computeNearestDistances(scadaItems);
+        List<TurbineDistanceRow> reportRows = computeNearestDistances(reportItems);
+
+        // 3. 行对齐：行数取两侧最大值，缺的侧留 null
+        int rowCount = Math.max(scadaRows.size(), reportRows.size());
+        List<List<Object>> rows = new ArrayList<>(rowCount + 1);
+        for (int i = 0; i < rowCount; i++) {
+            TurbineDistanceRow sr = i < scadaRows.size() ? scadaRows.get(i) : null;
+            TurbineDistanceRow rr = i < reportRows.size() ? reportRows.get(i) : null;
+            rows.add(Arrays.asList(
+                    rr == null ? null : rr.deviceCode,
+                    rr == null ? null : rr.windSpeed,
+                    rr == null || rr.nearestDistanceM == null
+                            ? null : String.format("%.2f", rr.nearestDistanceM),
+                    sr == null ? null : sr.deviceCode,
+                    sr == null ? null : sr.windSpeed,
+                    sr == null || sr.nearestDistanceM == null
+                            ? null : String.format("%.2f", sr.nearestDistanceM)));
+        }
+
+        // 4. 平均值行（两侧各自平均）
+        rows.add(Arrays.asList(
+                "平均值",
+                averageString(reportRows.stream().map(r -> r.windSpeed).collect(Collectors.toList())),
+                averageDistanceString(reportRows),
+                "平均值",
+                averageString(scadaRows.stream().map(r -> r.windSpeed).collect(Collectors.toList())),
+                averageDistanceString(scadaRows)));
+
+        // 5. 返回
+        Map<String, Object> table = new LinkedHashMap<>();
+        table.put("分组", Arrays.asList(
+                "投资决策", "投资决策", "投资决策",
+                "实际建设", "实际建设", "实际建设"));
+        table.put("标题", Arrays.asList(
+                "风机编号", "风速m/s", "最近风机距离m",
+                "风机编号", "风速m/s", "最近风机距离m"));
+        table.put("数据", rows);
+        return PostReviewParamItem.of("${wind_turbine_distance_comparison_table}",
+                "风机距离对比表", JsonUtils.toJsonString(table));
+    }
+
+    /**
+     * 实际建设侧：devices（坐标+编号）+ processData（风速）。
+     * <p>风速按 deviceCode 匹配；坐标解析失败时 lat/lng 为 null（该风机最近距离会为 null）。
+     */
+    private List<TurbineCoordItem> buildScadaCoordItems(PostReviewParamContext ctx) {
+        List<PostReviewDevice> devices = ctx.getDevices();
+        if (CollUtil.isEmpty(devices)) {
+            return Collections.emptyList();
+        }
+        Map<String, String> windSpeedByCode = new HashMap<>();
+        if (CollUtil.isNotEmpty(ctx.getProcessDataList())) {
+            for (PostReportDeviceProcessData r : ctx.getProcessDataList()) {
+                if (StrUtil.isNotBlank(r.getDeviceCode()) && r.getScadaAvgWindSpeed() != null) {
+                    windSpeedByCode.put(r.getDeviceCode(),
+                            r.getScadaAvgWindSpeed().setScale(2, RoundingMode.HALF_UP).toPlainString());
+                }
+            }
+        }
+        List<TurbineCoordItem> items = new ArrayList<>(devices.size());
+        for (PostReviewDevice d : devices) {
+            TurbineCoordItem item = new TurbineCoordItem();
+            item.deviceCode = d.getDeviceCode();
+            item.lat = parseDoubleOrNull(d.getLatitude());
+            item.lng = parseDoubleOrNull(d.getLongitude());
+            item.windSpeed = windSpeedByCode.get(d.getDeviceCode());
+            items.add(item);
+        }
+        return items;
+    }
+
+    /**
+     * 投资决策侧：windTurbinePoints（坐标+反射取编号）+ ${average_wind_speed}（风速）。
+     * <p>风速按 deviceCode 匹配；匹配不到按 index 兜底。
+     */
+    private List<TurbineCoordItem> buildReportCoordItems(PostReviewParamContext ctx) {
+        AiProject project = ctx.getAiProject();
+        if (project == null || CollUtil.isEmpty(project.getWindTurbinePoints())) {
+            return Collections.emptyList();
+        }
+        List<WindSpeedPoint> windSpeedPoints = parseWindSpeeds(
+                getReportParam(ctx, "${average_wind_speed}"));
+        List<TurbineCoordItem> items = new ArrayList<>(project.getWindTurbinePoints().size());
+        for (int i = 0; i < project.getWindTurbinePoints().size(); i++) {
+            WindTurbinePointDTO pt = project.getWindTurbinePoints().get(i);
+            TurbineCoordItem item = new TurbineCoordItem();
+            item.deviceCode = getStringField(pt, "deviceCode", "code", "name", "number", "tag");
+            if (StrUtil.isBlank(item.deviceCode)) {
+                item.deviceCode = "#" + (i + 1);
+            }
+            item.lat = getDoubleField(pt, "latitude", "lat", "y");
+            item.lng = getDoubleField(pt, "longitude", "lng", "lon", "x");
+            // 风速按 deviceCode 匹配，匹配不到用 index 兜底
+            String windSpeed = null;
+            for (WindSpeedPoint p : windSpeedPoints) {
+                if (item.deviceCode.equals(p.deviceCode)) {
+                    windSpeed = p.value;
+                    break;
+                }
+            }
+            if (windSpeed == null && i < windSpeedPoints.size()) {
+                windSpeed = windSpeedPoints.get(i).value;
+            }
+            item.windSpeed = windSpeed;
+            items.add(item);
+        }
+        return items;
+    }
+
+    /**
+     * 计算每台风机到其他风机的最近距离（Haversine，米）。
+     * <p>只有 1 台风机、或坐标缺失时，最近距离为 null。
+     */
+    private List<TurbineDistanceRow> computeNearestDistances(List<TurbineCoordItem> items) {
+        List<TurbineDistanceRow> rows = new ArrayList<>(items.size());
+        for (int i = 0; i < items.size(); i++) {
+            TurbineCoordItem self = items.get(i);
+            TurbineDistanceRow row = new TurbineDistanceRow();
+            row.deviceCode = self.deviceCode;
+            row.windSpeed = self.windSpeed;
+            if (self.lat == null || self.lng == null || items.size() <= 1) {
+                row.nearestDistanceM = null;
+            } else {
+                double minDist = Double.MAX_VALUE;
+                for (int j = 0; j < items.size(); j++) {
+                    if (i == j) continue;
+                    TurbineCoordItem other = items.get(j);
+                    if (other.lat == null || other.lng == null) continue;
+                    double dist = haversineMeters(self.lat, self.lng, other.lat, other.lng);
+                    if (dist < minDist) {
+                        minDist = dist;
+                    }
+                }
+                row.nearestDistanceM = minDist == Double.MAX_VALUE ? null : minDist;
+            }
+            rows.add(row);
+        }
+        return rows;
+    }
+
+    /**
+     * Haversine 公式计算两点距离（米）。地球平均半径 R=6371000m。
+     */
+    private double haversineMeters(double lat1, double lng1, double lat2, double lng2) {
+        final double R = 6371000;
+        double dLat = Math.toRadians(lat2 - lat1);
+        double dLng = Math.toRadians(lng2 - lng1);
+        double a = Math.sin(dLat / 2) * Math.sin(dLat / 2)
+                + Math.cos(Math.toRadians(lat1)) * Math.cos(Math.toRadians(lat2))
+                * Math.sin(dLng / 2) * Math.sin(dLng / 2);
+        double c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+        return R * c;
+    }
+
+    /**
+     * 字符串数值列表求算术平均，保留 2 位小数。空列表返回 null。
+     */
+    private String averageString(List<String> values) {
+        if (CollUtil.isEmpty(values)) {
+            return null;
+        }
+        List<BigDecimal> nums = new ArrayList<>();
+        for (String v : values) {
+            BigDecimal bd = parseBigDecimalOrNull(v);
+            if (bd != null) {
+                nums.add(bd);
+            }
+        }
+        if (nums.isEmpty()) {
+            return null;
+        }
+        BigDecimal sum = BigDecimal.ZERO;
+        for (BigDecimal bd : nums) {
+            sum = sum.add(bd);
+        }
+        return sum.divide(new BigDecimal(nums.size()), 2, RoundingMode.HALF_UP).toPlainString();
+    }
+
+    /**
+     * 距离列表求算术平均，保留 2 位小数。空列表返回 null。
+     */
+    private String averageDistanceString(List<TurbineDistanceRow> rows) {
+        if (CollUtil.isEmpty(rows)) {
+            return null;
+        }
+        List<Double> dists = new ArrayList<>();
+        for (TurbineDistanceRow r : rows) {
+            if (r.nearestDistanceM != null) {
+                dists.add(r.nearestDistanceM);
+            }
+        }
+        if (dists.isEmpty()) {
+            return null;
+        }
+        double sum = 0;
+        for (double d : dists) {
+            sum += d;
+        }
+        return String.format("%.2f", sum / dists.size());
+    }
+
+    /**
+     * 风机坐标 + 风速（内部结构，仅用于距离对比表）。
+     */
+    private static class TurbineCoordItem {
+        String deviceCode;
+        Double lat;
+        Double lng;
+        String windSpeed;
+    }
+
+    /**
+     * 风机距离行（内部结构，仅用于距离对比表）。
+     */
+    private static class TurbineDistanceRow {
+        String deviceCode;
+        String windSpeed;
+        Double nearestDistanceM;
     }
 }
