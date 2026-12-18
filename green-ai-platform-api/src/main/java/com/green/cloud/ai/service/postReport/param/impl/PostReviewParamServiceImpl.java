@@ -91,6 +91,7 @@ public class PostReviewParamServiceImpl implements PostReviewParamService {
         items.add(calcScadaWheelDiameter(ctx));
         items.add(calcScadaDeviceCapacity(ctx));
         items.add(calcScadaAvgWindSpeed(ctx));
+        items.add(calcReportAvgWindSpeed(ctx));
         items.add(calcScadaDeviceCurveImageKey(ctx));
         items.add(calcScadaDeviceCurveTableJson(ctx));
         items.add(calcScadaDeviceModelParamTable(ctx));
@@ -2732,6 +2733,33 @@ private KVReqDTO<Integer> toKvInt(Integer k, BigDecimal v) {
         }
         BigDecimal avg = sum.divide(new BigDecimal(count), 2, RoundingMode.HALF_UP);
         return PostReviewParamItem.of("${scada_avg_wind_speed}", "Scada风机平均风速",
+                avg.toPlainString() + "m/s");
+    }
+
+    @Override
+    public PostReviewParamItem calcReportAvgWindSpeed(PostReviewParamContext ctx) {
+        // 解析 ${average_wind_speed}（兼容 JSON 对象数组 / JSON 数值数组 / 逗号分隔）
+        List<WindSpeedPoint> windSpeeds = parseWindSpeeds(
+                getReportParam(ctx, "${average_wind_speed}"));
+        if (CollUtil.isEmpty(windSpeeds)) {
+            return PostReviewParamItem.of("${report_avg_wind_speed}", "可研风机平均风速", null);
+        }
+        BigDecimal sum = BigDecimal.ZERO;
+        int count = 0;
+        for (WindSpeedPoint p : windSpeeds) {
+            BigDecimal v = parseBigDecimalOrNull(p.value);
+            if (v != null) {
+                sum = sum.add(v);
+                count++;
+            }
+        }
+        if (count == 0) {
+            log.warn("[可研风机平均风速] average_wind_speed 无有效数值, postReviewId={}",
+                    ctx.getPostReviewId());
+            return PostReviewParamItem.of("${report_avg_wind_speed}", "可研风机平均风速", null);
+        }
+        BigDecimal avg = sum.divide(new BigDecimal(count), 2, RoundingMode.HALF_UP);
+        return PostReviewParamItem.of("${report_avg_wind_speed}", "可研风机平均风速",
                 avg.toPlainString() + "m/s");
     }
 }
