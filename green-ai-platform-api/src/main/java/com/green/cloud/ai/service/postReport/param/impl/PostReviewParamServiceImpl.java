@@ -127,6 +127,7 @@ public class PostReviewParamServiceImpl implements PostReviewParamService {
         items.add(calcPowerGenerationComparisonChart(ctx));
         items.add(calcWindTurbineDistanceComparisonTable(ctx));
         items.add(calcTurbinePowerRatioTable(ctx));
+        items.add(calcPowerGenerationKValueAnalysis(ctx));
 
         return items;
     }
@@ -2810,5 +2811,58 @@ private KVReqDTO<Integer> toKvInt(Integer k, BigDecimal v) {
             return null;
         }
         return kRatio.setScale(2, RoundingMode.HALF_UP).toPlainString() + "%";
+    }
+
+    private static final BigDecimal K_VALUE_THRESHOLD = new BigDecimal("98");
+
+    @Override
+    public PostReviewParamItem calcPowerGenerationKValueAnalysis(PostReviewParamContext ctx) {
+        // 1. 复用已有的 Scada 数据范围 + 台数
+        String scadaDataRange = calcScadaDataTimeRange(ctx).getValue();
+        String scadaDeviceCount = calcScadaDeviceCount(ctx).getValue();
+
+        // 2. 取 processDataList 里带 kRatio 的机组
+        List<PostReportDeviceProcessData> records = ctx.getProcessDataList();
+        if (CollUtil.isEmpty(records)) {
+            return PostReviewParamItem.of("${power_generation_k_value_analysis}",
+                    "发电量K值分析", null);
+        }
+        List<PostReportDeviceProcessData> valid = records.stream()
+                .filter(r -> StrUtil.isNotBlank(r.getDeviceCode()) && r.getKRatio() != null)
+                .collect(Collectors.toList());
+        if (valid.isEmpty()) {
+            return PostReviewParamItem.of("${power_generation_k_value_analysis}",
+                    "发电量K值分析", null);
+        }
+
+        // 3. 找出所有 <= 98% 的机组
+        List<PostReportDeviceProcessData> belowThreshold = valid.stream()
+                .filter(r -> r.getKRatio().compareTo(K_VALUE_THRESHOLD) <= 0)
+                .sorted((a, b) -> compareTurbineCode(
+                        normalizeTurbineCode(a.getDeviceCode()),
+                        normalizeTurbineCode(b.getDeviceCode())))
+                .collect(Collectors.toList());
+
+        // 4. 组装 K 值比较文案
+        String kValueDesc;
+        if (belowThreshold.isEmpty()) {
+            kValueDesc = "大于98%，满足合同要求。";
+        } else {
+            List<String> parts = new ArrayList<>();
+            for (PostReportDeviceProcessData r : belowThreshold) {
+                String clean = r.getDeviceCode().replace("#", "");
+                String kVal = r.getKRatio().stripTrailingZeros().toPlainString();
+                parts.add("#" + clean + "机组" + kVal + "%");
+            }
+            kValueDesc = "存在未超过98%的机组，" + String.join("、", parts) + "，不满足合同要求。";
+        }
+
+        // 5. 按模板拼接
+        String template = String.format(
+                "经过与业主和风电机组制造商确认数据真实性和有效性，对本项目%s台机组%s的scada数据进行功率曲线计算，功率曲线计算分析的结果为%s台风电机组折算发电量/保证发电量的比值K%s",
+                scadaDeviceCount, scadaDataRange, scadaDeviceCount, kValueDesc);
+
+        return PostReviewParamItem.of("${power_generation_k_value_analysis}",
+                "发电量K值分析", template);
     }
 }

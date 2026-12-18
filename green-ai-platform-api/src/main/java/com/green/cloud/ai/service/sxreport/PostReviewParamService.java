@@ -113,4 +113,6 @@ public interface PostReviewParamService {
     PostReviewParamItem calcReportAvgWindSpeed(PostReviewParamContext ctx);
 
     PostReviewParamItem calcTurbinePowerRatioTable(PostReviewParamContext ctx);
+
+    PostReviewParamItem calcPowerGenerationKValueAnalysis(PostReviewParamContext ctx);
 }
