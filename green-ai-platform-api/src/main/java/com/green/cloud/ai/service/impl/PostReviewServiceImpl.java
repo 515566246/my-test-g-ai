@@ -994,7 +994,8 @@ public class PostReviewServiceImpl extends ServiceImpl<PostReviewMapper, PostRev
                     .setFaultLossPower(toBigDecimal(cell(row, 13)))
                     .setTransmissionBlockLossPower(toBigDecimal(cell(row, 14)))
                     .setPeakShavingLossPower(toBigDecimal(cell(row, 15)))
-                    .setIcingLossPower(toBigDecimal(cell(row, 16)));
+                    .setIcingLossPower(toBigDecimal(cell(row, 16)))
+                    .setCompanionStopLossPower(toBigDecimal(cell(row, 17)));
             dataList.add(data);
         }
         if (!dataList.isEmpty()) {
