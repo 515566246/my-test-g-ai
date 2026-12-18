@@ -253,10 +253,15 @@ public class PostReviewParamLoadServiceImpl implements PostReviewParamLoadServic
                 postReviewService.listFileDataByType(pid, PostReviewFileEnum.LOAN_INFO.getCode()),
                 PostReviewLoanInfo.class));
 
+        // 主要经营数据（fileType=6）—— 用于项目主要经济指标对比表
+        ctx.setMainOperationDataList(extractList(
+                postReviewService.listFileDataByType(pid, PostReviewFileEnum.MAIN_OPERATION_DATA.getCode()),
+                PostReviewMainOperationData.class));
+
         // 过程数据
         ctx.setProcessDataList(postReportDeviceProcessDataService.listByReview(pid));
 
-        log.info("[参数上下文] 后评价数据加载: postReviewId={}, 设备数={}, SCADA条数={}, 月发电量条数={}, 竣工结算条数={}, 投资对比条数={}, 贷款合同条数={}, 过程数据条数={}",
+        log.info("[参数上下文] 后评价数据加载: postReviewId={}, 设备数={}, SCADA条数={}, 月发电量条数={}, 竣工结算条数={}, 投资对比条数={}, 贷款合同条数={}, 主要经营条数={}, 过程数据条数={}",
                 pid,
                 ctx.getDevices() == null ? 0 : ctx.getDevices().size(),
                 ctx.getScadaDataList() == null ? 0 : ctx.getScadaDataList().size(),
@@ -264,6 +269,7 @@ public class PostReviewParamLoadServiceImpl implements PostReviewParamLoadServic
                 ctx.getCompletionSettlementReportList() == null ? 0 : ctx.getCompletionSettlementReportList().size(),
                 ctx.getInvestmentComparisonList() == null ? 0 : ctx.getInvestmentComparisonList().size(),
                 ctx.getLoanInfoList() == null ? 0 : ctx.getLoanInfoList().size(),
+                ctx.getMainOperationDataList() == null ? 0 : ctx.getMainOperationDataList().size(),
                 ctx.getProcessDataList() == null ? 0 : ctx.getProcessDataList().size());
     }
 

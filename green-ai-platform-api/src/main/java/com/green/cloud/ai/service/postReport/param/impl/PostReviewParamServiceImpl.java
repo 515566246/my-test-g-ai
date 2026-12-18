@@ -2,6 +2,9 @@ package com.green.cloud.ai.service.postReport.param.impl;
 
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.StrUtil;
+import cn.hutool.json.JSONArray;
+import cn.hutool.json.JSONObject;
+import cn.hutool.json.JSONUtil;
 import com.green.cloud.ai.api.dto.req.ai.FileContent;
 import com.green.cloud.ai.api.dto.req.report.PostReviewParamCalcReq;
 import com.green.cloud.ai.api.dto.req.report.PostReviewParamItem;
@@ -40,6 +43,7 @@ public class PostReviewParamServiceImpl implements PostReviewParamService {
     private static final DateTimeFormatter YM_CN = DateTimeFormatter.ofPattern("yyyy年M月");
     private static final DateTimeFormatter YMD_CN = DateTimeFormatter.ofPattern("yyyy年M月d日");
     private static final DateTimeFormatter DT_FMT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+    private JsonUtils jsonUtils;
 
     // ==================== 入口 ====================
 
@@ -105,6 +109,7 @@ public class PostReviewParamServiceImpl implements PostReviewParamService {
         items.add(calcProjectInvestmentComparison(ctx));
         items.add(calcProjectInvestmentComparisonTable(ctx));
         items.add(calcActualLoanContractDetailTable(ctx));
+        items.add(calcProjectMainEconomicIndicatorTable(ctx));
 
         return items;
     }
@@ -1117,5 +1122,169 @@ public PostReviewParamItem calcScadaDeviceCurveInfo(PostReviewParamContext ctx) 
         }
         BigDecimal percent = contractRate.multiply(new BigDecimal("100"));
         return percent.stripTrailingZeros().toPlainString() + "%";
+    }
+
+    private static final List<String> MAIN_ECONOMIC_NAMES = Arrays.asList(
+            "装机容量", "年上网电量", "年利用小时", "弃风限电率",
+            "结算电价（不含税）", "主营业务收入", "总成本费用", "利润总额", "资本金财务内部收益率");
+
+    private static final Map<String, String> MAIN_ECONOMIC_DECISION_KEY_MAP = new LinkedHashMap<>();
+    static {
+        MAIN_ECONOMIC_DECISION_KEY_MAP.put("装机容量", "${projectSelectedDeviceInstallCapacity}");
+        MAIN_ECONOMIC_DECISION_KEY_MAP.put("年上网电量", "${projectSelectedDeviceYearPower}");
+        MAIN_ECONOMIC_DECISION_KEY_MAP.put("年利用小时", "${projectSelectedDeviceFullLoadHours}");
+        MAIN_ECONOMIC_DECISION_KEY_MAP.put("结算电价（不含税）", "${net_electricity_price_excluding_value_added_tax}");
+        MAIN_ECONOMIC_DECISION_KEY_MAP.put("主营业务收入", "${total_sales_revenue}");
+        MAIN_ECONOMIC_DECISION_KEY_MAP.put("总成本费用", "${total_cost_expense}");
+        MAIN_ECONOMIC_DECISION_KEY_MAP.put("利润总额", "${total_profit}");
+        MAIN_ECONOMIC_DECISION_KEY_MAP.put("资本金财务内部收益率", "${equity_after_tax_internal_rate}");
+    }
+
+    private static final Map<String, String> MAIN_ECONOMIC_UNIT_MAP = new LinkedHashMap<>();
+    static {
+        MAIN_ECONOMIC_UNIT_MAP.put("装机容量", "MW");
+        MAIN_ECONOMIC_UNIT_MAP.put("年上网电量", "MWh");
+        MAIN_ECONOMIC_UNIT_MAP.put("年利用小时", "h");
+        MAIN_ECONOMIC_UNIT_MAP.put("弃风限电率", "％");
+        MAIN_ECONOMIC_UNIT_MAP.put("结算电价（不含税）", "元/MWh");
+        MAIN_ECONOMIC_UNIT_MAP.put("主营业务收入", "万元/年");
+        MAIN_ECONOMIC_UNIT_MAP.put("总成本费用", "万元/年");
+        MAIN_ECONOMIC_UNIT_MAP.put("利润总额", "万元/年");
+        MAIN_ECONOMIC_UNIT_MAP.put("资本金财务内部收益率", "%");
+    }
+
+    @Override
+    public PostReviewParamItem calcProjectMainEconomicIndicatorTable(PostReviewParamContext ctx) {
+        // 1. 年份列表：从场区月发电量的 statMonth 提取年份去重升序
+        List<Integer> years = new ArrayList<>();
+        if (CollUtil.isNotEmpty(ctx.getMonthlyPowerList())) {
+            for (PostReviewMonthlyPowerGeneration m : ctx.getMonthlyPowerList()) {
+                if (m.getStatMonth() != null) {
+                    years.add(m.getStatMonth().getYear());
+                }
+            }
+        }
+        years = years.stream().distinct().sorted().collect(Collectors.toList());
+
+        // 2. 按 itemName 索引 PostReviewMainOperationData
+        Map<String, PostReviewMainOperationData> dataByName = new LinkedHashMap<>();
+        if (CollUtil.isNotEmpty(ctx.getMainOperationDataList())) {
+            for (PostReviewMainOperationData d : ctx.getMainOperationDataList()) {
+                if (StrUtil.isNotBlank(d.getItemName())) {
+                    dataByName.put(d.getItemName().trim(), d);
+                }
+            }
+        }
+
+        // 3. 表头：名称 / 单位 / 决策 / yyyy年 / yyyy年 ...
+        List<String> header = new ArrayList<>();
+        header.add("名称");
+        header.add("单位");
+        header.add("决策");
+        for (Integer y : years) {
+            header.add(y + "年");
+        }
+
+        // 4. 逐行组装 9 行
+        List<List<Object>> rows = new ArrayList<>();
+        for (String name : MAIN_ECONOMIC_NAMES) {
+            PostReviewMainOperationData data = dataByName.get(name);
+            List<Object> row = new ArrayList<>();
+
+            // 名称
+            row.add(name);
+
+            // 单位：以 PostReviewMainOperationData.unit 为准，缺失时用固定映射兜底
+            String unit = (data != null && StrUtil.isNotBlank(data.getUnit()))
+                    ? data.getUnit()
+                    : MAIN_ECONOMIC_UNIT_MAP.get(name);
+            row.add(unit);
+
+            // 决策：按名称映射取可研值；弃风限电率特殊处理
+            row.add(resolveDecisionValue(ctx, name));
+
+            // 年份值：从 yearDataJson 解析匹配
+            Map<Integer, String> yearValues = (data == null)
+                    ? Collections.emptyMap() : parseYearDataJson(data.getYearDataJson());
+            for (Integer y : years) {
+                row.add(yearValues.get(y));
+            }
+            rows.add(row);
+        }
+
+        Map<String, Object> table = new LinkedHashMap<>();
+        table.put("标题", header);
+        table.put("数据", rows);
+        return PostReviewParamItem.of("${project_main_economic_indicator_table}", "项目主要经济指标对比表",
+                JsonUtils.toJsonString(table));
+    }
+
+    /**
+     * 决策列取值：
+     * <ul>
+     *     <li>弃风限电率：优先 ${curtailment_rate_single}，取不到 ${curtailment_rate_segmented}</li>
+     *     <li>其它：从 MAIN_ECONOMIC_DECISION_KEY_MAP 取对应可研 key</li>
+     * </ul>
+     */
+    private String resolveDecisionValue(PostReviewParamContext ctx, String name) {
+        if ("弃风限电率".equals(name)) {
+            String single = getReportParam(ctx, "${curtailment_rate_single}");
+            if (StrUtil.isNotBlank(single)) {
+                return single;
+            }
+            return getReportParam(ctx, "${curtailment_rate_segmented}");
+        }
+        String key = MAIN_ECONOMIC_DECISION_KEY_MAP.get(name);
+        return key == null ? null : getReportParam(ctx, key);
+    }
+
+    /**
+     * 解析 yearDataJson（[{"year":"2025年","value":123.45}]）为 year → value 字符串 Map。
+     * <p>year 兼容 "2025年" 与 "2025" 两种格式；value 用 toString 原样输出。
+     */
+    private Map<Integer, String> parseYearDataJson(String yearDataJson) {
+        if (StrUtil.isBlank(yearDataJson)) {
+            return Collections.emptyMap();
+        }
+        Map<Integer, String> result = new LinkedHashMap<>();
+        try {
+            JSONArray arr =JSONUtil.parseArray(yearDataJson);
+            if (arr == null) {
+                return result;
+            }
+            for (int i = 0; i < arr.size(); i++) {
+                JSONObject obj = arr.getJSONObject(i);
+                if (obj == null) {
+                    continue;
+                }
+                String yearStr = obj.getStr("year");
+                if (StrUtil.isBlank(yearStr)) {
+                    continue;
+                }
+                String digits = yearStr.replaceAll("[^0-9]", "");
+                if (digits.isEmpty()) {
+                    continue;
+                }
+                try {
+                    int year = Integer.parseInt(digits);
+                    Object valueObj = obj.get("value");
+                    if (valueObj == null) {
+                        continue;
+                    }
+                    String value;
+                    if (valueObj instanceof java.math.BigDecimal) {
+                        value = ((java.math.BigDecimal) valueObj).stripTrailingZeros().toPlainString();
+                    } else {
+                        value = String.valueOf(valueObj);
+                    }
+                    result.put(year, value);
+                } catch (NumberFormatException ignore) {
+                    // skip
+                }
+            }
+        } catch (Exception e) {
+            log.warn("[参数计算] 解析 yearDataJson 失败: {}", StrUtil.sub(yearDataJson, 0, 100), e);
+        }
+        return result;
     }
 }

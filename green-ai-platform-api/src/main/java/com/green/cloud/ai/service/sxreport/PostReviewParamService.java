@@ -91,4 +91,6 @@ public interface PostReviewParamService {
     PostReviewParamItem calcProjectInvestmentComparisonTable(PostReviewParamContext ctx);
 
     PostReviewParamItem calcActualLoanContractDetailTable(PostReviewParamContext ctx);
+
+    PostReviewParamItem calcProjectMainEconomicIndicatorTable(PostReviewParamContext ctx);
 }

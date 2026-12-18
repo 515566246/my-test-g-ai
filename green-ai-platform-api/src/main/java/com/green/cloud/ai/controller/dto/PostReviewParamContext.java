@@ -92,4 +92,7 @@ public class PostReviewParamContext {
 
     @Schema(description = "贷款合同明细列表（post_review_loan_info）")
     private List<PostReviewLoanInfo> loanInfoList;
+
+    @Schema(description = "主要经营数据列表（post_review_main_operation_data）")
+    private List<PostReviewMainOperationData> mainOperationDataList;
 }
