@@ -115,4 +115,6 @@ public interface PostReviewParamService {
     PostReviewParamItem calcTurbinePowerRatioTable(PostReviewParamContext ctx);
 
     PostReviewParamItem calcPowerGenerationKValueAnalysis(PostReviewParamContext ctx);
+
+    PostReviewParamItem calcBuildCapacity(PostReviewParamContext ctx);
 }

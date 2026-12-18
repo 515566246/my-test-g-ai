@@ -75,6 +75,7 @@ public class PostReviewParamServiceImpl implements PostReviewParamService {
 
         // 可研
         items.add(calcProjectName(ctx));
+        items.add(calcBuildCapacity(ctx));
         items.add(calcYearOnlinePower(ctx));
         items.add(calcEquivalentFullLoadHours(ctx));
         items.add(calcProjectNameCheck(ctx));
@@ -2864,5 +2865,16 @@ private KVReqDTO<Integer> toKvInt(Integer k, BigDecimal v) {
 
         return PostReviewParamItem.of("${power_generation_k_value_analysis}",
                 "发电量K值分析", template);
+    }
+
+    @Override
+    public PostReviewParamItem calcBuildCapacity(PostReviewParamContext ctx) {
+        BigDecimal capacity = ctx.getPostReview() == null
+                ? null : ctx.getPostReview().getBuildCapacity();
+        if (capacity == null) {
+            return PostReviewParamItem.of("${build_capacity}", "建设容量", null);
+        }
+        return PostReviewParamItem.of("${build_capacity}", "建设容量",
+                capacity.stripTrailingZeros().toPlainString() + "MW");
     }
 }
