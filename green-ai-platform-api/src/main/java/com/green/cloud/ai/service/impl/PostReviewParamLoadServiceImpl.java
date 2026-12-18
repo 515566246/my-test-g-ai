@@ -248,16 +248,22 @@ public class PostReviewParamLoadServiceImpl implements PostReviewParamLoadServic
                 postReviewService.listFileDataByType(pid, PostReviewFileEnum.PROJECT_INVESTMENT_COMPARISON.getCode()),
                 PostReviewInvestmentComparison.class));
 
+        // 贷款合同明细（fileType=10）—— 用于实际贷款合同明细表
+        ctx.setLoanInfoList(extractList(
+                postReviewService.listFileDataByType(pid, PostReviewFileEnum.LOAN_INFO.getCode()),
+                PostReviewLoanInfo.class));
+
         // 过程数据
         ctx.setProcessDataList(postReportDeviceProcessDataService.listByReview(pid));
 
-        log.info("[参数上下文] 后评价数据加载: postReviewId={}, 设备数={}, SCADA条数={}, 月发电量条数={}, 竣工结算条数={}, 投资对比条数={}, 过程数据条数={}",
+        log.info("[参数上下文] 后评价数据加载: postReviewId={}, 设备数={}, SCADA条数={}, 月发电量条数={}, 竣工结算条数={}, 投资对比条数={}, 贷款合同条数={}, 过程数据条数={}",
                 pid,
                 ctx.getDevices() == null ? 0 : ctx.getDevices().size(),
                 ctx.getScadaDataList() == null ? 0 : ctx.getScadaDataList().size(),
                 ctx.getMonthlyPowerList() == null ? 0 : ctx.getMonthlyPowerList().size(),
                 ctx.getCompletionSettlementReportList() == null ? 0 : ctx.getCompletionSettlementReportList().size(),
                 ctx.getInvestmentComparisonList() == null ? 0 : ctx.getInvestmentComparisonList().size(),
+                ctx.getLoanInfoList() == null ? 0 : ctx.getLoanInfoList().size(),
                 ctx.getProcessDataList() == null ? 0 : ctx.getProcessDataList().size());
     }
 

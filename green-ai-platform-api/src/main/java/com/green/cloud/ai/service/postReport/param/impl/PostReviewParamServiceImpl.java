@@ -104,6 +104,7 @@ public class PostReviewParamServiceImpl implements PostReviewParamService {
         items.add(calcInstallationSituationTable(ctx));
         items.add(calcProjectInvestmentComparison(ctx));
         items.add(calcProjectInvestmentComparisonTable(ctx));
+        items.add(calcActualLoanContractDetailTable(ctx));
 
         return items;
     }
@@ -1073,5 +1074,48 @@ public PostReviewParamItem calcScadaDeviceCurveInfo(PostReviewParamContext ctx) 
         } catch (NumberFormatException e) {
             return null;
         }
+    }
+
+    @Override
+    public PostReviewParamItem calcActualLoanContractDetailTable(PostReviewParamContext ctx) {
+        List<PostReviewLoanInfo> list = ctx.getLoanInfoList();
+        if (CollUtil.isEmpty(list)) {
+            return PostReviewParamItem.of("${actual_loan_contract_detail_table}", "实际贷款合同明细表", null);
+        }
+        // 按 itemNo 排序（1, 2, ...）
+        List<PostReviewLoanInfo> sorted = new ArrayList<>(list);
+        sorted.sort((a, b) -> compareItemNo(
+                a.getItemNo() == null ? "" : a.getItemNo(),
+                b.getItemNo() == null ? "" : b.getItemNo()));
+
+        List<List<Object>> rows = new ArrayList<>(sorted.size());
+        for (PostReviewLoanInfo r : sorted) {
+            rows.add(Arrays.asList(
+                    r.getItemNo(),
+                    r.getSignDate() == null ? null : YMD_CN.format(r.getSignDate()),
+                    r.getLoanInstitution(),
+                    r.getLoanAmount() == null ? null : r.getLoanAmount().stripTrailingZeros().toPlainString(),
+                    r.getLoanTerm() == null ? null : r.getLoanTerm().stripTrailingZeros().toPlainString(),
+                    formatContractRate(r.getContractRate())));
+        }
+
+        Map<String, Object> table = new LinkedHashMap<>();
+        table.put("标题", Arrays.asList(
+                "序号", "签订时间", "借款机构", "借款金额", "借款年限", "合同利率"));
+        table.put("数据", rows);
+        return PostReviewParamItem.of("${actual_loan_contract_detail_table}", "实际贷款合同明细表",
+                JsonUtils.toJsonString(table));
+    }
+
+    /**
+     * 合同利率格式化：入参存小数（0.018），输出百分数（1.8%）。
+     * <p>0.018 → "1.8%"；0.0295 → "2.95%"；null → null。
+     */
+    private String formatContractRate(BigDecimal contractRate) {
+        if (contractRate == null) {
+            return null;
+        }
+        BigDecimal percent = contractRate.multiply(new BigDecimal("100"));
+        return percent.stripTrailingZeros().toPlainString() + "%";
     }
 }

@@ -89,4 +89,7 @@ public class PostReviewParamContext {
 
     @Schema(description = "项目资金投入对比列表（post_review_investment_comparison）")
     private List<PostReviewInvestmentComparison> investmentComparisonList;
+
+    @Schema(description = "贷款合同明细列表（post_review_loan_info）")
+    private List<PostReviewLoanInfo> loanInfoList;
 }
