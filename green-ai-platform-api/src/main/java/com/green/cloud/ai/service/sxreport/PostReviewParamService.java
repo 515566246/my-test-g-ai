@@ -85,4 +85,6 @@ public interface PostReviewParamService {
     PostReviewParamItem calcNewSubstationDesc(PostReviewParamContext ctx);
 
     PostReviewParamItem calcConstructionOperation(PostReviewParamContext ctx);
+
+    PostReviewParamItem calcProjectInvestmentComparison(PostReviewParamContext ctx);
 }

@@ -102,6 +102,7 @@ public class PostReviewParamServiceImpl implements PostReviewParamService {
         // 其他混合参数
         items.add(calcApprovalRecord(ctx));
         items.add(calcInstallationSituationTable(ctx));
+        items.add(calcProjectInvestmentComparison(ctx));
 
         return items;
     }
@@ -894,5 +895,93 @@ public PostReviewParamItem calcScadaDeviceCurveInfo(PostReviewParamContext ctx) 
             return null;
         }
         return String.join("，", parts) + "。";
+    }
+
+    @Override
+    public PostReviewParamItem calcProjectInvestmentComparison(PostReviewParamContext ctx) {
+        List<PostReviewCompletionSettlementReport> reports = ctx.getCompletionSettlementReportList();
+        if (CollUtil.isEmpty(reports)) {
+            return PostReviewParamItem.of("${project_investment_comparison_table}", "项目投资情况对比表", null);
+        }
+        // 一级目录：itemNo 为中文序号（一、二、三…），按中文序号转整数排序
+        List<PostReviewCompletionSettlementReport> firstLevel = reports.stream()
+                .filter(r -> r.getItemNo() != null && r.getItemNo().matches("[一二三四五六七八九十]+"))
+                .sorted(Comparator.comparingInt(r -> chineseSeqToInt(r.getItemNo())))
+                .collect(Collectors.toList());
+        if (firstLevel.isEmpty()) {
+            return PostReviewParamItem.of("${project_investment_comparison_table}", "项目投资情况对比表", null);
+        }
+
+        List<List<Object>> rows = new ArrayList<>(firstLevel.size());
+        int seq = 1;
+        for (PostReviewCompletionSettlementReport r : firstLevel) {
+            BigDecimal approved = r.getApprovedTotal();
+            BigDecimal settlement = r.getSettlementTotal();
+            BigDecimal diff = null;
+            String rateStr = null;
+            if (approved != null && settlement != null) {
+                diff = settlement.subtract(approved);
+                if (approved.compareTo(BigDecimal.ZERO) == 0) {
+                    rateStr = "0.00%";
+                } else {
+                    BigDecimal rate = diff.multiply(new BigDecimal("100"))
+                            .divide(approved, 2, RoundingMode.HALF_UP);
+                    rateStr = rate.toPlainString() + "%";
+                }
+            }
+            String cleanName = r.getItemName() == null ? null
+                    : r.getItemName().replaceFirst("^[一二三四五六七八九十]+[、.．]?\\s*", "");
+            rows.add(Arrays.asList(
+                    seq++,
+                    cleanName,
+                    approved == null ? null : approved.toPlainString(),
+                    settlement == null ? null : settlement.toPlainString(),
+                    diff == null ? null : diff.toPlainString(),
+                    rateStr));
+        }
+
+        Map<String, Object> table = new LinkedHashMap<>();
+        table.put("标题", Arrays.asList("序号", "项目名称", "可研概算①", "工程结算②", "结余费用③=②-①", "结余率③/①"));
+        table.put("数据", rows);
+        return PostReviewParamItem.of("${project_investment_comparison_table}", "项目投资情况对比表",
+                JsonUtils.toJsonString(table));
+    }
+
+    /**
+     * 中文序号转整数：一→1、十→10、十一→11、二十→20 等。
+     * <p>无法解析时返回 Integer.MAX_VALUE（排序时落最后）。
+     */
+    private int chineseSeqToInt(String cn) {
+        if (cn == null || cn.isEmpty()) {
+            return Integer.MAX_VALUE;
+        }
+        String nums = "零一二三四五六七八九";
+        if ("十".equals(cn)) {
+            return 10;
+        }
+        if (cn.startsWith("十")) {
+            int idx = nums.indexOf(cn.charAt(1));
+            return idx < 0 ? Integer.MAX_VALUE : 10 + idx;
+        }
+        if (cn.length() == 1) {
+            int idx = nums.indexOf(cn.charAt(0));
+            return idx < 0 ? Integer.MAX_VALUE : idx;
+        }
+        if (cn.contains("十")) {
+            String[] parts = cn.split("十");
+            if (parts.length == 0 || parts[0].isEmpty()) {
+                return Integer.MAX_VALUE;
+            }
+            int tens = nums.indexOf(parts[0].charAt(0));
+            int ones = 0;
+            if (parts.length > 1 && !parts[1].isEmpty()) {
+                ones = nums.indexOf(parts[1].charAt(0));
+            }
+            if (tens < 0 || ones < 0) {
+                return Integer.MAX_VALUE;
+            }
+            return tens * 10 + ones;
+        }
+        return Integer.MAX_VALUE;
     }
 }
