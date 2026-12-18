@@ -121,4 +121,6 @@ public interface PostReviewParamService {
     PostReviewParamItem calcComprehensivePlantUseRateAnalysis(PostReviewParamContext ctx);
 
     PostReviewParamItem calcMesoscale20yAvgWindSpeedTable(PostReviewParamContext ctx);
+
+    PostReviewParamItem calcWindYearClassification(PostReviewParamContext ctx);
 }

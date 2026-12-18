@@ -131,6 +131,7 @@ public class PostReviewParamServiceImpl implements PostReviewParamService {
         items.add(calcPowerGenerationKValueAnalysis(ctx));
         items.add(calcComprehensivePlantUseRateAnalysis(ctx));
         items.add(calcMesoscale20yAvgWindSpeedTable(ctx));
+        items.add(calcWindYearClassification(ctx));
 
         return items;
     }
@@ -3031,5 +3032,62 @@ private KVReqDTO<Integer> toKvInt(Integer k, BigDecimal v) {
         table.put("数据", rows);
         return PostReviewParamItem.of("${mesoscale_20y_avg_wind_speed_table}",
                 "中尺度20年平均风速表", JsonUtils.toJsonString(table));
+    }
+
+    private static final BigDecimal WIND_YEAR_POS_THRESHOLD = new BigDecimal("0.02");
+    private static final BigDecimal WIND_YEAR_NEG_THRESHOLD = new BigDecimal("-0.02");
+
+    @Override
+    public PostReviewParamItem calcWindYearClassification(PostReviewParamContext ctx) {
+        List<PostReportDeviceProcessData> records = ctx.getProcessDataList();
+        if (CollUtil.isEmpty(records)) {
+            return PostReviewParamItem.of("${wind_year_classification}", "大小风年判定", null);
+        }
+
+        // 1. 优先从已落库的 windYearType 字段读（step5AnalyzeMesoscale 已算好）
+        for (PostReportDeviceProcessData r : records) {
+            if (StrUtil.isNotBlank(r.getWindYearType())) {
+                log.info("[大小风年判定] 复用已落库字段, windYearType={}, postReviewId={}",
+                        r.getWindYearType(), ctx.getPostReviewId());
+                return PostReviewParamItem.of("${wind_year_classification}", "大小风年判定",
+                        r.getWindYearType());
+            }
+        }
+
+        // 2. 兜底：用新公式 (avg20y - samePeriod) / avg20y 重算
+        BigDecimal avg20y = null;
+        BigDecimal samePeriod = null;
+        for (PostReportDeviceProcessData r : records) {
+            if (avg20y == null && r.getMesoAvgWindSpeed20y() != null) {
+                avg20y = r.getMesoAvgWindSpeed20y();
+            }
+            if (samePeriod == null && r.getMesoscaleSamePeriodAvgWindSpeed() != null) {
+                samePeriod = r.getMesoscaleSamePeriodAvgWindSpeed();
+            }
+            if (avg20y != null && samePeriod != null) {
+                break;
+            }
+        }
+        if (avg20y == null || samePeriod == null
+                || avg20y.compareTo(BigDecimal.ZERO) == 0) {
+            log.warn("[大小风年判定] 缺数据无法判定, avg20y={}, samePeriod={}, postReviewId={}",
+                    avg20y, samePeriod, ctx.getPostReviewId());
+            return PostReviewParamItem.of("${wind_year_classification}", "大小风年判定", null);
+        }
+
+        // deviation = (avg20y - samePeriod) / avg20y（小数形式，如 0.03 = 3%）
+        BigDecimal deviation = avg20y.subtract(samePeriod)
+                .divide(avg20y, 6, RoundingMode.HALF_UP);
+        String windYear;
+        if (deviation.compareTo(WIND_YEAR_NEG_THRESHOLD) <= 0) {
+            windYear = "大风年";
+        } else if (deviation.compareTo(WIND_YEAR_POS_THRESHOLD) >= 0) {
+            windYear = "小风年";
+        } else {
+            windYear = "平风年";
+        }
+        log.info("[大小风年判定] 重算, avg20y={}, samePeriod={}, deviation={}, 结论={}",
+                avg20y, samePeriod, deviation, windYear);
+        return PostReviewParamItem.of("${wind_year_classification}", "大小风年判定", windYear);
     }
 }
