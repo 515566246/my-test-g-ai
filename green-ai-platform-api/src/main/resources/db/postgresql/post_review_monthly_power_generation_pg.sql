@@ -20,6 +20,7 @@ CREATE TABLE IF NOT EXISTS post_review_monthly_power_generation (
     transmission_block_loss_power    NUMERIC(16,4),
     peak_shaving_loss_power          NUMERIC(16,4),
     icing_loss_power                 NUMERIC(16,4),
+    companion_stop_loss_power        NUMERIC(16,4),
     deleted                          SMALLINT     DEFAULT 0,
     creator                          VARCHAR(64),
     create_time                      TIMESTAMP(6) DEFAULT pg_systimestamp(),
