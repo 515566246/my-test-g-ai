@@ -111,6 +111,7 @@ public class PostReviewParamServiceImpl implements PostReviewParamService {
         items.add(calcActualLoanContractDetailTable(ctx));
         items.add(calcProjectMainEconomicIndicatorTable(ctx));
         items.add(calcSupportFileTable(ctx));
+        items.add(calcProjectOperationTechIndicatorTable(ctx));
 
         return items;
     }
@@ -1428,5 +1429,200 @@ public PostReviewParamItem calcScadaDeviceCurveInfo(PostReviewParamContext ctx) 
             return no;
         }
         return title + " " + no;
+    }
+
+    @Override
+    public PostReviewParamItem calcProjectOperationTechIndicatorTable(PostReviewParamContext ctx) {
+        List<PostReviewMonthlyPowerGeneration> raw = ctx.getMonthlyPowerList();
+        if (CollUtil.isEmpty(raw)) {
+            return PostReviewParamItem.of("${project_operation_tech_indicator_table}",
+                    "项目运行技术指标一览表", null);
+        }
+
+        // 1. 按月聚合：同月多行（不同 station/scope）累加
+        Map<LocalDate, PostReviewMonthlyPowerGeneration> byMonth = new TreeMap<>();
+        for (PostReviewMonthlyPowerGeneration m : raw) {
+            if (m.getStatMonth() == null) {
+                continue;
+            }
+            PostReviewMonthlyPowerGeneration agg = byMonth.get(m.getStatMonth());
+            if (agg == null) {
+                agg = new PostReviewMonthlyPowerGeneration();
+                agg.setStatMonth(m.getStatMonth());
+                byMonth.put(m.getStatMonth(), agg);
+            }
+            agg.setGenerationPower(safeAdd(agg.getGenerationPower(), m.getGenerationPower()));
+            agg.setOnlinePower(safeAdd(agg.getOnlinePower(), m.getOnlinePower()));
+            agg.setPurchasedPower(safeAdd(agg.getPurchasedPower(), m.getPurchasedPower()));
+        }
+        List<PostReviewMonthlyPowerGeneration> monthly = new ArrayList<>(byMonth.values());
+        if (monthly.isEmpty()) {
+            return PostReviewParamItem.of("${project_operation_tech_indicator_table}",
+                    "项目运行技术指标一览表", null);
+        }
+
+        int monthCount = monthly.size();
+        BigDecimal buildCapacity = ctx.getPostReview() == null
+                ? null : ctx.getPostReview().getBuildCapacity();
+
+        // 2. 按 year-month 分组计算 SCADA 平均风速
+        Map<String, BigDecimal> monthlyAvgWindSpeed = computeMonthlyAvgWindSpeed(ctx);
+
+        // 3. 可研占位值（每月均一致）
+        String reportYearPower = getReportParam(ctx, "${projectSelectedDeviceYearPower}");
+        String reportFullLoadHours = getReportParam(ctx, "${projectSelectedDeviceFullLoadHours}");
+        String reportWindSpeed = getReportParam(ctx, "${hubHeightRevisedAvgWindSpeedDesc}");
+
+        // 4. 逐月组装
+        List<List<Object>> rows = new ArrayList<>();
+        BigDecimal totalGen = BigDecimal.ZERO;
+        BigDecimal totalOnline = BigDecimal.ZERO;
+        BigDecimal totalPurchased = BigDecimal.ZERO;
+        BigDecimal totalWindSpeedSum = BigDecimal.ZERO;
+        int windSpeedCount = 0;
+
+        for (PostReviewMonthlyPowerGeneration m : monthly) {
+            String ym = YM_CN.format(m.getStatMonth());
+            String ymKey = m.getStatMonth().getYear() + "-" + m.getStatMonth().getMonthValue();
+
+            BigDecimal gen = nvlZero(m.getGenerationPower());
+            BigDecimal online = nvlZero(m.getOnlinePower());
+            BigDecimal purchased = nvlZero(m.getPurchasedPower());
+            totalGen = totalGen.add(gen);
+            totalOnline = totalOnline.add(online);
+            totalPurchased = totalPurchased.add(purchased);
+
+            BigDecimal genHours = calcPowerUtilizationHours(gen, buildCapacity, monthCount);
+            BigDecimal onlineHours = calcPowerUtilizationHours(online, buildCapacity, monthCount);
+            BigDecimal windSpeed = monthlyAvgWindSpeed.get(ymKey);
+            if (windSpeed != null) {
+                totalWindSpeedSum = totalWindSpeedSum.add(windSpeed);
+                windSpeedCount++;
+            }
+
+            rows.add(Arrays.asList(
+                    ym,
+                    gen.stripTrailingZeros().toPlainString(),
+                    genHours == null ? null : format1(genHours),
+                    reportYearPower,
+                    reportFullLoadHours,
+                    online.stripTrailingZeros().toPlainString(),
+                    onlineHours == null ? null : format1(onlineHours),
+                    purchased.stripTrailingZeros().toPlainString(),
+                    windSpeed == null ? null : format1(windSpeed),
+                    reportWindSpeed));
+        }
+
+        // 5. 合计行
+        BigDecimal totalGenHours = calcPowerUtilizationHours(totalGen, buildCapacity, monthCount);
+        BigDecimal totalOnlineHours = calcPowerUtilizationHours(totalOnline, buildCapacity, monthCount);
+        BigDecimal totalWindSpeed = windSpeedCount == 0 ? null
+                : totalWindSpeedSum.divide(new BigDecimal(windSpeedCount), 1, RoundingMode.HALF_UP);
+        rows.add(Arrays.asList(
+                "合计",
+                totalGen.stripTrailingZeros().toPlainString(),
+                totalGenHours == null ? null : format1(totalGenHours),
+                reportYearPower,
+                reportFullLoadHours,
+                totalOnline.stripTrailingZeros().toPlainString(),
+                totalOnlineHours == null ? null : format1(totalOnlineHours),
+                totalPurchased.stripTrailingZeros().toPlainString(),
+                totalWindSpeed == null ? null : format1(totalWindSpeed),
+                reportWindSpeed));
+
+        // 6. 返回
+        Map<String, Object> table = new LinkedHashMap<>();
+        table.put("标题", Arrays.asList(
+                "年月", "实际发电量（万kWh）", "实际发电利用小时（h）",
+                "可研上网电量（万kWh）", "可研上网利用小时（h）",
+                "实际上网电量（万kWh）", "实际上网利用小时（h）",
+                "下网电量（万kWh）", "实际风速（m/s）", "可研风速（m/s）"));
+        table.put("数据", rows);
+        return PostReviewParamItem.of("${project_operation_tech_indicator_table}",
+                "项目运行技术指标一览表", JsonUtils.toJsonString(table));
+    }
+
+    /**
+     * 利用小时 = 发电量(万kWh) / 建设容量(MW) / (月数/12) / 1000
+     * <p><b>⚠️ 严格按用户公式实现，保留 1 位小数。</b>
+     * <p>注：万kWh/MW 的单位换算应为 ×10（1万kWh = 10⁴kWh，1MW = 10³kW → 10⁴/10³ = 10 小时）。
+     * 用户给的公式里有 /1000，会让结果偏小 10000 倍；联调时如量级不对，将 {@code .divide(new BigDecimal("1000"))}
+     * 改为 {@code .multiply(new BigDecimal("10"))} 即可。
+     */
+    private BigDecimal calcPowerUtilizationHours(BigDecimal power, BigDecimal capacity, int monthCount) {
+        if (power == null || capacity == null
+                || capacity.compareTo(BigDecimal.ZERO) == 0 || monthCount <= 0) {
+            return null;
+        }
+        BigDecimal factor = new BigDecimal(monthCount)
+                .divide(new BigDecimal("12"), 6, RoundingMode.HALF_UP);
+        return power.divide(capacity, 6, RoundingMode.HALF_UP)
+                .divide(factor, 6, RoundingMode.HALF_UP)
+                .divide(new BigDecimal("1000"), 6, RoundingMode.HALF_UP);
+    }
+
+    /**
+     * 按 year-month 计算 SCADA 平均风速：
+     * 先按 (deviceCode, year-month) 求每风机该月平均风速，再全风机求平均。
+     * <p>返回 key = "yyyy-M"（如 "2025-12"，与 {@code LocalDate.getYear()+"-"+getMonthValue()} 一致）。
+     */
+    private Map<String, BigDecimal> computeMonthlyAvgWindSpeed(PostReviewParamContext ctx) {
+        List<PostReviewDeviceScadaData> data = ctx.getScadaDataList();
+        if (CollUtil.isEmpty(data)) {
+            return Collections.emptyMap();
+        }
+        // deviceMonth[deviceCode|yyyy-M] = [sum, count]
+        Map<String, BigDecimal[]> deviceMonth = new HashMap<>();
+        for (PostReviewDeviceScadaData d : data) {
+            if (d.getDataTime() == null || d.getAvgWindSpeed() == null
+                    || StrUtil.isBlank(d.getDeviceCode())) {
+                continue;
+            }
+            String key = d.getDeviceCode() + "|"
+                    + d.getDataTime().getYear() + "-" + d.getDataTime().getMonthValue();
+            BigDecimal[] arr = deviceMonth.computeIfAbsent(key, k -> new BigDecimal[]{BigDecimal.ZERO, BigDecimal.ZERO});
+            arr[0] = arr[0].add(d.getAvgWindSpeed());
+            arr[1] = arr[1].add(BigDecimal.ONE);
+        }
+        // month[yyyy-M] = [sum of device averages, device count]
+        Map<String, BigDecimal[]> month = new HashMap<>();
+        for (Map.Entry<String, BigDecimal[]> e : deviceMonth.entrySet()) {
+            String[] parts = e.getKey().split("\\|");
+            if (parts.length < 2) {
+                continue;
+            }
+            BigDecimal sum = e.getValue()[0];
+            BigDecimal count = e.getValue()[1];
+            if (count.compareTo(BigDecimal.ZERO) == 0) {
+                continue;
+            }
+            BigDecimal avg = sum.divide(count, 6, RoundingMode.HALF_UP);
+            BigDecimal[] arr = month.computeIfAbsent(parts[1], k -> new BigDecimal[]{BigDecimal.ZERO, BigDecimal.ZERO});
+            arr[0] = arr[0].add(avg);
+            arr[1] = arr[1].add(BigDecimal.ONE);
+        }
+        // 每月的全风机平均（保留 6 位内部精度，最终输出 format1 保留 1 位）
+        Map<String, BigDecimal> result = new HashMap<>();
+        for (Map.Entry<String, BigDecimal[]> e : month.entrySet()) {
+            BigDecimal sum = e.getValue()[0];
+            BigDecimal count = e.getValue()[1];
+            if (count.compareTo(BigDecimal.ZERO) == 0) {
+                continue;
+            }
+            result.put(e.getKey(), sum.divide(count, 6, RoundingMode.HALF_UP));
+        }
+        return result;
+    }
+
+    private BigDecimal safeAdd(BigDecimal a, BigDecimal b) {
+        return nvlZero(a).add(nvlZero(b));
+    }
+
+    private BigDecimal nvlZero(BigDecimal v) {
+        return v == null ? BigDecimal.ZERO : v;
+    }
+
+    private String format1(BigDecimal v) {
+        return v.setScale(1, RoundingMode.HALF_UP).toPlainString();
     }
 }

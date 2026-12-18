@@ -95,4 +95,6 @@ public interface PostReviewParamService {
     PostReviewParamItem calcProjectMainEconomicIndicatorTable(PostReviewParamContext ctx);
 
     PostReviewParamItem calcSupportFileTable(PostReviewParamContext ctx);
+
+    PostReviewParamItem calcProjectOperationTechIndicatorTable(PostReviewParamContext ctx);
 }
