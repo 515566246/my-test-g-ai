@@ -71,4 +71,14 @@ public interface PostReviewParamService {
     // ==================== 陕西项目 ====================
 
     PostReviewParamItem calcConstructionProgress(PostReviewParamContext ctx);
+
+    PostReviewParamItem calcApprovalRecord(PostReviewParamContext ctx);
+
+    PostReviewParamItem calcInstallationSituationTable(PostReviewParamContext ctx);
+
+    PostReviewParamItem calcProjectNameCheck(PostReviewParamContext ctx);
+
+    PostReviewParamItem calcProjectSummary(PostReviewParamContext ctx);
+
+    PostReviewParamItem calcScadaDeviceCurveInfo(PostReviewParamContext ctx);
 }
