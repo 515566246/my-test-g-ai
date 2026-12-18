@@ -107,4 +107,6 @@ public interface PostReviewParamService {
     PostReviewParamItem calcPowerGenerationComparisonChart(PostReviewParamContext ctx);
 
     PostReviewParamItem calcWindTurbineDistanceComparisonTable(PostReviewParamContext ctx);
+
+    PostReviewParamItem calcScadaAvgWindSpeed(PostReviewParamContext ctx);
 }

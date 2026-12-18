@@ -90,6 +90,7 @@ public class PostReviewParamServiceImpl implements PostReviewParamService {
         items.add(calcScadaDeviceModel(ctx));
         items.add(calcScadaWheelDiameter(ctx));
         items.add(calcScadaDeviceCapacity(ctx));
+        items.add(calcScadaAvgWindSpeed(ctx));
         items.add(calcScadaDeviceCurveImageKey(ctx));
         items.add(calcScadaDeviceCurveTableJson(ctx));
         items.add(calcScadaDeviceModelParamTable(ctx));
@@ -2695,5 +2696,42 @@ private KVReqDTO<Integer> toKvInt(Integer k, BigDecimal v) {
         String deviceCode;
         String windSpeed;
         Double nearestDistanceM;
+    }
+
+    @Override
+    public PostReviewParamItem calcScadaAvgWindSpeed(PostReviewParamContext ctx) {
+        List<PostReviewDeviceScadaData> data = ctx.getScadaDataList();
+        if (CollUtil.isEmpty(data)) {
+            return PostReviewParamItem.of("${scada_avg_wind_speed}", "Scada风机平均风速", null);
+        }
+        LocalDate fullStart = ctx.getFullYearStart();
+        LocalDate fullEnd = ctx.getFullYearEnd();
+        boolean filterByFullYear = fullStart != null && fullEnd != null;
+
+        // 完整年区间内、所有风机的所有数据点直接求平均
+        BigDecimal sum = BigDecimal.ZERO;
+        int count = 0;
+        for (PostReviewDeviceScadaData d : data) {
+            if (d.getAvgWindSpeed() == null) {
+                continue;
+            }
+            LocalDateTime t = d.getDataTime();
+            if (filterByFullYear && t != null) {
+                LocalDate date = t.toLocalDate();
+                if (date.isBefore(fullStart) || date.isAfter(fullEnd)) {
+                    continue;
+                }
+            }
+            sum = sum.add(d.getAvgWindSpeed());
+            count++;
+        }
+        if (count == 0) {
+            log.warn("[Scada风机平均风速] 完整年区间内无有效风速数据, fullYear=[{}, {}], postReviewId={}",
+                    fullStart, fullEnd, ctx.getPostReviewId());
+            return PostReviewParamItem.of("${scada_avg_wind_speed}", "Scada风机平均风速", null);
+        }
+        BigDecimal avg = sum.divide(new BigDecimal(count), 2, RoundingMode.HALF_UP);
+        return PostReviewParamItem.of("${scada_avg_wind_speed}", "Scada风机平均风速",
+                avg.toPlainString() + "m/s");
     }
 }
