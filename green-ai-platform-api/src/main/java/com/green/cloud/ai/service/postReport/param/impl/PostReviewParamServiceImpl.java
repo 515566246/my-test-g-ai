@@ -110,6 +110,7 @@ public class PostReviewParamServiceImpl implements PostReviewParamService {
         items.add(calcProjectInvestmentComparisonTable(ctx));
         items.add(calcActualLoanContractDetailTable(ctx));
         items.add(calcProjectMainEconomicIndicatorTable(ctx));
+        items.add(calcSupportFileTable(ctx));
 
         return items;
     }
@@ -1286,5 +1287,146 @@ public PostReviewParamItem calcScadaDeviceCurveInfo(PostReviewParamContext ctx) 
             log.warn("[参数计算] 解析 yearDataJson 失败: {}", StrUtil.sub(yearDataJson, 0, 100), e);
         }
         return result;
+    }
+
+    private static final Map<String, String> STAGE_NAME_MAP = new LinkedHashMap<>();
+    static {
+        STAGE_NAME_MAP.put("立项材料", "前期决策阶段");
+        STAGE_NAME_MAP.put("立项上会", "前期决策阶段");
+        STAGE_NAME_MAP.put("可研材料", "可研评审阶段");
+        STAGE_NAME_MAP.put("可研审查", "可研评审阶段");
+        STAGE_NAME_MAP.put("投决材料", "投资决策阶段");
+        STAGE_NAME_MAP.put("投决上会", "投资决策阶段");
+    }
+
+    /**
+     * 阶段展示顺序：按 STAGE_NAME_MAP 的阶段名顺序；未匹配到的阶段排最后。
+     */
+    private static final List<String> STAGE_ORDER = Arrays.asList(
+            "前期决策阶段", "可研评审阶段", "投资决策阶段");
+
+    /**
+     * 程序名称（fileTypeTag）对应的"有关单位"。
+     * <p>业务映射，可按需调整/补充；未匹配时输出 null。
+     */
+    private static final Map<String, String> RELATED_UNIT_MAP = new LinkedHashMap<>();
+    static {
+        RELATED_UNIT_MAP.put("立项批复", "直属单位");
+        RELATED_UNIT_MAP.put("核准批复", "发改部门");
+        RELATED_UNIT_MAP.put("用地预审", "自然资源部门");
+        RELATED_UNIT_MAP.put("国土意见", "自然资源部门");
+        RELATED_UNIT_MAP.put("水保批复", "水利部门");
+        RELATED_UNIT_MAP.put("环保批复", "生态环境部门");
+        RELATED_UNIT_MAP.put("接入批复", "电网公司");
+        RELATED_UNIT_MAP.put("接入意见", "电网公司");
+        RELATED_UNIT_MAP.put("接入报告", "电网公司");
+        RELATED_UNIT_MAP.put("贷款意向", "金融机构");
+    }
+
+    @Override
+    public PostReviewParamItem calcSupportFileTable(PostReviewParamContext ctx) {
+        Map<String, AiProjectFileRespDTO> files = ctx.getSupportFileMap();
+        if (files == null || files.isEmpty()) {
+            return PostReviewParamItem.of("${support_file_table}", "支持性文件表", null);
+        }
+
+        // 1. 按阶段分组（阶段名 = firstBusinessTitle 映射）
+        Map<String, List<AiProjectFileRespDTO>> byStage = new LinkedHashMap<>();
+        for (AiProjectFileRespDTO f : files.values()) {
+            if (f == null || StrUtil.isBlank(f.getFirstBusinessTitle())) {
+                continue;
+            }
+            String stageName = resolveStageName(f.getFirstBusinessTitle());
+            byStage.computeIfAbsent(stageName, k -> new ArrayList<>()).add(f);
+        }
+        if (byStage.isEmpty()) {
+            return PostReviewParamItem.of("${support_file_table}", "支持性文件表", null);
+        }
+
+        // 2. 阶段排序
+        List<String> orderedStages = new ArrayList<>(byStage.keySet());
+        orderedStages.sort((a, b) -> {
+            int ia = STAGE_ORDER.indexOf(a);
+            int ib = STAGE_ORDER.indexOf(b);
+            if (ia != ib) {
+                return Integer.compare(ia < 0 ? Integer.MAX_VALUE : ia,
+                        ib < 0 ? Integer.MAX_VALUE : ib);
+            }
+            return a.compareTo(b);
+        });
+
+        // 3. 组装表格行
+        List<List<Object>> rows = new ArrayList<>();
+        int seq = 1;
+        for (String stage : orderedStages) {
+            // 阶段标题行
+            rows.add(Arrays.asList("", stage, "", "", "", ""));
+
+            // 阶段内按 obtainDate 升序（null 排最后）
+            List<AiProjectFileRespDTO> stageFiles = byStage.get(stage);
+            stageFiles.sort((a, b) -> {
+                LocalDateTime da = a.getRecognitionContent() == null
+                        ? null : a.getRecognitionContent().getObtainDate();
+                LocalDateTime db = b.getRecognitionContent() == null
+                        ? null : b.getRecognitionContent().getObtainDate();
+                if (da == null && db == null) return 0;
+                if (da == null) return 1;
+                if (db == null) return -1;
+                return da.compareTo(db);
+            });
+
+            for (AiProjectFileRespDTO f : stageFiles) {
+                FileContent c = f.getRecognitionContent();
+                rows.add(Arrays.asList(
+                        seq++,
+                        c == null || c.getObtainDate() == null
+                                ? null : YMD_CN.format(c.getObtainDate()),
+                        f.getFileTypeTag(),
+                        buildFileNameAndNo(c),
+                        c == null ? null : c.getApprovalUnit(),
+                        RELATED_UNIT_MAP.get(f.getFileTypeTag())));
+            }
+        }
+
+        Map<String, Object> table = new LinkedHashMap<>();
+        table.put("标题", Arrays.asList(
+                "序号", "时间", "程序名称", "取得文件名称和文号",
+                "批复单位或承建单位", "有关单位"));
+        table.put("数据", rows);
+        return PostReviewParamItem.of("${support_file_table}", "支持性文件表",
+                JsonUtils.toJsonString(table));
+    }
+
+    /**
+     * 阶段名映射：优先 STAGE_NAME_MAP，未匹配到原样返回。
+     */
+    private String resolveStageName(String firstBusinessTitle) {
+        if (StrUtil.isBlank(firstBusinessTitle)) {
+            return "";
+        }
+        String mapped = STAGE_NAME_MAP.get(firstBusinessTitle.trim());
+        return mapped != null ? mapped : firstBusinessTitle;
+    }
+
+    /**
+     * 组装"取得文件名称和文号"：文件标题 + 文号。
+     * <p>都为空时返回 "/"（如"项目前期立项批复文件"这种没正式文件的场景）。
+     */
+    private String buildFileNameAndNo(FileContent c) {
+        if (c == null) {
+            return null;
+        }
+        String title = StrUtil.blankToDefault(c.getFixedFileTitle(), "");
+        String no = StrUtil.blankToDefault(c.getDispatchNo(), "");
+        if (title.isEmpty() && no.isEmpty()) {
+            return "/";
+        }
+        if (no.isEmpty()) {
+            return title;
+        }
+        if (title.isEmpty()) {
+            return no;
+        }
+        return title + " " + no;
     }
 }
