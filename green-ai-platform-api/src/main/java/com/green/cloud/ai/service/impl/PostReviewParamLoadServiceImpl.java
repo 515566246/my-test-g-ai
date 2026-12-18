@@ -238,14 +238,20 @@ public class PostReviewParamLoadServiceImpl implements PostReviewParamLoadServic
                 postReviewService.listFileDataByType(pid, PostReviewFileEnum.SITE_MONTHLY_POWER_GENERATION.getCode()),
                 PostReviewMonthlyPowerGeneration.class));
 
+        // 竣工结算总表（fileType=1）—— 用于建设运营情况的造价控制
+        ctx.setCompletionSettlementReportList(extractList(
+                postReviewService.listFileDataByType(pid, PostReviewFileEnum.COMPLETION_SETTLEMENT_REPORT.getCode()),
+                PostReviewCompletionSettlementReport.class));
+
         // 过程数据
         ctx.setProcessDataList(postReportDeviceProcessDataService.listByReview(pid));
 
-        log.info("[参数上下文] 后评价数据加载: postReviewId={}, 设备数={}, SCADA条数={}, 月发电量条数={}, 过程数据条数={}",
+        log.info("[参数上下文] 后评价数据加载: postReviewId={}, 设备数={}, SCADA条数={}, 月发电量条数={}, 竣工结算条数={}, 过程数据条数={}",
                 pid,
                 ctx.getDevices() == null ? 0 : ctx.getDevices().size(),
                 ctx.getScadaDataList() == null ? 0 : ctx.getScadaDataList().size(),
                 ctx.getMonthlyPowerList() == null ? 0 : ctx.getMonthlyPowerList().size(),
+                ctx.getCompletionSettlementReportList() == null ? 0 : ctx.getCompletionSettlementReportList().size(),
                 ctx.getProcessDataList() == null ? 0 : ctx.getProcessDataList().size());
     }
 

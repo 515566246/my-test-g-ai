@@ -83,4 +83,7 @@ public class PostReviewParamContext {
 
     @Schema(description = "全场统一完整年区间终点（含）")
     private LocalDate fullYearEnd;
+
+    @Schema(description = "竣工结算总表列表（post_review_completion_settlement_report）")
+    private List<PostReviewCompletionSettlementReport> completionSettlementReportList;
 }

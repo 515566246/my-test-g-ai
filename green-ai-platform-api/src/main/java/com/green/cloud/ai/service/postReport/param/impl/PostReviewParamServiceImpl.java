@@ -97,7 +97,7 @@ public class PostReviewParamServiceImpl implements PostReviewParamService {
         items.add(calcFullYearPeriod(ctx));
 
         // 陕西项目
-        items.add(calcConstructionProgress(ctx));
+        items.add(calcConstructionOperation(ctx));
 
         // 其他混合参数
         items.add(calcApprovalRecord(ctx));
@@ -745,5 +745,141 @@ public class PostReviewParamServiceImpl implements PostReviewParamService {
     private String buildCollectorLineLengthDesc(PostReviewParamContext ctx) {
         String desc = getReportParam(ctx, "${collector_line_length_description}");
         return nullToEmpty(desc);
+    }
+
+    @Override
+    public PostReviewParamItem calcConstructionOperation(PostReviewParamContext ctx) {
+        AiProject project = ctx.getAiProject();
+        if (project == null) {
+            return PostReviewParamItem.of("${construction_operation}", "建设运营情况", null);
+        }
+        String progress = String.format(
+                "建设进度。本项目%s开工建设，%s全容量并网发电，%s转商业运行。",
+                formatYearMonth(project.getProjectConstructionTime()),
+                formatYearMonth(project.getFullCapacityGridDate()),
+                formatYearMonth(project.getCommercialOperationDate()));
+
+        List<PostReviewCompletionSettlementReport> reports = ctx.getCompletionSettlementReportList();
+        BigDecimal approvedTotal = findApprovedTotal(reports);
+        BigDecimal settlementTotal = findSettlementTotal(reports);
+        if (approvedTotal == null || settlementTotal == null) {
+            return PostReviewParamItem.of("${construction_operation}", "建设运营情况",
+                    progress + "\n造价控制。批准概算或竣工结算数据缺失。");
+        }
+
+        BigDecimal diff = approvedTotal.subtract(settlementTotal);
+        BigDecimal rate = approvedTotal.compareTo(BigDecimal.ZERO) == 0
+                ? BigDecimal.ZERO
+                : diff.multiply(new BigDecimal("100")).divide(approvedTotal, 2, RoundingMode.HALF_UP);
+        String diffWord = diff.compareTo(BigDecimal.ZERO) >= 0 ? "结余" : "超出";
+
+        String cost = String.format(
+                "造价控制。本项目财务决算%s万元，较决策投资%s万元%s%s万元，结余率%s％。",
+                settlementTotal.stripTrailingZeros().toPlainString(),
+                approvedTotal.stripTrailingZeros().toPlainString(),
+                diffWord,
+                diff.abs().stripTrailingZeros().toPlainString(),
+                rate.stripTrailingZeros().toPlainString());
+
+        StringBuilder sb = new StringBuilder();
+        sb.append(progress).append("\n").append(cost);
+
+        // 偏差原因：批准概算 == 竣工结算时返回空；不等时列出每大项差额
+        if (diff.compareTo(BigDecimal.ZERO) != 0) {
+            String deviation = buildCostDeviationDesc(reports);
+            if (StrUtil.isNotBlank(deviation)) {
+                sb.append(deviation);
+            }
+        }
+
+        return PostReviewParamItem.of("${construction_operation}", "建设运营情况", sb.toString());
+    }
+
+    /**
+     * 查找总投资（决策投资 / 批准概算）：
+     * 优先 itemName = "工程动态投资" 的行；其次包含 "工程动态投资" 或 "总投资" 的行。
+     */
+    private BigDecimal findApprovedTotal(List<PostReviewCompletionSettlementReport> reports) {
+        if (CollUtil.isEmpty(reports)) {
+            return null;
+        }
+        for (PostReviewCompletionSettlementReport r : reports) {
+            if ("工程动态投资".equals(r.getItemName()) && r.getApprovedTotal() != null) {
+                return r.getApprovedTotal();
+            }
+        }
+        for (PostReviewCompletionSettlementReport r : reports) {
+            String name = r.getItemName();
+            if (name != null
+                    && (name.contains("工程动态投资") || name.contains("总投资"))
+                    && r.getApprovedTotal() != null) {
+                return r.getApprovedTotal();
+            }
+        }
+        return null;
+    }
+
+    /**
+     * 查找财务决算（竣工结算总投资）：
+     * 与 findApprovedTotal 同口径，取同一行的 settlementTotal。
+     */
+    private BigDecimal findSettlementTotal(List<PostReviewCompletionSettlementReport> reports) {
+        if (CollUtil.isEmpty(reports)) {
+            return null;
+        }
+        for (PostReviewCompletionSettlementReport r : reports) {
+            if ("工程动态投资".equals(r.getItemName()) && r.getSettlementTotal() != null) {
+                return r.getSettlementTotal();
+            }
+        }
+        for (PostReviewCompletionSettlementReport r : reports) {
+            String name = r.getItemName();
+            if (name != null
+                    && (name.contains("工程动态投资") || name.contains("总投资"))
+                    && r.getSettlementTotal() != null) {
+                return r.getSettlementTotal();
+            }
+        }
+        return null;
+    }
+
+    /**
+     * 构造偏差原因：对每个中文序号大类，计算批准概算 - 竣工结算的差额，
+     * 差值 > 0 说明结余，< 0 说明超出。
+     * <p>跳过"工程动态投资"/"工程总投资合计"这类总计行。
+     */
+    private String buildCostDeviationDesc(List<PostReviewCompletionSettlementReport> reports) {
+        if (CollUtil.isEmpty(reports)) {
+            return null;
+        }
+        List<String> parts = new ArrayList<>();
+        for (PostReviewCompletionSettlementReport r : reports) {
+            if (r.getItemNo() == null || !r.getItemNo().matches("[一二三四五六七八九十]+")) {
+                continue;
+            }
+            String name = r.getItemName();
+            if (name == null || "工程动态投资".equals(name) || "工程总投资合计".equals(name)) {
+                continue;
+            }
+            if (r.getApprovedTotal() == null || r.getSettlementTotal() == null) {
+                continue;
+            }
+            BigDecimal diff = r.getApprovedTotal().subtract(r.getSettlementTotal());
+            if (diff.compareTo(BigDecimal.ZERO) == 0) {
+                continue;
+            }
+            String cleanName = name.replaceFirst("^[一二三四五六七八九十]+[、.．]?\\s*", "");
+            String amount = diff.compareTo(BigDecimal.ZERO) > 0
+                    ? "结余" + diff.abs().stripTrailingZeros().toPlainString() + "万元"
+                    : "超出" + diff.abs().stripTrailingZeros().toPlainString() + "万元";
+            parts.add(String.format("主要%s部分较决策时%s万元%s",
+                    cleanName,
+                    r.getApprovedTotal().stripTrailingZeros().toPlainString(),
+                    amount));
+        }
+        if (parts.isEmpty()) {
+            return null;
+        }
+        return String.join("，", parts) + "。";
     }
 }
