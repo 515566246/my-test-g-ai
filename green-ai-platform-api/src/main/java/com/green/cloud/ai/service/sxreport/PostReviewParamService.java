@@ -22,6 +22,8 @@ public interface PostReviewParamService {
      */
     List<PostReviewParamItem> calcAll(PostReviewParamCalcReq req);
 
+    PostReviewParamItem calcGenerationForecastValueTable(PostReviewParamContext ctx, LocalDate startMonth, LocalDate endMonth);
+
     // ==================== 可研参数 ====================
 
     PostReviewParamItem calcProjectName(PostReviewParamContext ctx);
