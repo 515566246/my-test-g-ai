@@ -109,6 +109,7 @@ public class PostReviewParamServiceImpl implements PostReviewParamService {
             log.warn("[参数计算] 场区月发电量范围缺失，跳过月发电量相关参数");
         }
         items.add(calcFullYearPeriod(ctx));
+        items.add(calcGenerationForecastValueTable(ctx, startMonth, endMonth));
 
         // 陕西项目
         items.add(calcConstructionOperation(ctx));
@@ -462,6 +463,221 @@ public PostReviewParamItem calcConstructionProgress(PostReviewParamContext ctx) 
                 .filter(m -> !m.getStatMonth().isBefore(startFirst))
                 .filter(m -> !m.getStatMonth().isAfter(endMonth))
                 .collect(Collectors.toList());
+    }
+
+
+    /**
+     * 发电量预测取值表：按本次选定时间段汇总实际数据，并结合可研修正系数测算后续年均上网电量。
+     */
+    public PostReviewParamItem calcGenerationForecastValueTable(PostReviewParamContext ctx,
+                                                                 LocalDate startMonth, LocalDate endMonth) {
+        if (startMonth == null || endMonth == null) {
+            startMonth = ctx.getFullYearStart();
+            endMonth = ctx.getFullYearEnd();
+        }
+        if (startMonth == null || endMonth == null || endMonth.isBefore(startMonth)) {
+            return PostReviewParamItem.of("${发电量预测取值表}", "发电量预测取值表", null);
+        }
+
+        List<PostReviewMonthlyPowerGeneration> monthly = filterForecastMonthlyPower(ctx, startMonth, endMonth);
+        if (CollUtil.isEmpty(monthly)) {
+            return PostReviewParamItem.of("${发电量预测取值表}", "发电量预测取值表", null);
+        }
+
+        BigDecimal generationSum = sumBigDecimal(monthly, PostReviewMonthlyPowerGeneration::getGenerationPower);
+        BigDecimal limitSum = sumBigDecimal(monthly, PostReviewMonthlyPowerGeneration::getLimitLoadPower);
+        BigDecimal lossSum = BigDecimal.ZERO;
+        BigDecimal companionLossSum = BigDecimal.ZERO;
+        for (PostReviewMonthlyPowerGeneration m : monthly) {
+            // 限电已在第3项单独统计，不重复计入故障/自然灾害/维护损失。
+            lossSum = lossSum
+                    .add(nvlZero(m.getPlannedStopLossPower()))
+                    .add(nvlZero(m.getTransmissionBlockLossPower()))
+                    .add(nvlZero(m.getFaultLossPower()))
+                    .add(nvlZero(m.getIcingLossPower()));
+            companionLossSum = companionLossSum.add(nvlZero(m.getCompanionStopLossPower()));
+        }
+
+        BigDecimal limitRate = percentage(limitSum, generationSum);
+        BigDecimal lossRate = percentage(lossSum, generationSum);
+        BigDecimal plantUseRate = averagePlantUseRate(monthly);
+
+        List<PostReportDeviceProcessData> processData = ctx.getProcessDataList() == null
+                ? Collections.emptyList() : ctx.getProcessDataList();
+        List<PostReportDeviceProcessData> belowKDevices = processData.stream()
+                .filter(r -> r.getKRatio() != null)
+                .filter(r -> r.getKRatio().compareTo(K_VALUE_THRESHOLD) <= 0)
+                .collect(Collectors.toList());
+        BigDecimal guaranteeDeficitMwh = BigDecimal.ZERO;
+        for (PostReportDeviceProcessData r : belowKDevices) {
+            guaranteeDeficitMwh = guaranteeDeficitMwh
+                    .add(nvlZero(r.getGuaranteedGeneration()).subtract(nvlZero(r.getConvertedGeneration())));
+        }
+        // 过程数据单位为 MWh，月发电量单位为万kWh，1万kWh = 10MWh。
+        BigDecimal efficiencyIncrease = generationSum.compareTo(BigDecimal.ZERO) == 0
+                ? BigDecimal.ZERO
+                : guaranteeDeficitMwh.divide(new BigDecimal("10"), 8, RoundingMode.HALF_UP)
+                    .divide(generationSum, 8, RoundingMode.HALF_UP)
+                    .multiply(new BigDecimal("100"));
+
+        BigDecimal externalFactor = findReportPercent(ctx,
+                new BigDecimal("98"), "周边风电场影响", "周边风电", "surrounding", "external");
+        BigDecimal otherFactor = findReportPercent(ctx,
+                new BigDecimal("98"), "其他因素影响", "其他因素", "otherfactor", "other_factor");
+
+        BigDecimal onlineRate = new BigDecimal("100").subtract(plantUseRate);
+        BigDecimal forecastOnlinePower = generationSum
+                .multiply(BigDecimal.ONE.subtract(limitRate.divide(new BigDecimal("100"), 10, RoundingMode.HALF_UP)))
+                .multiply(BigDecimal.ONE.subtract(lossRate.divide(new BigDecimal("100"), 10, RoundingMode.HALF_UP)))
+                .multiply(BigDecimal.ONE.add(efficiencyIncrease.divide(new BigDecimal("100"), 10, RoundingMode.HALF_UP)))
+                .multiply(externalFactor.divide(new BigDecimal("100"), 10, RoundingMode.HALF_UP))
+                .multiply(otherFactor.divide(new BigDecimal("100"), 10, RoundingMode.HALF_UP))
+                .multiply(onlineRate.divide(new BigDecimal("100"), 10, RoundingMode.HALF_UP));
+
+        BigDecimal decisionOnlinePower = parseEnergyToWanKwh(
+                getReportParam(ctx, "${projectSelectedDeviceYearPower}"));
+
+        String period = YM_CN.format(startMonth.withDayOfMonth(1)) + "～" + YM_CN.format(endMonth);
+        List<List<Object>> rows = new ArrayList<>();
+        rows.add(Arrays.asList("1", "基础项目发电量",
+                "按" + period + "实际发电量" + formatDecimal(generationSum) + "万千瓦时"));
+        rows.add(Arrays.asList("2", "风速修正情况", buildWindSpeedCorrectionDesc(processData)));
+        rows.add(Arrays.asList("3", "后续弃风电量",
+                period + "实际限电量" + formatDecimal(limitSum) + "万千瓦时，限电比率为"
+                        + formatDecimal(limitRate) + "%，后续弃风电量按照" + formatDecimal(limitRate) + "%考虑。"));
+        rows.add(Arrays.asList("4", "后续故障、自然灾害及维护损失电量",
+                period + "实际整体故障、自然灾害和维护损失电量按" + formatDecimal(lossSum)
+                        + "万千瓦时，损失比例为" + formatDecimal(lossRate)
+                        + "%，后续按照" + formatDecimal(lossRate) + "%考虑损失电量。"));
+        rows.add(Arrays.asList("5", "陪停损失电量",
+                period + "实际陪停损失电量为" + formatDecimal(companionLossSum)
+                        + "万千瓦时，后续按" + formatDecimal(companionLossSum) + "万千瓦时考虑。"));
+        rows.add(Arrays.asList("6", "风机机组效率提升系数",
+                "考虑后续与厂家沟通，提升运行功率不达标的" + belowKDevices.size()
+                        + "台风机的运行效率，按增幅" + formatDecimal(efficiencyIncrease) + "%考虑。"));
+        rows.add(Arrays.asList("7", "外部环境变化系数",
+                "考虑周边风电或光伏项目对风资源的影响，按" + formatDecimal(externalFactor) + "%考虑。"));
+        rows.add(Arrays.asList("8", "其他系数",
+                "考虑其他因素对后续发电量的影响，按" + formatDecimal(otherFactor) + "%考虑。"));
+        rows.add(Arrays.asList("9", "厂用电率",
+                "按" + period + "实际综合厂用电率" + formatDecimal(plantUseRate) + "%考虑。"));
+        rows.add(Arrays.asList("10", "项目后续年均上网电量",
+                formatDecimal(forecastOnlinePower) + "万千瓦时"));
+        rows.add(Arrays.asList("11", "决策年均上网电量",
+                decisionOnlinePower == null ? null : formatDecimal(decisionOnlinePower) + "万千瓦时"));
+
+        Map<String, Object> table = new LinkedHashMap<>();
+        table.put("标题", Arrays.asList("序号", "项目", "取值"));
+        table.put("数据", rows);
+        return PostReviewParamItem.of("${发电量预测取值表}", "发电量预测取值表",
+                JsonUtils.toJsonString(table));
+    }
+
+    /**
+     * 若上传表存在“全场总数据”范围，优先使用该范围，避免把全场汇总行与分场站明细重复累加。
+     */
+    private List<PostReviewMonthlyPowerGeneration> filterForecastMonthlyPower(PostReviewParamContext ctx,
+                                                                               LocalDate startMonth,
+                                                                               LocalDate endMonth) {
+        List<PostReviewMonthlyPowerGeneration> filtered = filterMonthlyPower(ctx, startMonth, endMonth);
+        List<PostReviewMonthlyPowerGeneration> totalRows = filtered.stream()
+                .filter(m -> StrUtil.isNotBlank(m.getDataScope())
+                        && (m.getDataScope().contains("全场总数据") || m.getDataScope().contains("全场合计")))
+                .collect(Collectors.toList());
+        return CollUtil.isNotEmpty(totalRows) ? totalRows : filtered;
+    }
+
+    private BigDecimal percentage(BigDecimal numerator, BigDecimal denominator) {
+        if (denominator == null || denominator.compareTo(BigDecimal.ZERO) == 0) {
+            return BigDecimal.ZERO;
+        }
+        return nvlZero(numerator).multiply(new BigDecimal("100"))
+                .divide(denominator, 4, RoundingMode.HALF_UP);
+    }
+
+    private BigDecimal averagePlantUseRate(List<PostReviewMonthlyPowerGeneration> monthly) {
+        List<BigDecimal> rates = monthly.stream()
+                .map(PostReviewMonthlyPowerGeneration::getPlantUseRate)
+                .filter(Objects::nonNull).collect(Collectors.toList());
+        if (rates.isEmpty()) {
+            return BigDecimal.ZERO;
+        }
+        BigDecimal sum = rates.stream().reduce(BigDecimal.ZERO, BigDecimal::add);
+        return sum.divide(new BigDecimal(rates.size()), 4, RoundingMode.HALF_UP);
+    }
+
+    private BigDecimal findReportPercent(PostReviewParamContext ctx, BigDecimal defaultValue, String... keywords) {
+        Map<String, String> params = ctx.getReportParams();
+        if (params == null || params.isEmpty()) {
+            return defaultValue;
+        }
+        for (Map.Entry<String, String> entry : params.entrySet()) {
+            String key = entry.getKey() == null ? "" : entry.getKey().toLowerCase(Locale.ROOT);
+            boolean matched = false;
+            for (String keyword : keywords) {
+                if (key.contains(keyword.toLowerCase(Locale.ROOT))) {
+                    matched = true;
+                    break;
+                }
+            }
+            if (!matched || StrUtil.isBlank(entry.getValue())) {
+                continue;
+            }
+            BigDecimal value = parseBigDecimalOrNull(entry.getValue().replace("%", "").trim());
+            if (value != null) {
+                return value.abs().compareTo(BigDecimal.ONE) <= 0
+                        ? value.multiply(new BigDecimal("100")) : value;
+            }
+        }
+        return defaultValue;
+    }
+
+    private String buildWindSpeedCorrectionDesc(List<PostReportDeviceProcessData> processData) {
+        if (CollUtil.isEmpty(processData)) {
+            return "未获取到风速修正数据。";
+        }
+        PostReportDeviceProcessData data = processData.stream()
+                .filter(r -> StrUtil.isNotBlank(r.getWindYearType()) || r.getCorrectRatio() != null)
+                .findFirst().orElse(null);
+        if (data == null) {
+            return "未获取到风速修正数据。";
+        }
+        StringBuilder desc = new StringBuilder();
+        if (StrUtil.isNotBlank(data.getWindYearType())) {
+            desc.append("风年判定为").append(data.getWindYearType());
+        }
+        if (data.getCorrectRatio() != null) {
+            if (desc.length() > 0) desc.append("，");
+            desc.append("风速修正系数为").append(formatDecimal(data.getCorrectRatio()
+                    .multiply(new BigDecimal("100")))).append("%");
+        }
+        return desc.length() == 0 ? "未获取到风速修正数据。" : desc.append("。").toString();
+    }
+
+    private BigDecimal parseEnergyToWanKwh(String value) {
+        if (StrUtil.isBlank(value)) {
+            return null;
+        }
+        String cleaned = value.replace(",", "").trim();
+        BigDecimal multiplier = BigDecimal.ONE;
+        if (cleaned.contains("万kWh") || cleaned.contains("万千瓦时") || cleaned.contains("万度")) {
+            cleaned = cleaned.replace("万kWh", "").replace("万千瓦时", "").replace("万度", "");
+        } else if (cleaned.contains("MWh") || cleaned.contains("兆瓦时")) {
+            cleaned = cleaned.replace("MWh", "").replace("兆瓦时", "");
+            multiplier = new BigDecimal("0.1");
+        } else if (cleaned.contains("kWh") || cleaned.contains("千瓦时") || cleaned.endsWith("度")) {
+            cleaned = cleaned.replace("kWh", "").replace("千瓦时", "").replace("度", "");
+            multiplier = new BigDecimal("0.0001");
+        } else if (cleaned.contains("GWh") || cleaned.contains("吉瓦时")) {
+            cleaned = cleaned.replace("GWh", "").replace("吉瓦时", "");
+            multiplier = new BigDecimal("100");
+        }
+        BigDecimal number = parseBigDecimalOrNull(cleaned);
+        return number == null ? null : number.multiply(multiplier);
+    }
+
+    private String formatDecimal(BigDecimal value) {
+        return value == null ? "0" : value.stripTrailingZeros().toPlainString();
     }
 
     private BigDecimal sumBigDecimal(List<PostReviewMonthlyPowerGeneration> list,
