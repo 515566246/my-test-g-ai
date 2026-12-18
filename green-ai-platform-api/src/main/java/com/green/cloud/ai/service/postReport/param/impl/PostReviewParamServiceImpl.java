@@ -498,71 +498,84 @@ public class PostReviewParamServiceImpl implements PostReviewParamService {
         return PostReviewParamItem.of("approval_record", "核准备案情况", template);
     }
 
-    @Override
-    public PostReviewParamItem calcInstallationSituationTable(PostReviewParamContext ctx) {
-        // 投资决策容量：ai_project_report.currentCapacityMw
-        BigDecimal decisionCapacity = ctx.getAiReport() != null
-                ? ctx.getAiReport().getCurrentCapacityMw() : null;
+@Override
+public PostReviewParamItem calcInstallationSituationTable(PostReviewParamContext ctx) {
+    // 投资决策容量：可研报告容量（ai_project_report.currentCapacityMw）
+    BigDecimal decisionCapacity = ctx.getAiReport() != null
+            ? ctx.getAiReport().getCurrentCapacityMw() : null;
 
-        // 核准容量：核准批复的 FileContent.approvedCapacity
-        String approvedCapacityStr = null;
-        if (ctx.getSupportFileMap() != null) {
-            AiProjectFileRespDTO approval = ctx.getSupportFileMap().get("核准批复");
-            if (approval != null && approval.getRecognitionContent() != null) {
-                approvedCapacityStr = approval.getRecognitionContent().getApprovedCapacity();
-            }
+    // 核准容量：核准批复文件解析的容量（FileContent.approvedCapacity，原样取不做单位换算）
+    String approvedCapacityStr = null;
+    if (ctx.getSupportFileMap() != null) {
+        AiProjectFileRespDTO approval = ctx.getSupportFileMap().get("核准批复");
+        if (approval != null && approval.getRecognitionContent() != null) {
+            approvedCapacityStr = approval.getRecognitionContent().getApprovedCapacity();
         }
-
-        // 实际建设容量：post_review.buildCapacity
-        BigDecimal actualCapacity = ctx.getPostReview() != null
-                ? ctx.getPostReview().getBuildCapacity() : null;
-
-        // 主要设备参数：机型库单机容量 + 叶轮直径 + post_review_device.hubHeight 第一个值
-        String deviceDesc = "/";
-        DeviceInfoRespDTO info = ctx.getDeviceInfo();
-        StringBuilder sb = new StringBuilder();
-        if (info != null) {
-            if (info.getDeviceCapacity() != null) {
-                sb.append("单机容量为")
-                        .append(info.getDeviceCapacity().stripTrailingZeros().toPlainString())
-                        .append("MW风机");
-            }
-            if (info.getWheelDiameter() != null) {
-                if (sb.length() > 0) {
-                    sb.append("，");
-                }
-                sb.append("叶轮直径").append(info.getWheelDiameter()).append("m");
-            }
-        }
-        String hubHeight = ctx.getDevices() == null ? null : ctx.getDevices().stream()
-                .map(PostReviewDevice::getHubHeight).filter(Objects::nonNull)
-                .findFirst().map(v -> v.stripTrailingZeros().toPlainString()).orElse(null);
-        if (hubHeight != null) {
-            if (sb.length() > 0) {
-                sb.append("，");
-            }
-            sb.append("轮毂高度").append(hubHeight).append("m");
-        }
-        if (sb.length() > 0) {
-            deviceDesc = sb.toString();
-        }
-
-        Map<String, Object> table = new LinkedHashMap<>();
-        table.put("标题", Arrays.asList(
-                "投资决策容量", "核准容量", "实际建设容量", "装机容量变化的原因", "主要设备参数"));
-        List<Object> row = Arrays.asList(
-                decisionCapacity != null
-                        ? decisionCapacity.stripTrailingZeros().toPlainString() + "MW" : null,
-                StrUtil.isBlank(approvedCapacityStr) ? null : approvedCapacityStr,
-                actualCapacity != null
-                        ? actualCapacity.stripTrailingZeros().toPlainString() + "MW" : null,
-                "/",
-                deviceDesc);
-        table.put("数据", Collections.singletonList(row));
-
-        return PostReviewParamItem.of("installation_situation_table", "装机情况表",
-                JsonUtils.toJsonString(table));
     }
+
+    // 实际建设容量：用户输入容量（post_review.buildCapacity）
+    BigDecimal actualCapacity = ctx.getPostReview() != null
+            ? ctx.getPostReview().getBuildCapacity() : null;
+
+    // 主要设备参数：单机容量 + 台数 + 叶轮直径 + 轮毂高度
+    String deviceDesc = buildMainDeviceParamDesc(ctx);
+
+    Map<String, Object> table = new LinkedHashMap<>();
+    table.put("标题", Arrays.asList(
+            "投资决策容量", "核准容量", "实际建设容量", "装机容量变化的原因", "主要设备参数"));
+    List<Object> row = Arrays.asList(
+            decisionCapacity != null
+                    ? decisionCapacity.stripTrailingZeros().toPlainString() + "MW" : null,
+            StrUtil.isBlank(approvedCapacityStr) ? null : approvedCapacityStr,
+            actualCapacity != null
+                    ? actualCapacity.stripTrailingZeros().toPlainString() + "MW" : null,
+            "/",
+            deviceDesc);
+    table.put("数据", Collections.singletonList(row));
+
+    return PostReviewParamItem.of("${installation_situation_table}", "装机情况表",
+            JsonUtils.toJsonString(table));
+}
+
+/**
+ * 组装"主要设备参数"：单机容量为xxMW风机，xx台，叶轮直径xxm，轮毂高度xxxm。
+ * <p>台数优先取 post_review.actualFanNum（用户输入的实际风机数量），
+ * 为空回退到坐标表设备数；其它字段缺失时跳过该项，全缺时返回 "/"。
+ */
+private String buildMainDeviceParamDesc(PostReviewParamContext ctx) {
+    List<String> parts = new ArrayList<>();
+
+    DeviceInfoRespDTO info = ctx.getDeviceInfo();
+    if (info != null && info.getDeviceCapacity() != null) {
+        parts.add("单机容量为" + info.getDeviceCapacity().stripTrailingZeros().toPlainString() + "MW风机");
+    }
+
+    // 台数：post_review.actualFanNum 优先，回退 devices.size()
+    Integer fanNum = null;
+    if (ctx.getPostReview() != null) {
+        fanNum = ctx.getPostReview().getActualFanNum();
+    }
+    if ((fanNum == null || fanNum <= 0)
+            && ctx.getDevices() != null && !ctx.getDevices().isEmpty()) {
+        fanNum = ctx.getDevices().size();
+    }
+    if (fanNum != null && fanNum > 0) {
+        parts.add(fanNum + "台");
+    }
+
+    if (info != null && info.getWheelDiameter() != null) {
+        parts.add("叶轮直径" + info.getWheelDiameter() + "m");
+    }
+
+    String hubHeight = ctx.getDevices() == null ? null : ctx.getDevices().stream()
+            .map(PostReviewDevice::getHubHeight).filter(Objects::nonNull)
+            .findFirst().map(v -> v.stripTrailingZeros().toPlainString()).orElse(null);
+    if (hubHeight != null) {
+        parts.add("轮毂高度" + hubHeight + "m");
+    }
+
+    return parts.isEmpty() ? "/" : String.join("，", parts);
+}
 
     @Override
     public PostReviewParamItem calcProjectNameCheck(PostReviewParamContext ctx) {
