@@ -126,6 +126,7 @@ public class PostReviewParamServiceImpl implements PostReviewParamService {
         items.add(calcWindSpeedComparisonChart(ctx));
         items.add(calcPowerGenerationComparisonChart(ctx));
         items.add(calcWindTurbineDistanceComparisonTable(ctx));
+        items.add(calcTurbinePowerRatioTable(ctx));
 
         return items;
     }
@@ -2761,5 +2762,53 @@ private KVReqDTO<Integer> toKvInt(Integer k, BigDecimal v) {
         BigDecimal avg = sum.divide(new BigDecimal(count), 2, RoundingMode.HALF_UP);
         return PostReviewParamItem.of("${report_avg_wind_speed}", "可研风机平均风速",
                 avg.toPlainString() + "m/s");
+    }
+
+    @Override
+    public PostReviewParamItem calcTurbinePowerRatioTable(PostReviewParamContext ctx) {
+        List<PostReportDeviceProcessData> records = ctx.getProcessDataList();
+        if (CollUtil.isEmpty(records)) {
+            return PostReviewParamItem.of("${turbine_power_ratio_table}",
+                    "风机实际功率与保证功率对比表", null);
+        }
+
+        // 1. 收集有效记录：deviceCode 非空
+        List<PostReportDeviceProcessData> valid = records.stream()
+                .filter(r -> StrUtil.isNotBlank(r.getDeviceCode()))
+                .collect(Collectors.toList());
+        if (valid.isEmpty()) {
+            return PostReviewParamItem.of("${turbine_power_ratio_table}",
+                    "风机实际功率与保证功率对比表", null);
+        }
+
+        // 2. 按 deviceCode 自然排序（#1, #2, #10 按数字顺序）
+        valid.sort((a, b) -> compareTurbineCode(
+                normalizeTurbineCode(a.getDeviceCode()),
+                normalizeTurbineCode(b.getDeviceCode())));
+
+        // 3. 组装 2 列：机位号 / K值
+        List<List<Object>> rows = new ArrayList<>(valid.size());
+        for (PostReportDeviceProcessData r : valid) {
+            rows.add(Arrays.asList(
+                    r.getDeviceCode(),
+                    formatKRatio(r.getKRatio())));
+        }
+
+        Map<String, Object> table = new LinkedHashMap<>();
+        table.put("标题", Arrays.asList("机位号", "K值"));
+        table.put("数据", rows);
+        return PostReviewParamItem.of("${turbine_power_ratio_table}",
+                "风机实际功率与保证功率对比表", JsonUtils.toJsonString(table));
+    }
+
+    /**
+     * K 值格式化：源字段存百分数值（如 109.08），输出保留 2 位小数 + "%"。
+     * <p>109.08 → "109.08%"；null → null。
+     */
+    private String formatKRatio(BigDecimal kRatio) {
+        if (kRatio == null) {
+            return null;
+        }
+        return kRatio.setScale(2, RoundingMode.HALF_UP).toPlainString() + "%";
     }
 }
