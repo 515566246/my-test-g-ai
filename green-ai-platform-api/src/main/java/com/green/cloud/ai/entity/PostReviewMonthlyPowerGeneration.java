@@ -81,4 +81,7 @@ public class PostReviewMonthlyPowerGeneration extends BaseEntity {
 
     @Schema(description = "覆冰停机损失电量（万kWh）")
     private BigDecimal icingLossPower;
+
+    @Schema(description = "陪停损失电量（万kWh）")
+    private BigDecimal companionStopLossPower;
 }
