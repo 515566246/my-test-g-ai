@@ -117,4 +117,6 @@ public interface PostReviewParamService {
     PostReviewParamItem calcPowerGenerationKValueAnalysis(PostReviewParamContext ctx);
 
     PostReviewParamItem calcBuildCapacity(PostReviewParamContext ctx);
+
+    PostReviewParamItem calcComprehensivePlantUseRateAnalysis(PostReviewParamContext ctx);
 }

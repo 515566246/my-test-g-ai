@@ -129,6 +129,7 @@ public class PostReviewParamServiceImpl implements PostReviewParamService {
         items.add(calcWindTurbineDistanceComparisonTable(ctx));
         items.add(calcTurbinePowerRatioTable(ctx));
         items.add(calcPowerGenerationKValueAnalysis(ctx));
+        items.add(calcComprehensivePlantUseRateAnalysis(ctx));
 
         return items;
     }
@@ -2876,5 +2877,87 @@ private KVReqDTO<Integer> toKvInt(Integer k, BigDecimal v) {
         }
         return PostReviewParamItem.of("${build_capacity}", "建设容量",
                 capacity.stripTrailingZeros().toPlainString() + "MW");
+    }
+
+    @Override
+    public PostReviewParamItem calcComprehensivePlantUseRateAnalysis(PostReviewParamContext ctx) {
+        // 1. 完整年区间过滤月发电量
+        List<PostReviewMonthlyPowerGeneration> monthly = filterMonthlyPower(
+                ctx, ctx.getFullYearStart(), ctx.getFullYearEnd());
+        if (CollUtil.isEmpty(monthly)) {
+            return PostReviewParamItem.of("${comprehensive_plant_use_rate_analysis}",
+                    "综合厂用电率分析", null);
+        }
+
+        // 2. 外购电量 = 用网电量合计
+        BigDecimal purchasedPowerSum = sumBigDecimal(monthly,
+                PostReviewMonthlyPowerGeneration::getPurchasedPower);
+
+        // 3. 综合厂用电率 = 厂用电率平均值（保留 2 位）
+        List<BigDecimal> plantUseRates = monthly.stream()
+                .map(PostReviewMonthlyPowerGeneration::getPlantUseRate)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toList());
+        if (plantUseRates.isEmpty()) {
+            return PostReviewParamItem.of("${comprehensive_plant_use_rate_analysis}",
+                    "综合厂用电率分析", null);
+        }
+        BigDecimal rateSum = plantUseRates.stream().reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal comprehensiveRate = rateSum.divide(
+                new BigDecimal(plantUseRates.size()), 2, RoundingMode.HALF_UP);
+
+        // 4. 可研线损及自用电损耗：若空取 98%
+        String reportLossStr = getReportParam(ctx, "${line_loss_self_use_rate}");
+        BigDecimal reportLossRate;
+        if (StrUtil.isBlank(reportLossStr)) {
+            reportLossRate = new BigDecimal("98");
+        } else {
+            String cleaned = reportLossStr.replace("%", "").trim();
+            reportLossRate = parseBigDecimalOrNull(cleaned);
+            if (reportLossRate == null) {
+                reportLossRate = new BigDecimal("98");
+            }
+        }
+
+        // 5. 可研综合厂用电率 = (可研年上网电量 * 可研线损%/100 + 外购电量) * 100 / 可研年上网电量
+        BigDecimal yearPower = parseBigDecimalOrNull(
+                getReportParam(ctx, "${projectSelectedDeviceYearPower}"));
+        BigDecimal reportComprehensiveRate = null;
+        if (yearPower != null && yearPower.compareTo(BigDecimal.ZERO) > 0) {
+            reportComprehensiveRate = yearPower
+                    .multiply(reportLossRate).divide(new BigDecimal("100"), 6, RoundingMode.HALF_UP)
+                    .add(purchasedPowerSum)
+                    .multiply(new BigDecimal("100"))
+                    .divide(yearPower, 2, RoundingMode.HALF_UP);
+        }
+
+        // 6. 外购电量文案：>0 时前缀"叠加外购电量XX万kwh，"，否则空
+        String purchasedDesc = purchasedPowerSum.compareTo(BigDecimal.ZERO) > 0
+                ? "叠加外购电量" + purchasedPowerSum.stripTrailingZeros().toPlainString() + "万kwh，"
+                : "";
+
+        // 7. 判断结论
+        String conclusion;
+        if (reportComprehensiveRate == null) {
+            conclusion = "";
+        } else if (comprehensiveRate.compareTo(reportComprehensiveRate) <= 0) {
+            conclusion = "本项目综合厂用电率在可研参考范围内。";
+        } else {
+            conclusion = "本项目综合厂用电率超出可研估算范围。";
+        }
+
+        // 8. 拼装
+        String template = String.format(
+                "结合项目已运行年数据，本项目综合厂用电率为%s%%，投资决策可研线损及自用电损耗为%s%%，%s综合厂用电率为%s%%。%s",
+                comprehensiveRate.stripTrailingZeros().toPlainString(),
+                reportLossRate.stripTrailingZeros().toPlainString(),
+                purchasedDesc,
+                reportComprehensiveRate == null
+                        ? "—"
+                        : reportComprehensiveRate.stripTrailingZeros().toPlainString(),
+                conclusion);
+
+        return PostReviewParamItem.of("${comprehensive_plant_use_rate_analysis}",
+                "综合厂用电率分析", template);
     }
 }
