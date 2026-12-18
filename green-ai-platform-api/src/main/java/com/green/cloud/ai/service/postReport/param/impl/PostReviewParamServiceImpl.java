@@ -272,147 +272,147 @@ public class PostReviewParamServiceImpl implements PostReviewParamService {
                 JsonUtils.toJsonString(map));
     }
 
-    @Override
-    public PostReviewParamItem calcScadaDeviceModelParamTable(PostReviewParamContext ctx) {
-        DeviceInfoRespDTO info = ctx.getDeviceInfo();
-        if (info == null) {
-            return PostReviewParamItem.of("scada_device_model_param_table", "Scada机型参数表", null);
-        }
-        String modelName = StrUtil.isNotBlank(info.getDeviceModel()) ? info.getDeviceModel() : info.getDeviceCode();
-        // 推荐轮毂高度：取 post_review_device 的 hubHeight 第一个值；无则用 lowestHubHeight 兜底
-        String hubHeight = ctx.getDevices() == null ? null : ctx.getDevices().stream()
-                .map(PostReviewDevice::getHubHeight).filter(Objects::nonNull)
-                .findFirst().map(v -> v.stripTrailingZeros().toPlainString()).orElse(null);
-        if (hubHeight == null && info.getLowestHubHeight() != null) {
-            hubHeight = String.valueOf(info.getLowestHubHeight());
-        }
-        String powerMode = info.getPowerType() != null && info.getPowerType() == 1 ? "变速变桨" : null;
-
-        List<List<Object>> rows = new ArrayList<>();
-        rows.add(Arrays.asList("风机制造商", "/", info.getManufacturer(), "投运项目"));
-        rows.add(Arrays.asList("额定功率", "kW", info.getRatedPower(), "投运项目"));
-        rows.add(Arrays.asList("叶轮直径", "m", info.getWheelDiameter(), "投运项目"));
-        rows.add(Arrays.asList("推荐轮毂高度", "m", hubHeight, "投运项目"));
-        rows.add(Arrays.asList("切入风速", "m/s", info.getCutInWindSpeed(), "投运项目"));
-        rows.add(Arrays.asList("额定风速", "m/s", info.getRatedWindSpeed(), "投运项目"));
-        rows.add(Arrays.asList("切出风速", "m/s", info.getCutoutWindSpeed(), "投运项目"));
-        rows.add(Arrays.asList("IEC安全等级", "/", info.getAuthLevel(), "投运项目"));
-        rows.add(Arrays.asList("功率调节方式", "/", powerMode, "投运项目"));
-
-        Map<String, Object> table = new LinkedHashMap<>();
-        table.put("型号", modelName);
-        table.put("标题", Arrays.asList("参数", "单位", modelName, "备注"));
-        table.put("数据", rows);
-        return PostReviewParamItem.of("scada_device_model_param_table", "Scada机型参数表",
-                JsonUtils.toJsonString(table));
+@Override
+public PostReviewParamItem calcScadaDeviceModelParamTable(PostReviewParamContext ctx) {
+    DeviceInfoRespDTO info = ctx.getDeviceInfo();
+    if (info == null) {
+        return PostReviewParamItem.of("${scada_device_model_param_table}", "Scada机型参数表", null);
     }
+    String modelName = StrUtil.isNotBlank(info.getDeviceModel()) ? info.getDeviceModel() : info.getDeviceCode();
+    // 推荐轮毂高度：取 post_review_device 的 hubHeight 第一个值；无则用 lowestHubHeight 兜底
+    String hubHeight = ctx.getDevices() == null ? null : ctx.getDevices().stream()
+            .map(PostReviewDevice::getHubHeight).filter(Objects::nonNull)
+            .findFirst().map(v -> v.stripTrailingZeros().toPlainString()).orElse(null);
+    if (hubHeight == null && info.getLowestHubHeight() != null) {
+        hubHeight = String.valueOf(info.getLowestHubHeight());
+    }
+    String powerMode = info.getPowerType() != null && info.getPowerType() == 1 ? "变速变桨" : null;
+
+    List<List<Object>> rows = new ArrayList<>();
+    rows.add(Arrays.asList("风机制造商", "/", info.getManufacturer(), "投运项目"));
+    rows.add(Arrays.asList("额定功率", "kW", info.getRatedPower(), "投运项目"));
+    rows.add(Arrays.asList("叶轮直径", "m", info.getWheelDiameter(), "投运项目"));
+    rows.add(Arrays.asList("推荐轮毂高度", "m", hubHeight, "投运项目"));
+    rows.add(Arrays.asList("切入风速", "m/s", info.getCutInWindSpeed(), "投运项目"));
+    rows.add(Arrays.asList("额定风速", "m/s", info.getRatedWindSpeed(), "投运项目"));
+    rows.add(Arrays.asList("切出风速", "m/s", info.getCutoutWindSpeed(), "投运项目"));
+    rows.add(Arrays.asList("IEC安全等级", "/", info.getAuthLevel(), "投运项目"));
+    rows.add(Arrays.asList("功率调节方式", "/", powerMode, "投运项目"));
+
+    Map<String, Object> table = new LinkedHashMap<>();
+    table.put("型号", modelName);
+    table.put("标题", Arrays.asList("参数", "单位", modelName, "备注"));
+    table.put("数据", rows);
+    return PostReviewParamItem.of("${scada_device_model_param_table}", "Scada机型参数表",
+            JsonUtils.toJsonString(table));
+}
 
     // ==================== 场区月发电量参数 ====================
 
-    @Override
-    public PostReviewParamItem calcScadaYearOnlinePower(PostReviewParamContext ctx, LocalDate startMonth, LocalDate endMonth) {
-        BigDecimal sum = sumBigDecimal(filterMonthlyPower(ctx, startMonth, endMonth),
-                PostReviewMonthlyPowerGeneration::getOnlinePower);
-        return PostReviewParamItem.of("scada_year_online_power", "Scada年上网电量",
-                sum.stripTrailingZeros().toPlainString() + "万kWh");
+@Override
+public PostReviewParamItem calcScadaYearOnlinePower(PostReviewParamContext ctx, LocalDate startMonth, LocalDate endMonth) {
+    BigDecimal sum = sumBigDecimal(filterMonthlyPower(ctx, startMonth, endMonth),
+            PostReviewMonthlyPowerGeneration::getOnlinePower);
+    return PostReviewParamItem.of("${scada_year_online_power}", "Scada年上网电量",
+            sum.stripTrailingZeros().toPlainString() + "万kWh");
+}
+
+@Override
+public PostReviewParamItem calcPowerLossDetail(PostReviewParamContext ctx, LocalDate startMonth, LocalDate endMonth) {
+    List<PostReviewMonthlyPowerGeneration> filtered = filterMonthlyPower(ctx, startMonth, endMonth);
+    BigDecimal genSum = sumBigDecimal(filtered, PostReviewMonthlyPowerGeneration::getGenerationPower);
+    BigDecimal lossSum = sumBigDecimal(filtered, PostReviewMonthlyPowerGeneration::getLossPower);
+    BigDecimal lossRate = genSum.compareTo(BigDecimal.ZERO) == 0 ? BigDecimal.ZERO
+            : lossSum.multiply(new BigDecimal("100")).divide(genSum, 2, RoundingMode.HALF_UP);
+    BigDecimal planned = sumBigDecimal(filtered, PostReviewMonthlyPowerGeneration::getPlannedStopLossPower);
+    BigDecimal fault = sumBigDecimal(filtered, PostReviewMonthlyPowerGeneration::getFaultLossPower);
+    BigDecimal icing = sumBigDecimal(filtered, PostReviewMonthlyPowerGeneration::getIcingLossPower);
+    BigDecimal peak = sumBigDecimal(filtered, PostReviewMonthlyPowerGeneration::getPeakShavingLossPower);
+    BigDecimal availability = new BigDecimal("100").subtract(lossRate);
+    BigDecimal lossDeviation = availability.subtract(lossRate).abs();
+
+    String template = String.format(
+            "本项目代表年电量损失总量为%s万kwh、损失占比%s%%。具体分为：%n" +
+                    "①预防性维护停机损失电量为%s万kwh：%n" +
+                    "②陪停损失电量：待定%n" +
+                    "③故障损失电量为%s万kwh：%n" +
+                    "④自然灾害损失电量为%s万kwh：%n" +
+                    "⑤限电损失电量为%s万kwh：%n" +
+                    "与投资决策值对比，风机可利用率为%s%%，电量损失偏差为%s%%。",
+            lossSum.stripTrailingZeros().toPlainString(),
+            lossRate.stripTrailingZeros().toPlainString(),
+            planned.stripTrailingZeros().toPlainString(),
+            fault.stripTrailingZeros().toPlainString(),
+            icing.stripTrailingZeros().toPlainString(),
+            peak.stripTrailingZeros().toPlainString(),
+            availability.stripTrailingZeros().toPlainString(),
+            lossDeviation.stripTrailingZeros().toPlainString());
+
+    return PostReviewParamItem.of("${power_loss_detail}", "发电量损失情况", template);
+}
+
+@Override
+public PostReviewParamItem calcScadaEquivalentFullLoadHours(PostReviewParamContext ctx, LocalDate startMonth, LocalDate endMonth) {
+    BigDecimal sum = sumBigDecimal(filterMonthlyPower(ctx, startMonth, endMonth),
+            PostReviewMonthlyPowerGeneration::getOnlinePower);
+    BigDecimal capacity = ctx.getPostReview() == null ? null : ctx.getPostReview().getBuildCapacity();
+    if (capacity == null || capacity.compareTo(BigDecimal.ZERO) == 0) {
+        return PostReviewParamItem.of("${scada_equivalent_full_load_hours}", "Scada等效满负荷小时数", null);
     }
+    BigDecimal hours = sum.divide(capacity, 1, RoundingMode.HALF_UP);
+    return PostReviewParamItem.of("${scada_equivalent_full_load_hours}", "Scada等效满负荷小时数",
+            hours.stripTrailingZeros().toPlainString() + "小时");
+}
 
-    @Override
-    public PostReviewParamItem calcPowerLossDetail(PostReviewParamContext ctx, LocalDate startMonth, LocalDate endMonth) {
-        List<PostReviewMonthlyPowerGeneration> filtered = filterMonthlyPower(ctx, startMonth, endMonth);
-        BigDecimal genSum = sumBigDecimal(filtered, PostReviewMonthlyPowerGeneration::getGenerationPower);
-        BigDecimal lossSum = sumBigDecimal(filtered, PostReviewMonthlyPowerGeneration::getLossPower);
-        BigDecimal lossRate = genSum.compareTo(BigDecimal.ZERO) == 0 ? BigDecimal.ZERO
-                : lossSum.multiply(new BigDecimal("100")).divide(genSum, 2, RoundingMode.HALF_UP);
-        BigDecimal planned = sumBigDecimal(filtered, PostReviewMonthlyPowerGeneration::getPlannedStopLossPower);
-        BigDecimal fault = sumBigDecimal(filtered, PostReviewMonthlyPowerGeneration::getFaultLossPower);
-        BigDecimal icing = sumBigDecimal(filtered, PostReviewMonthlyPowerGeneration::getIcingLossPower);
-        BigDecimal peak = sumBigDecimal(filtered, PostReviewMonthlyPowerGeneration::getPeakShavingLossPower);
-        BigDecimal availability = new BigDecimal("100").subtract(lossRate);
-        BigDecimal lossDeviation = availability.subtract(lossRate).abs();
+@Override
+public PostReviewParamItem calcActualLimitedPower(PostReviewParamContext ctx, LocalDate startMonth, LocalDate endMonth) {
+    BigDecimal sum = sumBigDecimal(filterMonthlyPower(ctx, startMonth, endMonth),
+            PostReviewMonthlyPowerGeneration::getLimitLoadPower);
+    return PostReviewParamItem.of("${actual_limited_power}", "实际运行限电量",
+            sum.stripTrailingZeros().toPlainString() + "万kWh");
+}
 
-        String template = String.format(
-                "本项目代表年电量损失总量为%s万kwh、损失占比%s%%。具体分为：%n" +
-                        "①预防性维护停机损失电量为%s万kwh：%n" +
-                        "②陪停损失电量：待定%n" +
-                        "③故障损失电量为%s万kwh：%n" +
-                        "④自然灾害损失电量为%s万kwh：%n" +
-                        "⑤限电损失电量为%s万kwh：%n" +
-                        "与投资决策值对比，风机可利用率为%s%%，电量损失偏差为%s%%。",
-                lossSum.stripTrailingZeros().toPlainString(),
-                lossRate.stripTrailingZeros().toPlainString(),
-                planned.stripTrailingZeros().toPlainString(),
-                fault.stripTrailingZeros().toPlainString(),
-                icing.stripTrailingZeros().toPlainString(),
-                peak.stripTrailingZeros().toPlainString(),
-                availability.stripTrailingZeros().toPlainString(),
-                lossDeviation.stripTrailingZeros().toPlainString());
-
-        return PostReviewParamItem.of("power_loss_detail", "发电量损失情况", template);
+@Override
+public PostReviewParamItem calcProjectUtilizationHours(PostReviewParamContext ctx, LocalDate startMonth, LocalDate endMonth) {
+    List<PostReviewMonthlyPowerGeneration> filtered = filterMonthlyPower(ctx, startMonth, endMonth);
+    BigDecimal onlineSum = sumBigDecimal(filtered, PostReviewMonthlyPowerGeneration::getOnlinePower);
+    BigDecimal limitSum = sumBigDecimal(filtered, PostReviewMonthlyPowerGeneration::getLimitLoadPower);
+    BigDecimal capacity = ctx.getPostReview() == null ? null : ctx.getPostReview().getBuildCapacity();
+    if (capacity == null || capacity.compareTo(BigDecimal.ZERO) == 0) {
+        return PostReviewParamItem.of("${project_utilization_hours}", "项目利用小时数", null);
     }
+    BigDecimal hours = onlineSum.add(limitSum)
+            .divide(capacity, 4, RoundingMode.HALF_UP)
+            .divide(new BigDecimal("1000"), 4, RoundingMode.HALF_UP);
+    return PostReviewParamItem.of("${project_utilization_hours}", "项目利用小时数",
+            hours.stripTrailingZeros().toPlainString() + "小时");
+}
 
-    @Override
-    public PostReviewParamItem calcScadaEquivalentFullLoadHours(PostReviewParamContext ctx, LocalDate startMonth, LocalDate endMonth) {
-        BigDecimal sum = sumBigDecimal(filterMonthlyPower(ctx, startMonth, endMonth),
-                PostReviewMonthlyPowerGeneration::getOnlinePower);
-        BigDecimal capacity = ctx.getPostReview() == null ? null : ctx.getPostReview().getBuildCapacity();
-        if (capacity == null || capacity.compareTo(BigDecimal.ZERO) == 0) {
-            return PostReviewParamItem.of("scada_equivalent_full_load_hours", "Scada等效满负荷小时数", null);
-        }
-        BigDecimal hours = sum.divide(capacity, 1, RoundingMode.HALF_UP);
-        return PostReviewParamItem.of("scada_equivalent_full_load_hours", "Scada等效满负荷小时数",
-                hours.stripTrailingZeros().toPlainString() + "小时");
+@Override
+public PostReviewParamItem calcFullYearPeriod(PostReviewParamContext ctx) {
+    LocalDate start = ctx.getFullYearStart();
+    LocalDate end = ctx.getFullYearEnd();
+    if (start == null || end == null) {
+        return PostReviewParamItem.of("${full_year_period}", "截取完整年周期", null);
     }
-
-    @Override
-    public PostReviewParamItem calcActualLimitedPower(PostReviewParamContext ctx, LocalDate startMonth, LocalDate endMonth) {
-        BigDecimal sum = sumBigDecimal(filterMonthlyPower(ctx, startMonth, endMonth),
-                PostReviewMonthlyPowerGeneration::getLimitLoadPower);
-        return PostReviewParamItem.of("actual_limited_power", "实际运行限电量",
-                sum.stripTrailingZeros().toPlainString() + "万kWh");
-    }
-
-    @Override
-    public PostReviewParamItem calcProjectUtilizationHours(PostReviewParamContext ctx, LocalDate startMonth, LocalDate endMonth) {
-        List<PostReviewMonthlyPowerGeneration> filtered = filterMonthlyPower(ctx, startMonth, endMonth);
-        BigDecimal onlineSum = sumBigDecimal(filtered, PostReviewMonthlyPowerGeneration::getOnlinePower);
-        BigDecimal limitSum = sumBigDecimal(filtered, PostReviewMonthlyPowerGeneration::getLimitLoadPower);
-        BigDecimal capacity = ctx.getPostReview() == null ? null : ctx.getPostReview().getBuildCapacity();
-        if (capacity == null || capacity.compareTo(BigDecimal.ZERO) == 0) {
-            return PostReviewParamItem.of("project_utilization_hours", "项目利用小时数", null);
-        }
-        BigDecimal hours = onlineSum.add(limitSum)
-                .divide(capacity, 4, RoundingMode.HALF_UP)
-                .divide(new BigDecimal("1000"), 4, RoundingMode.HALF_UP);
-        return PostReviewParamItem.of("project_utilization_hours", "项目利用小时数",
-                hours.stripTrailingZeros().toPlainString() + "小时");
-    }
-
-    @Override
-    public PostReviewParamItem calcFullYearPeriod(PostReviewParamContext ctx) {
-        LocalDate start = ctx.getFullYearStart();
-        LocalDate end = ctx.getFullYearEnd();
-        if (start == null || end == null) {
-            return PostReviewParamItem.of("full_year_period", "截取完整年周期", null);
-        }
-        return PostReviewParamItem.of("full_year_period", "截取完整年周期",
-                YMD_CN.format(start) + "～" + YMD_CN.format(end));
-    }
+    return PostReviewParamItem.of("${full_year_period}", "截取完整年周期",
+            YMD_CN.format(start) + "～" + YMD_CN.format(end));
+}
 
     // ==================== 陕西项目 ====================
 
-    @Override
-    public PostReviewParamItem calcConstructionProgress(PostReviewParamContext ctx) {
-        AiProject project = ctx.getAiProject();
-        if (project == null) {
-            return PostReviewParamItem.of("construction_progress", "建设进度", null);
-        }
-        String template = String.format("本项目%s开工建设，%s全容量并网发电，%s转商业运行。",
-                formatYearMonth(project.getProjectConstructionTime()),
-                formatYearMonth(project.getFullCapacityGridDate()),
-                formatYearMonth(project.getCommercialOperationDate()));
-        return PostReviewParamItem.of("construction_progress", "建设进度", template);
+@Override
+public PostReviewParamItem calcConstructionProgress(PostReviewParamContext ctx) {
+    AiProject project = ctx.getAiProject();
+    if (project == null) {
+        return PostReviewParamItem.of("${construction_progress}", "建设进度", null);
     }
+    String template = String.format("本项目%s开工建设，%s全容量并网发电，%s转商业运行。",
+            formatYearMonth(project.getProjectConstructionTime()),
+            formatYearMonth(project.getFullCapacityGridDate()),
+            formatYearMonth(project.getCommercialOperationDate()));
+    return PostReviewParamItem.of("${construction_progress}", "建设进度", template);
+}
 
     // ==================== 辅助方法 ====================
 
@@ -456,47 +456,47 @@ public class PostReviewParamServiceImpl implements PostReviewParamService {
         return time == null ? "待定" : YM_CN.format(time);
     }
 
-    @Override
-    public PostReviewParamItem calcApprovalRecord(PostReviewParamContext ctx) {
-        Map<String, AiProjectFileRespDTO> files = ctx.getSupportFileMap();
-        if (files == null || files.isEmpty()) {
-            return PostReviewParamItem.of("approval_record", "核准备案情况", null);
-        }
-
-        // 核准批复：批准单位 + 文号 + 取得时间
-        String approvalPart = "";
-        AiProjectFileRespDTO approval = files.get("核准批复");
-        FileContent approvalContent = approval != null ? approval.getRecognitionContent() : null;
-        if (approvalContent != null) {
-            String obtainDate = formatYearMonth(approvalContent.getObtainDate());
-            String unit = StrUtil.blankToDefault(approvalContent.getApprovalUnit(), "");
-            String no = StrUtil.blankToDefault(approvalContent.getDispatchNo(), "");
-            approvalPart = String.format("%s，取得%s印发的%s核准批复文件", obtainDate, unit, no);
-        }
-
-        // 立项批复：文号 + 取得时间（陕西公司批复，固定文案）
-        String initiationPart = "";
-        AiProjectFileRespDTO initiation = files.get("立项批复");
-        FileContent initiationContent = initiation != null ? initiation.getRecognitionContent() : null;
-        if (initiationContent != null) {
-            String obtainDate = formatYearMonth(initiationContent.getObtainDate());
-            String no = StrUtil.blankToDefault(initiationContent.getDispatchNo(), "");
-            initiationPart = String.format("%s，陕西公司批复立项%s", obtainDate, no);
-        }
-
-        String template;
-        if (approvalPart.isEmpty() && initiationPart.isEmpty()) {
-            template = null;
-        } else if (approvalPart.isEmpty()) {
-            template = initiationPart;
-        } else if (initiationPart.isEmpty()) {
-            template = approvalPart;
-        } else {
-            template = approvalPart + "；" + initiationPart;
-        }
-
-        return PostReviewParamItem.of("approval_record", "核准备案情况", template);
+@Override
+public PostReviewParamItem calcApprovalRecord(PostReviewParamContext ctx) {
+    Map<String, AiProjectFileRespDTO> files = ctx.getSupportFileMap();
+    if (files == null || files.isEmpty()) {
+        return PostReviewParamItem.of("${approval_record}", "核准备案情况", null);
     }
+
+    // 核准批复：批准单位 + 文号 + 取得时间
+    String approvalPart = "";
+    AiProjectFileRespDTO approval = files.get("核准批复");
+    FileContent approvalContent = approval != null ? approval.getRecognitionContent() : null;
+    if (approvalContent != null) {
+        String obtainDate = formatYearMonth(approvalContent.getObtainDate());
+        String unit = StrUtil.blankToDefault(approvalContent.getApprovalUnit(), "");
+        String no = StrUtil.blankToDefault(approvalContent.getDispatchNo(), "");
+        approvalPart = String.format("%s，取得%s印发的%s核准批复文件", obtainDate, unit, no);
+    }
+
+    // 立项批复：文号 + 取得时间（陕西公司批复，固定文案）
+    String initiationPart = "";
+    AiProjectFileRespDTO initiation = files.get("立项批复");
+    FileContent initiationContent = initiation != null ? initiation.getRecognitionContent() : null;
+    if (initiationContent != null) {
+        String obtainDate = formatYearMonth(initiationContent.getObtainDate());
+        String no = StrUtil.blankToDefault(initiationContent.getDispatchNo(), "");
+        initiationPart = String.format("%s，陕西公司批复立项%s", obtainDate, no);
+    }
+
+    String template;
+    if (approvalPart.isEmpty() && initiationPart.isEmpty()) {
+        template = null;
+    } else if (approvalPart.isEmpty()) {
+        template = initiationPart;
+    } else if (initiationPart.isEmpty()) {
+        template = approvalPart;
+    } else {
+        template = approvalPart + "；" + initiationPart;
+    }
+
+    return PostReviewParamItem.of("${approval_record}", "核准备案情况", template);
+}
 
 @Override
 public PostReviewParamItem calcInstallationSituationTable(PostReviewParamContext ctx) {
@@ -577,83 +577,83 @@ private String buildMainDeviceParamDesc(PostReviewParamContext ctx) {
     return parts.isEmpty() ? "/" : String.join("，", parts);
 }
 
-    @Override
-    public PostReviewParamItem calcProjectNameCheck(PostReviewParamContext ctx) {
-        String projectName = getReportParam(ctx, "${project_name}");
-        if (StrUtil.isBlank(projectName)) {
-            return PostReviewParamItem.of("project_name_check", "项目名称校验", null);
-        }
-        // 规则：开头为 陕西/陕西省/华电/县区名称，结尾为 数字+容量（万千瓦/兆瓦/MW）
-        boolean valid = projectName.trim().matches(
-                "^(陕西省?|华电|[^\\s]{2,8}(?:县|区)).*(\\d+(?:\\.\\d+)?)(万千瓦|兆瓦|MW|Mw|mw)$");
-        String template;
-        if (valid) {
-            template = String.format(
-                    "前期立项阶段，本项目名称【%s】按照前期立项阶段“电力项目前期工作管理办法附件2”的要求，" +
-                            "按照（省级名称）+华电+（地市名称）或县名称+典型名称+项目期数+项目建设规模+项目性质进行命名，" +
-                            "并在后续建设条件落实、前期计划、投资决策、投资计划等各阶段工作中应保持项目名称统一。",
-                    projectName);
-        } else {
-            template = String.format(
-                    "投资决策阶段本项目名称【%s】未按照（省级名称）+华电+（地市名称）或县名称+典型名称+项目期数+项目建设规模+项目性质进行命名，" +
-                            "请落实名称，并在后续建设条件落实、前期计划、投资决策、投资计划等各阶段工作中应保持项目名称统一。",
-                    projectName);
-        }
-        return PostReviewParamItem.of("project_name_check", "项目名称校验", template);
+@Override
+public PostReviewParamItem calcProjectNameCheck(PostReviewParamContext ctx) {
+    String projectName = getReportParam(ctx, "${project_name}");
+    if (StrUtil.isBlank(projectName)) {
+        return PostReviewParamItem.of("${project_name_check}", "项目名称校验", null);
     }
+    // 规则：开头为 陕西/陕西省/华电/县区名称，结尾为 数字+容量（万千瓦/兆瓦/MW）
+    boolean valid = projectName.trim().matches(
+            "^(陕西省?|华电|[^\\s]{2,8}(?:县|区)).*(\\d+(?:\\.\\d+)?)(万千瓦|兆瓦|MW|Mw|mw)$");
+    String template;
+    if (valid) {
+        template = String.format(
+                "前期立项阶段，本项目名称【%s】按照前期立项阶段“电力项目前期工作管理办法附件2”的要求，" +
+                        "按照（省级名称）+华电+（地市名称）或县名称+典型名称+项目期数+项目建设规模+项目性质进行命名，" +
+                        "并在后续建设条件落实、前期计划、投资决策、投资计划等各阶段工作中应保持项目名称统一。",
+                projectName);
+    } else {
+        template = String.format(
+                "投资决策阶段本项目名称【%s】未按照（省级名称）+华电+（地市名称）或县名称+典型名称+项目期数+项目建设规模+项目性质进行命名，" +
+                        "请落实名称，并在后续建设条件落实、前期计划、投资决策、投资计划等各阶段工作中应保持项目名称统一。",
+                projectName);
+    }
+    return PostReviewParamItem.of("${project_name_check}", "项目名称校验", template);
+}
 
-    @Override
-    public PostReviewParamItem calcProjectSummary(PostReviewParamContext ctx) {
-        String template = String.format(
-                "【项目地址】：%s%n" +
-                        "【场区海拔高度】：%s%n" +
-                        "【风机台数】：%s%n" +
-                        "【装机容量】：%s%n" +
-                        "【单机容量】：%s%n" +
-                        "【叶轮直径】：%s%n" +
-                        "【轮毂高度】：%s%n" +
-                        "【测风塔轮毂高度平均风速】：%s%n" +
-                        "【测风塔轮毂高度平均风功率密度】：%s%n" +
-                        "【风功率密度等级】：%s%n" +
-                        "【升压站描述】：%s",
-                nullToEmpty(getReportParam(ctx, "${project_construction_site}")),
-                nullToEmpty(getReportParam(ctx, "${project_field_elevation_range}")),
-                nullToEmpty(getReportParam(ctx, "${total_turbine_count}")),
-                nullToEmpty(getReportParam(ctx, "${projectSelectedDeviceInstallCapacity}")),
-                nullToEmpty(getReportParam(ctx, "${rated_power}")),
-                nullToEmpty(getReportParam(ctx, "${wheel_diameter}")),
-                nullToEmpty(getReportParam(ctx, "${hub_height}")),
-                nullToEmpty(getReportParam(ctx, "${hubHeightRevisedAvgWindSpeedDesc}")),
-                nullToEmpty(getReportParam(ctx, "${hubHeightRevisedAvgWindPowerDesc}")),
-                nullToEmpty(getReportParam(ctx, "${windPowerLevel}")),
-                nullToEmpty(getReportParam(ctx, "${newSubDesc}")));
-        return PostReviewParamItem.of("project_summary", "项目概述", template);
-    }
+@Override
+public PostReviewParamItem calcProjectSummary(PostReviewParamContext ctx) {
+    String template = String.format(
+            "【项目地址】：%s%n" +
+                    "【场区海拔高度】：%s%n" +
+                    "【风机台数】：%s%n" +
+                    "【装机容量】：%s%n" +
+                    "【单机容量】：%s%n" +
+                    "【叶轮直径】：%s%n" +
+                    "【轮毂高度】：%s%n" +
+                    "【测风塔轮毂高度平均风速】：%s%n" +
+                    "【测风塔轮毂高度平均风功率密度】：%s%n" +
+                    "【风功率密度等级】：%s%n" +
+                    "【升压站描述】：%s",
+            nullToEmpty(getReportParam(ctx, "${project_construction_site}")),
+            nullToEmpty(getReportParam(ctx, "${project_field_elevation_range}")),
+            nullToEmpty(getReportParam(ctx, "${total_turbine_count}")),
+            nullToEmpty(getReportParam(ctx, "${projectSelectedDeviceInstallCapacity}")),
+            nullToEmpty(getReportParam(ctx, "${rated_power}")),
+            nullToEmpty(getReportParam(ctx, "${wheel_diameter}")),
+            nullToEmpty(getReportParam(ctx, "${hub_height}")),
+            nullToEmpty(getReportParam(ctx, "${hubHeightRevisedAvgWindSpeedDesc}")),
+            nullToEmpty(getReportParam(ctx, "${hubHeightRevisedAvgWindPowerDesc}")),
+            nullToEmpty(getReportParam(ctx, "${windPowerLevel}")),
+            nullToEmpty(getReportParam(ctx, "${newSubDesc}")));
+    return PostReviewParamItem.of("${project_summary}", "项目概述", template);
+}
 
-    @Override
-    public PostReviewParamItem calcScadaDeviceCurveInfo(PostReviewParamContext ctx) {
-        List<PostReportDeviceProcessData> records = ctx.getProcessDataList();
-        if (CollUtil.isEmpty(records)) {
-            return PostReviewParamItem.of("scada_device_curve_info", "Scada机组曲线信息", null);
-        }
-        List<Map<String, Object>> groups = new ArrayList<>(records.size());
-        for (PostReportDeviceProcessData r : records) {
-            if (StrUtil.isBlank(r.getDeviceCode())) {
-                continue;
-            }
-            Map<String, Object> group = new LinkedHashMap<>();
-            group.put("标题", r.getDeviceCode());
-            group.put("Scada实际功率曲线图", r.getCurveImage1Key());
-            group.put("Scada功率曲线表", r.getCurveTableJson());
-            group.put("功率曲线对比图", r.getCurveImage2Key());
-            group.put("功率曲线对比表", r.getCurveTableJson());
-            group.put("机组发电量对比表", buildGenerationCompareTable(r));
-            group.put("机组发电量对比图", r.getGenerationBarImageKey());
-            groups.add(group);
-        }
-        return PostReviewParamItem.of("scada_device_curve_info", "Scada机组曲线信息",
-                JsonUtils.toJsonString(groups));
+@Override
+public PostReviewParamItem calcScadaDeviceCurveInfo(PostReviewParamContext ctx) {
+    List<PostReportDeviceProcessData> records = ctx.getProcessDataList();
+    if (CollUtil.isEmpty(records)) {
+        return PostReviewParamItem.of("${scada_device_curve_info}", "Scada机组曲线信息", null);
     }
+    List<Map<String, Object>> groups = new ArrayList<>(records.size());
+    for (PostReportDeviceProcessData r : records) {
+        if (StrUtil.isBlank(r.getDeviceCode())) {
+            continue;
+        }
+        Map<String, Object> group = new LinkedHashMap<>();
+        group.put("标题", r.getDeviceCode());
+        group.put("Scada实际功率曲线图", r.getCurveImage1Key());
+        group.put("Scada功率曲线表", r.getCurveTableJson());
+        group.put("功率曲线对比图", r.getCurveImage2Key());
+        group.put("功率曲线对比表", r.getCurveTableJson());
+        group.put("机组发电量对比表", buildGenerationCompareTable(r));
+        group.put("机组发电量对比图", r.getGenerationBarImageKey());
+        groups.add(group);
+    }
+    return PostReviewParamItem.of("${scada_device_curve_info}", "Scada机组曲线信息",
+            JsonUtils.toJsonString(groups));
+}
 
     /**
      * 机组发电量对比表：单台风机，字段 = 风机编号 / 年平均风速 / 保证推算年发电量 / 实测推算年发电量。
