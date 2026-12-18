@@ -28,6 +28,10 @@ CREATE TABLE IF NOT EXISTS post_review_monthly_power_generation (
     update_time                      TIMESTAMP(6) DEFAULT pg_systimestamp()
 );
 
+-- 兼容已存在的表：新增陪停损失电量字段
+ALTER TABLE post_review_monthly_power_generation
+    ADD COLUMN IF NOT EXISTS companion_stop_loss_power NUMERIC(16,4);
+
 CREATE INDEX IF NOT EXISTS idx_post_review_monthly_power ON post_review_monthly_power_generation (post_review_id, station_name, data_scope, stat_month);
 COMMENT ON TABLE post_review_monthly_power_generation IS '后评价场区月发电量';
 COMMENT ON COLUMN post_review_monthly_power_generation.post_review_id IS '关联后评价ID';
