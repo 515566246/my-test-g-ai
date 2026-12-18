@@ -6,6 +6,7 @@ import cn.hutool.json.JSONArray;
 import cn.hutool.json.JSONObject;
 import cn.hutool.json.JSONUtil;
 import com.green.cloud.ai.api.dto.req.ai.FileContent;
+import com.green.cloud.ai.api.dto.req.ai.WindTurbinePointDTO;
 import com.green.cloud.ai.api.dto.req.report.PostReviewParamCalcReq;
 import com.green.cloud.ai.api.dto.req.report.PostReviewParamItem;
 import com.green.cloud.ai.api.dto.resp.ai.AiProjectFileRespDTO;
@@ -114,6 +115,7 @@ public class PostReviewParamServiceImpl implements PostReviewParamService {
         items.add(calcProjectOperationTechIndicatorTable(ctx));
         items.add(calcProjectOperationMaintenanceIndicatorTable(ctx));
         items.add(calcWindSpeedPowerComparisonTable(ctx));
+        items.add(calcWindSpeedComparisonChart(ctx));
 
         return items;
     }
@@ -1958,6 +1960,251 @@ public PostReviewParamItem calcScadaDeviceCurveInfo(PostReviewParamContext ctx) 
         for (String v : values) {
             if (StrUtil.isNotBlank(v)) {
                 return v;
+            }
+        }
+        return null;
+    }
+
+    @Override
+    public PostReviewParamItem calcWindSpeedComparisonChart(PostReviewParamContext ctx) {
+        List<PostReviewDevice> userDevices = ctx.getDevices();
+        if (CollUtil.isEmpty(userDevices)) {
+            return PostReviewParamItem.of("${wind_speed_comparison_chart}", "风速对比图", null);
+        }
+
+        // 1. 用户风机风速：processData 按 deviceCode 索引
+        Map<String, String> userWindSpeedByCode = new HashMap<>();
+        if (CollUtil.isNotEmpty(ctx.getProcessDataList())) {
+            for (PostReportDeviceProcessData r : ctx.getProcessDataList()) {
+                if (StrUtil.isNotBlank(r.getDeviceCode()) && r.getScadaAvgWindSpeed() != null) {
+                    userWindSpeedByCode.put(r.getDeviceCode(),
+                            r.getScadaAvgWindSpeed().setScale(2, RoundingMode.HALF_UP).toPlainString());
+                }
+            }
+        }
+
+        // 2. 可研风机坐标列表
+        AiProject project = ctx.getAiProject();
+        List<WindTurbinePointDTO> reportPoints = project == null ? null : project.getWindTurbinePoints();
+
+        // 3. 可研风机风速数组（按 ${average_wind_speed} 解析）
+        List<WindSpeedPoint> reportWindSpeeds = parseWindSpeeds(
+                getReportParam(ctx, "${average_wind_speed}"));
+
+        // 4. X 轴：用户上传风机编号
+        List<String> xAxis = new ArrayList<>(userDevices.size());
+        List<String> userSeries = new ArrayList<>(userDevices.size());
+        List<String> reportSeries = new ArrayList<>(userDevices.size());
+
+        for (PostReviewDevice userDev : userDevices) {
+            String userCode = userDev.getDeviceCode();
+            xAxis.add(userCode);
+            userSeries.add(userWindSpeedByCode.get(userCode));
+
+            // 距离匹配 + 取可研风速
+            reportSeries.add(matchReportWindSpeed(userDev, reportPoints, reportWindSpeeds));
+        }
+
+        // 5. 组装折线图 JSON
+        Map<String, Object> chart = new LinkedHashMap<>();
+        chart.put("xAxis", xAxis);
+        chart.put("yAxis", "风速（m/s）");
+        List<Map<String, Object>> series = new ArrayList<>();
+        Map<String, Object> s1 = new LinkedHashMap<>();
+        s1.put("name", "用户上传风机风速");
+        s1.put("data", userSeries);
+        series.add(s1);
+        Map<String, Object> s2 = new LinkedHashMap<>();
+        s2.put("name", "可研报告风机风速");
+        s2.put("data", reportSeries);
+        series.add(s2);
+        chart.put("series", series);
+
+        return PostReviewParamItem.of("${wind_speed_comparison_chart}", "风速对比图",
+                JsonUtils.toJsonString(chart));
+    }
+
+    /**
+     * 可研风机风速点（内部结构，仅用于风速对比图）。
+     */
+    private static class WindSpeedPoint {
+        String deviceCode;
+        String value;
+    }
+
+    /**
+     * 对单台用户风机：在可研风机坐标里找最近的一台，返回其风速。
+     * <p>匹配逻辑：
+     * <ol>
+     *     <li>坐标都用 {@code Double} 解析；解析失败直接返回 null</li>
+     *     <li>距离 = 欧氏距离 √((lng1-lng2)² + (lat1-lat2)²)，不按纬度缩放（数据量级相同、业务上足够）</li>
+     *     <li>取到最近的可研风机后，优先用其 deviceCode 在 {@code reportWindSpeeds} 里按 deviceCode 匹配；
+     *         匹配不到再按 index 兜底</li>
+     * </ol>
+     */
+    private String matchReportWindSpeed(PostReviewDevice userDev,
+                                        List<WindTurbinePointDTO> reportPoints,
+                                        List<WindSpeedPoint> reportWindSpeeds) {
+        if (CollUtil.isEmpty(reportPoints)) {
+            return null;
+        }
+        Double userLng = parseDoubleOrNull(userDev.getLongitude());
+        Double userLat = parseDoubleOrNull(userDev.getLatitude());
+        if (userLng == null || userLat == null) {
+            return null;
+        }
+        int nearestIdx = -1;
+        double minDist = Double.MAX_VALUE;
+        for (int i = 0; i < reportPoints.size(); i++) {
+            WindTurbinePointDTO pt = reportPoints.get(i);
+            Double rLng = getDoubleField(pt, "longitude", "lng", "lon", "x");
+            Double rLat = getDoubleField(pt, "latitude", "lat", "y");
+            if (rLng == null || rLat == null) {
+                continue;
+            }
+            double dist = Math.sqrt(Math.pow(userLng - rLng, 2) + Math.pow(userLat - rLat, 2));
+            if (dist < minDist) {
+                minDist = dist;
+                nearestIdx = i;
+            }
+        }
+        if (nearestIdx < 0) {
+            return null;
+        }
+        // 优先按可研风机 deviceCode 匹配风速
+        WindTurbinePointDTO matched = reportPoints.get(nearestIdx);
+        String matchedCode = getStringField(matched, "deviceCode", "code", "name", "number", "tag");
+        if (StrUtil.isNotBlank(matchedCode) && CollUtil.isNotEmpty(reportWindSpeeds)) {
+            for (WindSpeedPoint p : reportWindSpeeds) {
+                if (matchedCode.equals(p.deviceCode)) {
+                    return p.value;
+                }
+            }
+        }
+        // 兜底：按最近匹配的下标从风速数组取
+        if (CollUtil.isNotEmpty(reportWindSpeeds) && nearestIdx < reportWindSpeeds.size()) {
+            return reportWindSpeeds.get(nearestIdx).value;
+        }
+        return null;
+    }
+
+    /**
+     * 解析 ${average_wind_speed}：
+     * <ul>
+     *     <li>JSON 数组 + 对象：{@code [{"deviceCode":"#1","value":5.38}]}</li>
+     *     <li>JSON 数组 + 数值：{@code [5.38, 5.06, 5.10]}</li>
+     *     <li>逗号分隔字符串：{@code "5.38, 5.06, 5.10"}</li>
+     * </ul>
+     */
+    private List<WindSpeedPoint> parseWindSpeeds(String str) {
+        List<WindSpeedPoint> list = new ArrayList<>();
+        if (StrUtil.isBlank(str)) {
+            return list;
+        }
+        String trimmed = str.trim();
+        if (trimmed.startsWith("[") && trimmed.endsWith("]")) {
+            try {
+                JSONArray arr = JSONUtil.parseArray(trimmed);
+                if (arr != null) {
+                    for (int i = 0; i < arr.size(); i++) {
+                        Object item = arr.get(i);
+                        WindSpeedPoint p = new WindSpeedPoint();
+                        if (item instanceof JSONObject) {
+                            JSONObject obj = (JSONObject) item;
+                            p.deviceCode = firstNonBlank(
+                                    obj.getStr("deviceCode"),
+                                    obj.getStr("name"),
+                                    obj.getStr("turbineNo"),
+                                    obj.getStr("code"));
+                            p.value = firstNonBlank(
+                                    obj.getStr("value"),
+                                    obj.getStr("actualValue"),
+                                    obj.getStr("windSpeed"),
+                                    obj.getStr("averageWindSpeed"));
+                        } else {
+                            p.value = item == null ? null : String.valueOf(item);
+                        }
+                        list.add(p);
+                    }
+                    return list;
+                }
+            } catch (Exception e) {
+                log.warn("[风速对比图] average_wind_speed JSON 解析失败，回退逗号分隔: {}",
+                        StrUtil.sub(trimmed, 0, 100), e);
+            }
+        }
+        // 逗号分隔
+        String[] parts = trimmed.split("[,，;；]");
+        for (String part : parts) {
+            String v = part.trim();
+            if (!v.isEmpty()) {
+                WindSpeedPoint p = new WindSpeedPoint();
+                p.value = v;
+                list.add(p);
+            }
+        }
+        return list;
+    }
+
+    /**
+     * String → Double；解析失败返回 null（兼容带空白、中文逗号等脏数据）。
+     */
+    private Double parseDoubleOrNull(String s) {
+        if (StrUtil.isBlank(s)) {
+            return null;
+        }
+        try {
+            return Double.parseDouble(s.trim());
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    /**
+     * 反射按候选字段名取 Double：兼容不同 DTO 命名（longitude/lng/lon/x）。
+     */
+    private Double getDoubleField(Object obj, String... fieldNames) {
+        if (obj == null || fieldNames == null) {
+            return null;
+        }
+        for (String field : fieldNames) {
+            try {
+                Object val = cn.hutool.core.bean.BeanUtil.getProperty(obj, field);
+                if (val != null) {
+                    String text = String.valueOf(val).trim();
+                    if (!text.isEmpty()) {
+                        try {
+                            return Double.parseDouble(text);
+                        } catch (NumberFormatException ignored) {
+                            // 试下一字段
+                        }
+                    }
+                }
+            } catch (Exception ignored) {
+                // 试下一字段
+            }
+        }
+        return null;
+    }
+
+    /**
+     * 反射按候选字段名取 String：兼容不同 DTO 命名。
+     */
+    private String getStringField(Object obj, String... fieldNames) {
+        if (obj == null || fieldNames == null) {
+            return null;
+        }
+        for (String field : fieldNames) {
+            try {
+                Object val = cn.hutool.core.bean.BeanUtil.getProperty(obj, field);
+                if (val != null) {
+                    String text = String.valueOf(val).trim();
+                    if (!text.isEmpty()) {
+                        return text;
+                    }
+                }
+            } catch (Exception ignored) {
+                // 试下一字段
             }
         }
         return null;
