@@ -130,6 +130,7 @@ public class PostReviewParamServiceImpl implements PostReviewParamService {
         items.add(calcTurbinePowerRatioTable(ctx));
         items.add(calcPowerGenerationKValueAnalysis(ctx));
         items.add(calcComprehensivePlantUseRateAnalysis(ctx));
+        items.add(calcMesoscale20yAvgWindSpeedTable(ctx));
 
         return items;
     }
@@ -2959,5 +2960,76 @@ private KVReqDTO<Integer> toKvInt(Integer k, BigDecimal v) {
 
         return PostReviewParamItem.of("${comprehensive_plant_use_rate_analysis}",
                 "综合厂用电率分析", template);
+    }
+
+    @Override
+    public PostReviewParamItem calcMesoscale20yAvgWindSpeedTable(PostReviewParamContext ctx) {
+        // 1. 从过程数据里找第一条 mesoAvgWindSpeed20yYearlyJson 非空的记录
+        String yearlyJson = null;
+        if (CollUtil.isNotEmpty(ctx.getProcessDataList())) {
+            for (PostReportDeviceProcessData r : ctx.getProcessDataList()) {
+                if (StrUtil.isNotBlank(r.getMesoAvgWindSpeed20yYearlyJson())) {
+                    yearlyJson = r.getMesoAvgWindSpeed20yYearlyJson();
+                    break;
+                }
+            }
+        }
+        if (StrUtil.isBlank(yearlyJson)) {
+            return PostReviewParamItem.of("${mesoscale_20y_avg_wind_speed_table}",
+                    "中尺度20年平均风速表", null);
+        }
+
+        // 2. 解析 JSON
+        JSONObject obj;
+        try {
+            obj = JSONUtil.parseObj(yearlyJson);
+        } catch (Exception e) {
+            log.warn("[中尺度20年平均风速表] 解析 JSON 失败: {}",
+                    StrUtil.sub(yearlyJson, 0, 100), e);
+            return PostReviewParamItem.of("${mesoscale_20y_avg_wind_speed_table}",
+                    "中尺度20年平均风速表", null);
+        }
+        if (obj == null || obj.isEmpty()) {
+            return PostReviewParamItem.of("${mesoscale_20y_avg_wind_speed_table}",
+                    "中尺度20年平均风速表", null);
+        }
+
+        // 3. 排序：数字 key 降序 + 非数字 key（20年风速均值）放最后
+        List<String> numKeys = new ArrayList<>();
+        List<String> otherKeys = new ArrayList<>();
+        for (String key : obj.keySet()) {
+            if (key != null && key.matches("\\d+")) {
+                numKeys.add(key);
+            } else if (StrUtil.isNotBlank(key)) {
+                otherKeys.add(key);
+            }
+        }
+        numKeys.sort((a, b) -> Integer.compare(Integer.parseInt(b), Integer.parseInt(a)));
+        List<String> sortedKeys = new ArrayList<>(numKeys.size() + otherKeys.size());
+        sortedKeys.addAll(numKeys);
+        sortedKeys.addAll(otherKeys);
+
+        // 4. 组装行：年份加"年"后缀，值保留 3 位小数
+        List<List<Object>> rows = new ArrayList<>(sortedKeys.size());
+        for (String key : sortedKeys) {
+            Object val = obj.get(key);
+            String yearLabel = key.matches("\\d+") ? key + "年" : key;
+            String valueStr;
+            if (val == null) {
+                valueStr = null;
+            } else if (val instanceof Number) {
+                BigDecimal bd = new BigDecimal(String.valueOf(val));
+                valueStr = bd.setScale(3, RoundingMode.HALF_UP).toPlainString();
+            } else {
+                valueStr = String.valueOf(val);
+            }
+            rows.add(Arrays.asList(yearLabel, valueStr));
+        }
+
+        Map<String, Object> table = new LinkedHashMap<>();
+        table.put("标题", Arrays.asList("年份", "风速（m/s）"));
+        table.put("数据", rows);
+        return PostReviewParamItem.of("${mesoscale_20y_avg_wind_speed_table}",
+                "中尺度20年平均风速表", JsonUtils.toJsonString(table));
     }
 }
