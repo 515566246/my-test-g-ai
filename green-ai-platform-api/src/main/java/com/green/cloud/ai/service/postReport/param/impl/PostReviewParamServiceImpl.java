@@ -12,11 +12,17 @@ import com.green.cloud.ai.api.dto.req.report.PostReviewParamItem;
 import com.green.cloud.ai.api.dto.resp.ai.AiProjectFileRespDTO;
 import com.green.cloud.ai.controller.dto.PostReviewParamContext;
 import com.green.cloud.ai.controller.dto.PostReviewParamReq;
+import com.green.cloud.ai.domain.rpc.ChartRpcDomain;
 import com.green.cloud.ai.entity.*;
 import com.green.cloud.ai.service.sxreport.PostReviewParamLoadService;
 import com.green.cloud.ai.service.sxreport.PostReviewParamService;
 import com.green.cloud.framework.common.util.json.JsonUtils;
+import com.green.cloud.obs.FileManageApi;
 import com.green.cloud.product.basic.api.device.dto.resp.DeviceInfoRespDTO;
+import com.green.cloud.python.chart.api.dto.req.CurveChartReqDTO;
+import com.green.cloud.python.chart.api.dto.req.basic.KVReqDTO;
+import com.green.cloud.python.chart.api.dto.req.basic.SeriesReqDTO;
+import com.green.cloud.python.chart.api.dto.resp.ChartRespDTO;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
@@ -116,6 +122,7 @@ public class PostReviewParamServiceImpl implements PostReviewParamService {
         items.add(calcProjectOperationMaintenanceIndicatorTable(ctx));
         items.add(calcWindSpeedPowerComparisonTable(ctx));
         items.add(calcWindSpeedComparisonChart(ctx));
+        items.add(calcPowerGenerationComparisonChart(ctx));
 
         return items;
     }
@@ -1965,64 +1972,67 @@ public PostReviewParamItem calcScadaDeviceCurveInfo(PostReviewParamContext ctx) 
         return null;
     }
 
-    @Override
-    public PostReviewParamItem calcWindSpeedComparisonChart(PostReviewParamContext ctx) {
-        List<PostReviewDevice> userDevices = ctx.getDevices();
-        if (CollUtil.isEmpty(userDevices)) {
-            return PostReviewParamItem.of("${wind_speed_comparison_chart}", "风速对比图", null);
-        }
+@Override
+public PostReviewParamItem calcWindSpeedComparisonChart(PostReviewParamContext ctx) {
+    List<PostReviewDevice> userDevices = ctx.getDevices();
+    if (CollUtil.isEmpty(userDevices)) {
+        return PostReviewParamItem.of("${wind_speed_comparison_chart}", "风速对比图", null);
+    }
 
-        // 1. 用户风机风速：processData 按 deviceCode 索引
-        Map<String, String> userWindSpeedByCode = new HashMap<>();
-        if (CollUtil.isNotEmpty(ctx.getProcessDataList())) {
-            for (PostReportDeviceProcessData r : ctx.getProcessDataList()) {
-                if (StrUtil.isNotBlank(r.getDeviceCode()) && r.getScadaAvgWindSpeed() != null) {
-                    userWindSpeedByCode.put(r.getDeviceCode(),
-                            r.getScadaAvgWindSpeed().setScale(2, RoundingMode.HALF_UP).toPlainString());
-                }
+    // 1. 用户风机风速：processData 按 deviceCode 索引
+    Map<String, String> userWindSpeedByCode = new HashMap<>();
+    if (CollUtil.isNotEmpty(ctx.getProcessDataList())) {
+        for (PostReportDeviceProcessData r : ctx.getProcessDataList()) {
+            if (StrUtil.isNotBlank(r.getDeviceCode()) && r.getScadaAvgWindSpeed() != null) {
+                userWindSpeedByCode.put(r.getDeviceCode(),
+                        r.getScadaAvgWindSpeed().setScale(2, RoundingMode.HALF_UP).toPlainString());
             }
         }
-
-        // 2. 可研风机坐标列表
-        AiProject project = ctx.getAiProject();
-        List<WindTurbinePointDTO> reportPoints = project == null ? null : project.getWindTurbinePoints();
-
-        // 3. 可研风机风速数组（按 ${average_wind_speed} 解析）
-        List<WindSpeedPoint> reportWindSpeeds = parseWindSpeeds(
-                getReportParam(ctx, "${average_wind_speed}"));
-
-        // 4. X 轴：用户上传风机编号
-        List<String> xAxis = new ArrayList<>(userDevices.size());
-        List<String> userSeries = new ArrayList<>(userDevices.size());
-        List<String> reportSeries = new ArrayList<>(userDevices.size());
-
-        for (PostReviewDevice userDev : userDevices) {
-            String userCode = userDev.getDeviceCode();
-            xAxis.add(userCode);
-            userSeries.add(userWindSpeedByCode.get(userCode));
-
-            // 距离匹配 + 取可研风速
-            reportSeries.add(matchReportWindSpeed(userDev, reportPoints, reportWindSpeeds));
-        }
-
-        // 5. 组装折线图 JSON
-        Map<String, Object> chart = new LinkedHashMap<>();
-        chart.put("xAxis", xAxis);
-        chart.put("yAxis", "风速（m/s）");
-        List<Map<String, Object>> series = new ArrayList<>();
-        Map<String, Object> s1 = new LinkedHashMap<>();
-        s1.put("name", "用户上传风机风速");
-        s1.put("data", userSeries);
-        series.add(s1);
-        Map<String, Object> s2 = new LinkedHashMap<>();
-        s2.put("name", "可研报告风机风速");
-        s2.put("data", reportSeries);
-        series.add(s2);
-        chart.put("series", series);
-
-        return PostReviewParamItem.of("${wind_speed_comparison_chart}", "风速对比图",
-                JsonUtils.toJsonString(chart));
     }
+
+    // 2. 可研风机坐标列表
+    AiProject project = ctx.getAiProject();
+    List<WindTurbinePointDTO> reportPoints = project == null ? null : project.getWindTurbinePoints();
+
+    // 3. 可研风机风速数组
+    List<WindSpeedPoint> reportWindSpeeds = parseWindSpeeds(
+            getReportParam(ctx, "${average_wind_speed}"));
+
+    // 4. X 轴 / 两条折线数据
+    List<String> xAxis = new ArrayList<>(userDevices.size());
+    List<String> userSeries = new ArrayList<>(userDevices.size());
+    List<String> reportSeries = new ArrayList<>(userDevices.size());
+
+    for (PostReviewDevice userDev : userDevices) {
+        String userCode = userDev.getDeviceCode();
+        xAxis.add(userCode);
+        userSeries.add(userWindSpeedByCode.get(userCode));
+        reportSeries.add(matchReportWindSpeed(userDev, reportPoints, reportWindSpeeds));
+    }
+
+    // 5. 画折线图并上传 OSS
+    String imageKey = drawComparisonLineChart(ctx, "风速对比图", "风速（m/s）",
+            xAxis, userSeries, reportSeries, "wind_speed_comparison");
+
+    // 6. 组装结果 JSON（保留数据 + imageKey）
+    Map<String, Object> chart = new LinkedHashMap<>();
+    chart.put("imageKey", imageKey);
+    chart.put("xAxis", xAxis);
+    chart.put("yAxis", "风速（m/s）");
+    List<Map<String, Object>> series = new ArrayList<>();
+    Map<String, Object> s1 = new LinkedHashMap<>();
+    s1.put("name", "用户上传风机风速");
+    s1.put("data", userSeries);
+    series.add(s1);
+    Map<String, Object> s2 = new LinkedHashMap<>();
+    s2.put("name", "可研报告风机风速");
+    s2.put("data", reportSeries);
+    series.add(s2);
+    chart.put("series", series);
+
+    return PostReviewParamItem.of("${wind_speed_comparison_chart}", "风速对比图",
+            JsonUtils.toJsonString(chart));
+}
 
     /**
      * 可研风机风速点（内部结构，仅用于风速对比图）。
@@ -2208,5 +2218,248 @@ public PostReviewParamItem calcScadaDeviceCurveInfo(PostReviewParamContext ctx) 
             }
         }
         return null;
+    }
+
+@Override
+public PostReviewParamItem calcPowerGenerationComparisonChart(PostReviewParamContext ctx) {
+    List<PostReviewDevice> userDevices = ctx.getDevices();
+    if (CollUtil.isEmpty(userDevices)) {
+        return PostReviewParamItem.of("${power_generation_comparison_chart}", "发电量对比图", null);
+    }
+
+    // 1. 用户风机发电量：processData 按 deviceCode 索引
+    Map<String, String> userPowerByCode = new HashMap<>();
+    if (CollUtil.isNotEmpty(ctx.getProcessDataList())) {
+        for (PostReportDeviceProcessData r : ctx.getProcessDataList()) {
+            if (StrUtil.isNotBlank(r.getDeviceCode()) && r.getConvertedGeneration() != null) {
+                userPowerByCode.put(r.getDeviceCode(),
+                        r.getConvertedGeneration().setScale(2, RoundingMode.HALF_UP).toPlainString());
+            }
+        }
+    }
+
+    // 2. 可研风机坐标列表
+    AiProject project = ctx.getAiProject();
+    List<WindTurbinePointDTO> reportPoints = project == null ? null : project.getWindTurbinePoints();
+
+    // 3. 可研风机发电量数组
+    List<WindSpeedPoint> reportPower = parseWindSpeeds(
+            getReportParam(ctx, "${final_on_grid_energy}"));
+
+    // 4. X 轴 / 两条折线数据
+    List<String> xAxis = new ArrayList<>(userDevices.size());
+    List<String> userSeries = new ArrayList<>(userDevices.size());
+    List<String> reportSeries = new ArrayList<>(userDevices.size());
+
+    for (PostReviewDevice userDev : userDevices) {
+        String userCode = userDev.getDeviceCode();
+        xAxis.add(userCode);
+        userSeries.add(userPowerByCode.get(userCode));
+        reportSeries.add(matchReportWindSpeed(userDev, reportPoints, reportPower));
+    }
+
+    // 5. 画折线图并上传 OSS
+    String imageKey = drawComparisonLineChart(ctx, "发电量对比图", "发电量（MWh）",
+            xAxis, userSeries, reportSeries, "power_generation_comparison");
+
+    // 6. 组装结果 JSON（保留数据 + imageKey）
+    Map<String, Object> chart = new LinkedHashMap<>();
+    chart.put("imageKey", imageKey);
+    chart.put("xAxis", xAxis);
+    chart.put("yAxis", "发电量（MWh）");
+    List<Map<String, Object>> series = new ArrayList<>();
+    Map<String, Object> s1 = new LinkedHashMap<>();
+    s1.put("name", "用户上传风机发电量");
+    s1.put("data", userSeries);
+    series.add(s1);
+    Map<String, Object> s2 = new LinkedHashMap<>();
+    s2.put("name", "可研报告风机发电量");
+    s2.put("data", reportSeries);
+    series.add(s2);
+    chart.put("series", series);
+
+    return PostReviewParamItem.of("${power_generation_comparison_chart}", "发电量对比图",
+            JsonUtils.toJsonString(chart));
+}
+
+    @Resource
+    private ChartRpcDomain chartRpcDomain;
+
+    @Resource
+    private FileManageApi fileManageApi;
+
+    /**
+     * 画折线对比图并上传 OSS，返回 objectKey。
+     * <p>两条线：用户上传（蓝色）、可研报告（橙色）。
+     * <p>失败返回 null 不抛异常，不影响其它参数计算。
+     */
+private String drawComparisonLineChart(PostReviewParamContext ctx,
+                                       String chartTitle,
+                                       String yAxisLabel,
+                                       List<String> xAxis,
+                                       List<String> userSeries,
+                                       List<String> reportSeries,
+                                       String objectKeySuffix) {
+    if (CollUtil.isEmpty(xAxis)) {
+        return null;
+    }
+    try {
+        List<KVReqDTO<Integer>> userValues = new ArrayList<>(xAxis.size());
+        List<KVReqDTO<Integer>> reportValues = new ArrayList<>(xAxis.size());
+        for (int i = 0; i < xAxis.size(); i++) {
+            // X 轴用序号 1-based，与 xAxis 列表下标对应
+            Integer seq = i + 1;
+            userValues.add(toKvInt(seq, parseBigDecimalOrNull(userSeries.get(i))));
+            reportValues.add(toKvInt(seq, parseBigDecimalOrNull(reportSeries.get(i))));
+        }
+
+        SeriesReqDTO<Integer> s1 = new SeriesReqDTO<>();
+        s1.setName("用户上传");
+        s1.setColor("#1890FF");
+        s1.setValues(userValues);
+
+        SeriesReqDTO<Integer> s2 = new SeriesReqDTO<>();
+        s2.setName("可研报告");
+        s2.setColor("#FA8C16");
+        s2.setValues(reportValues);
+
+        CurveChartReqDTO req = new CurveChartReqDTO();
+        req.setXLabel("风机编号");
+        req.setYLabel(yAxisLabel);
+        req.setShowLegend(true);
+        req.setSeries(List.of(s1, s2));
+
+        ChartRespDTO resp = chartRpcDomain.drawCurveChart(req);
+        if (resp == null || StrUtil.isBlank(resp.getImage())) {
+            log.warn("[参数-图] 图表服务返回空, chartTitle={}", chartTitle);
+            return null;
+        }
+        Long postReviewId = ctx.getPostReviewId() != null ? ctx.getPostReviewId() : 0L;
+        String objectKey = "fd/postReview/chart/" + postReviewId
+                + "/" + objectKeySuffix + ".png";
+        uploadChartImage(resp.getImage(), objectKey);
+        log.info("[参数-图] 生成并上传成功, chartTitle={}, objectKey={}, 风机数={}",
+                chartTitle, objectKey, xAxis.size());
+        return objectKey;
+    } catch (Exception e) {
+        log.error("[参数-图] 画图失败, chartTitle={}", chartTitle, e);
+        return null;
+    }
+}
+
+/**
+ * Integer 类型 K 的 KV 构造，供曲线图使用（CurveChartReqDTO 的 X 轴类型）。
+ */
+private KVReqDTO<Integer> toKvInt(Integer k, BigDecimal v) {
+    KVReqDTO<Integer> kv = new KVReqDTO<>();
+    kv.setK(k);
+    kv.setV(v);
+    return kv;
+}
+
+    private KVReqDTO<String> toKvStr(String k, BigDecimal v) {
+        KVReqDTO<String> kv = new KVReqDTO<>();
+        kv.setK(k);
+        kv.setV(v);
+        return kv;
+    }
+
+    private BigDecimal parseBigDecimalOrNull(String s) {
+        if (StrUtil.isBlank(s)) {
+            return null;
+        }
+        try {
+            return new BigDecimal(s.trim());
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    /**
+     * 图表 base64 上传 OSS。
+     * <p>兼容 {@code data:image/png;base64,} 前缀。
+     */
+    private void uploadChartImage(String imageBase64, String objectKey) {
+        if (StrUtil.isBlank(imageBase64)) {
+            throw new RuntimeException("图表base64为空, objectKey=" + objectKey);
+        }
+        String pure = imageBase64;
+        int comma = imageBase64.indexOf(',');
+        if (imageBase64.startsWith("data:") && comma > 0) {
+            pure = imageBase64.substring(comma + 1);
+        }
+        byte[] bytes;
+        try {
+            bytes = Base64.getDecoder().decode(pure);
+        } catch (IllegalArgumentException e) {
+            throw new RuntimeException("图表base64解码失败, objectKey=" + objectKey, e);
+        }
+        try {
+            org.springframework.web.multipart.MultipartFile file =
+                    new ByteArrayMultipartFile("file", "chart.png", "image/png", bytes);
+            fileManageApi.uploadFileToObsMultipartFile(objectKey, file);
+        } catch (Exception e) {
+            throw new RuntimeException("图表上传失败, objectKey=" + objectKey, e);
+        }
+    }
+
+    /**
+     * 轻量 MultipartFile 实现（避免依赖 spring-test 的 MockMultipartFile）。
+     * <p>与 {@code PostReportCurveImageServiceImpl.ByteArrayMultipartFile} 等价。
+     */
+    private static class ByteArrayMultipartFile
+            implements org.springframework.web.multipart.MultipartFile {
+        private final String name;
+        private final String originalFilename;
+        private final String contentType;
+        private final byte[] content;
+
+        ByteArrayMultipartFile(String name, String originalFilename,
+                               String contentType, byte[] content) {
+            this.name = name;
+            this.originalFilename = originalFilename;
+            this.contentType = contentType;
+            this.content = content;
+        }
+
+        @Override
+        public String getName() {
+            return name;
+        }
+
+        @Override
+        public String getOriginalFilename() {
+            return originalFilename;
+        }
+
+        @Override
+        public String getContentType() {
+            return contentType;
+        }
+
+        @Override
+        public boolean isEmpty() {
+            return content == null || content.length == 0;
+        }
+
+        @Override
+        public long getSize() {
+            return content == null ? 0 : content.length;
+        }
+
+        @Override
+        public byte[] getBytes() {
+            return content;
+        }
+
+        @Override
+        public java.io.InputStream getInputStream() {
+            return new java.io.ByteArrayInputStream(content);
+        }
+
+        @Override
+        public void transferTo(java.io.File dest) {
+            throw new UnsupportedOperationException("transferTo 不支持");
+        }
     }
 }
