@@ -112,6 +112,7 @@ public class PostReviewParamServiceImpl implements PostReviewParamService {
         items.add(calcProjectMainEconomicIndicatorTable(ctx));
         items.add(calcSupportFileTable(ctx));
         items.add(calcProjectOperationTechIndicatorTable(ctx));
+        items.add(calcProjectOperationMaintenanceIndicatorTable(ctx));
 
         return items;
     }
@@ -1624,5 +1625,146 @@ public PostReviewParamItem calcScadaDeviceCurveInfo(PostReviewParamContext ctx) 
 
     private String format1(BigDecimal v) {
         return v.setScale(1, RoundingMode.HALF_UP).toPlainString();
+    }
+
+    @Override
+    public PostReviewParamItem calcProjectOperationMaintenanceIndicatorTable(PostReviewParamContext ctx) {
+        List<PostReviewMonthlyPowerGeneration> raw = ctx.getMonthlyPowerList();
+        if (CollUtil.isEmpty(raw)) {
+            return PostReviewParamItem.of("${project_operation_maintenance_indicator_table}",
+                    "项目运行技术指标一览表(运维相关)", null);
+        }
+
+        // 1. 按月聚合：同月多行（不同 station/scope）累加
+        Map<LocalDate, PostReviewMonthlyPowerGeneration> byMonth = new TreeMap<>();
+        for (PostReviewMonthlyPowerGeneration m : raw) {
+            if (m.getStatMonth() == null) {
+                continue;
+            }
+            PostReviewMonthlyPowerGeneration agg = byMonth.get(m.getStatMonth());
+            if (agg == null) {
+                agg = new PostReviewMonthlyPowerGeneration();
+                agg.setStatMonth(m.getStatMonth());
+                byMonth.put(m.getStatMonth(), agg);
+            }
+            agg.setOnlinePower(safeAdd(agg.getOnlinePower(), m.getOnlinePower()));
+            agg.setPlannedStopLossPower(safeAdd(agg.getPlannedStopLossPower(), m.getPlannedStopLossPower()));
+            agg.setFaultLossPower(safeAdd(agg.getFaultLossPower(), m.getFaultLossPower()));
+            agg.setIcingLossPower(safeAdd(agg.getIcingLossPower(), m.getIcingLossPower()));
+            agg.setPeakShavingLossPower(safeAdd(agg.getPeakShavingLossPower(), m.getPeakShavingLossPower()));
+            agg.setComprehensivePlantUsePower(safeAdd(agg.getComprehensivePlantUsePower(),
+                    m.getComprehensivePlantUsePower()));
+            // 厂用电率：同月多行取平均（若只有一个行相当于原值）
+            agg.setPlantUseRate(weightedAverage(agg.getPlantUseRate(), m.getPlantUseRate()));
+        }
+        List<PostReviewMonthlyPowerGeneration> monthly = new ArrayList<>(byMonth.values());
+        if (monthly.isEmpty()) {
+            return PostReviewParamItem.of("${project_operation_maintenance_indicator_table}",
+                    "项目运行技术指标一览表(运维相关)", null);
+        }
+
+        // 2. 逐月组装
+        List<List<Object>> rows = new ArrayList<>();
+        BigDecimal totalPlanned = BigDecimal.ZERO;
+        BigDecimal totalFault = BigDecimal.ZERO;
+        BigDecimal totalIcing = BigDecimal.ZERO;
+        BigDecimal totalPeak = BigDecimal.ZERO;
+        BigDecimal totalPlantUse = BigDecimal.ZERO;
+
+        for (PostReviewMonthlyPowerGeneration m : monthly) {
+            String ym = YM_CN.format(m.getStatMonth());
+
+            BigDecimal planned = nvlZero(m.getPlannedStopLossPower());
+            BigDecimal fault = nvlZero(m.getFaultLossPower());
+            BigDecimal icing = nvlZero(m.getIcingLossPower());
+            BigDecimal peak = nvlZero(m.getPeakShavingLossPower());
+            BigDecimal plantUse = nvlZero(m.getComprehensivePlantUsePower());
+
+            totalPlanned = totalPlanned.add(planned);
+            totalFault = totalFault.add(fault);
+            totalIcing = totalIcing.add(icing);
+            totalPeak = totalPeak.add(peak);
+            totalPlantUse = totalPlantUse.add(plantUse);
+
+            rows.add(Arrays.asList(
+                    ym,
+                    planned.stripTrailingZeros().toPlainString(),
+                    null, // 陪停：暂不取值
+                    fault.stripTrailingZeros().toPlainString(),
+                    icing.stripTrailingZeros().toPlainString(),
+                    peak.stripTrailingZeros().toPlainString(),
+                    calcCurtailmentRate(peak, m.getOnlinePower()),
+                    plantUse.stripTrailingZeros().toPlainString(),
+                    formatPlantUseRate(m.getPlantUseRate())));
+        }
+
+        // 3. 合计行：数值列累加，限电率/厂用电率写 "/"
+        rows.add(Arrays.asList(
+                "合计",
+                totalPlanned.stripTrailingZeros().toPlainString(),
+                null,
+                totalFault.stripTrailingZeros().toPlainString(),
+                totalIcing.stripTrailingZeros().toPlainString(),
+                totalPeak.stripTrailingZeros().toPlainString(),
+                "/",
+                totalPlantUse.stripTrailingZeros().toPlainString(),
+                "/"));
+
+        // 4. 返回
+        Map<String, Object> table = new LinkedHashMap<>();
+        table.put("标题", Arrays.asList(
+                "月份",
+                "预防性维护停机损失电量（万kwh）",
+                "陪停损失电量（万kwh）",
+                "故障停机损失电量（万kwh）",
+                "自然灾害损失电量（万kwh）",
+                "限功率损失电量（万kwh）",
+                "限电率%",
+                "综合厂用电量（万kwh）",
+                "综合厂用电率"));
+        table.put("数据", rows);
+        return PostReviewParamItem.of("${project_operation_maintenance_indicator_table}",
+                "项目运行技术指标一览表(运维相关)", JsonUtils.toJsonString(table));
+    }
+
+    /**
+     * 限电率 = 调峰限电损失 × 100 / 上网电量，保留 2 位小数 + "%"。
+     * <p>上网电量为空或为 0 时返回 null。
+     */
+    private String calcCurtailmentRate(BigDecimal peakShavingLoss, BigDecimal onlinePower) {
+        if (peakShavingLoss == null || onlinePower == null
+                || onlinePower.compareTo(BigDecimal.ZERO) == 0) {
+            return null;
+        }
+        BigDecimal rate = peakShavingLoss.multiply(new BigDecimal("100"))
+                .divide(onlinePower, 2, RoundingMode.HALF_UP);
+        return rate.toPlainString() + "%";
+    }
+
+    /**
+     * 综合厂用电率：源字段 {@code plantUseRate} 输出原值 + "%"。
+     * <p>若值为 null 直接返回 null。
+     */
+    private String formatPlantUseRate(BigDecimal plantUseRate) {
+        if (plantUseRate == null) {
+            return null;
+        }
+        return plantUseRate.stripTrailingZeros().toPlainString() + "%";
+    }
+
+    /**
+     * 两个 BigDecimal 取平均（都 null 时 null，一侧 null 时取另一侧）。
+     */
+    private BigDecimal weightedAverage(BigDecimal a, BigDecimal b) {
+        if (a == null && b == null) {
+            return null;
+        }
+        if (a == null) {
+            return b;
+        }
+        if (b == null) {
+            return a;
+        }
+        return a.add(b).divide(new BigDecimal("2"), 6, RoundingMode.HALF_UP);
     }
 }

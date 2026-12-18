@@ -97,4 +97,6 @@ public interface PostReviewParamService {
     PostReviewParamItem calcSupportFileTable(PostReviewParamContext ctx);
 
     PostReviewParamItem calcProjectOperationTechIndicatorTable(PostReviewParamContext ctx);
+
+    PostReviewParamItem calcProjectOperationMaintenanceIndicatorTable(PostReviewParamContext ctx);
 }
