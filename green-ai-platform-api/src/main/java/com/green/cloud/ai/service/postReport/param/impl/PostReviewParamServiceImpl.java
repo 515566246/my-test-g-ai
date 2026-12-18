@@ -103,6 +103,7 @@ public class PostReviewParamServiceImpl implements PostReviewParamService {
         items.add(calcApprovalRecord(ctx));
         items.add(calcInstallationSituationTable(ctx));
         items.add(calcProjectInvestmentComparison(ctx));
+        items.add(calcProjectInvestmentComparisonTable(ctx));
 
         return items;
     }
@@ -983,5 +984,94 @@ public PostReviewParamItem calcScadaDeviceCurveInfo(PostReviewParamContext ctx) 
             return tens * 10 + ones;
         }
         return Integer.MAX_VALUE;
+    }
+
+    @Override
+    public PostReviewParamItem calcProjectInvestmentComparisonTable(PostReviewParamContext ctx) {
+        List<PostReviewInvestmentComparison> list = ctx.getInvestmentComparisonList();
+        if (CollUtil.isEmpty(list)) {
+            return PostReviewParamItem.of("${project_investment_fund_comparison_table}", "项目资金投入对比表", null);
+        }
+        // 按 itemNo 排序：1, 2, 3, 3.1, 3.2, 3.3, 4 等
+        List<PostReviewInvestmentComparison> sorted = new ArrayList<>(list);
+        sorted.sort((a, b) -> compareItemNo(
+                a.getItemNo() == null ? "" : a.getItemNo(),
+                b.getItemNo() == null ? "" : b.getItemNo()));
+
+        List<List<Object>> rows = new ArrayList<>(sorted.size());
+        for (PostReviewInvestmentComparison r : sorted) {
+            rows.add(Arrays.asList(
+                    r.getItemNo(),
+                    r.getInvestmentSource(),
+                    r.getPlannedFirstYear(),
+                    r.getPlannedSecondYear(),
+                    r.getPlannedSubtotal(),
+                    r.getActualFirstYear(),
+                    r.getActualSecondYear(),
+                    r.getActualSubtotal(),
+                    r.getDifferenceReason()));
+        }
+
+        Map<String, Object> table = new LinkedHashMap<>();
+        table.put("标题", Arrays.asList(
+                "序号", "投资来源",
+                "计划投融资-第一年", "计划投融资-第二年", "计划投融资-小计",
+                "实际投融资-第一年", "实际投融资-第二年", "实际投融资-小计",
+                "差异及原因说明"));
+        table.put("数据", rows);
+        return PostReviewParamItem.of("${project_investment_fund_comparison_table}", "项目资金投入对比表",
+                JsonUtils.toJsonString(table));
+    }
+
+    /**
+     * itemNo 排序比较器：支持 1、1.1、2、3.1 等混合格式。
+     * <p>先按点分割，逐段数值比较；纯数字比 x.y 优先（1 < 1.1），空串排最后。
+     */
+    private static int compareItemNo(String a, String b) {
+        if (a == null && b == null) {
+            return 0;
+        }
+        if (a == null) {
+            return -1;
+        }
+        if (b == null) {
+            return 1;
+        }
+        String[] pa = a.split("\\.");
+        String[] pb = b.split("\\.");
+        int len = Math.max(pa.length, pb.length);
+        for (int i = 0; i < len; i++) {
+            Integer va = i < pa.length ? parseIntSafe(pa[i]) : null;
+            Integer vb = i < pb.length ? parseIntSafe(pb[i]) : null;
+            if (va == null && vb == null) {
+                String sa = i < pa.length ? pa[i] : "";
+                String sb = i < pb.length ? pb[i] : "";
+                int c = sa.compareTo(sb);
+                if (c != 0) {
+                    return c;
+                }
+            } else if (va == null) {
+                return -1;
+            } else if (vb == null) {
+                return 1;
+            } else {
+                int c = Integer.compare(va, vb);
+                if (c != 0) {
+                    return c;
+                }
+            }
+        }
+        return 0;
+    }
+
+    private static Integer parseIntSafe(String s) {
+        if (s == null || s.isEmpty()) {
+            return null;
+        }
+        try {
+            return Integer.parseInt(s.trim());
+        } catch (NumberFormatException e) {
+            return null;
+        }
     }
 }

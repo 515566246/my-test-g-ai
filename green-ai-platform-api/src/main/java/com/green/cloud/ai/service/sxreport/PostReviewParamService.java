@@ -87,4 +87,6 @@ public interface PostReviewParamService {
     PostReviewParamItem calcConstructionOperation(PostReviewParamContext ctx);
 
     PostReviewParamItem calcProjectInvestmentComparison(PostReviewParamContext ctx);
+
+    PostReviewParamItem calcProjectInvestmentComparisonTable(PostReviewParamContext ctx);
 }

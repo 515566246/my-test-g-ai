@@ -86,4 +86,7 @@ public class PostReviewParamContext {
 
     @Schema(description = "竣工结算总表列表（post_review_completion_settlement_report）")
     private List<PostReviewCompletionSettlementReport> completionSettlementReportList;
+
+    @Schema(description = "项目资金投入对比列表（post_review_investment_comparison）")
+    private List<PostReviewInvestmentComparison> investmentComparisonList;
 }
