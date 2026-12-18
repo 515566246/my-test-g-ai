@@ -81,4 +81,6 @@ public interface PostReviewParamService {
     PostReviewParamItem calcProjectSummary(PostReviewParamContext ctx);
 
     PostReviewParamItem calcScadaDeviceCurveInfo(PostReviewParamContext ctx);
+
+    PostReviewParamItem calcNewSubstationDesc(PostReviewParamContext ctx);
 }
